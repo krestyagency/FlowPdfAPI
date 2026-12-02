@@ -6,7 +6,6 @@ interface AuthContextValue {
   user: User | null;
   loading: boolean;
   hasUsers: boolean | null;
-  previewOpenAccess: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: {
     email: string;
@@ -14,7 +13,6 @@ interface AuthContextValue {
     fullName: string;
     company?: string;
   }) => Promise<User>;
-  enterDemoMode: () => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: (user: User | null) => void;
@@ -26,7 +24,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [hasUsers, setHasUsers] = useState<boolean | null>(null);
-  const [previewOpenAccess, setPreviewOpenAccess] = useState(false);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -39,29 +36,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const enterDemoMode = useCallback(async () => {
-    const res = await apiRequest<{ user: User; token: string }>('/api/auth/demo-session', {
-      method: 'POST',
-    });
-    setAuthToken(res.token);
-    setUser(res.user);
-    setHasUsers(true);
-    return res.user;
-  }, []);
-
   useEffect(() => {
     let mounted = true;
     (async () => {
       try {
         const [meResult, setupResult] = await Promise.allSettled([
           apiRequest<{ user: User; token: string }>('/api/auth/me'),
-          apiRequest<{ hasUsers: boolean; previewOpenAccess?: boolean }>('/api/auth/setup-status'),
+          apiRequest<{ hasUsers: boolean }>('/api/auth/setup-status'),
         ]);
         if (!mounted) return;
-
-        const isPreviewOpen =
-          setupResult.status === 'fulfilled' && Boolean(setupResult.value.previewOpenAccess);
-        setPreviewOpenAccess(isPreviewOpen);
 
         if (setupResult.status === 'fulfilled') {
           setHasUsers(setupResult.value.hasUsers);
@@ -70,19 +53,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (meResult.status === 'fulfilled') {
           setAuthToken(meResult.value.token);
           setUser(meResult.value.user);
-        } else if (isPreviewOpen) {
-          try {
-            const demo = await apiRequest<{ user: User; token: string }>('/api/auth/demo-session', {
-              method: 'POST',
-            });
-            if (!mounted) return;
-            setAuthToken(demo.token);
-            setUser(demo.user);
-            setHasUsers(true);
-          } catch {
-            setAuthToken(null);
-            setUser(null);
-          }
         } else {
           setAuthToken(null);
           setUser(null);
@@ -136,10 +106,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         loading,
         hasUsers,
-        previewOpenAccess,
         login,
         register,
-        enterDemoMode,
         logout,
         refreshUser,
         setUser,

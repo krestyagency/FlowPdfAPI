@@ -3,7 +3,6 @@ import { getAdminOverview, adminUpdateUser } from '../controllers/adminControlle
 import { createApiKey, listApiKeys, revokeApiKey } from '../controllers/apiKeyController.ts';
 import {
   changePassword,
-  enterDemoSession,
   getMe,
   getSetupStatus,
   login,
@@ -62,7 +61,6 @@ export function createRouter(): Router {
 
   // Auth routes
   router.get('/api/auth/setup-status', getSetupStatus);
-  router.post('/api/auth/demo-session', enterDemoSession);
   router.post('/api/auth/register', authRateLimiter, validateBody(registerSchema), register);
   router.post('/api/auth/login', authRateLimiter, validateBody(loginSchema), login);
   router.post('/api/auth/logout', logout);

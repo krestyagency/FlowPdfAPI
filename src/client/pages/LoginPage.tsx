@@ -7,7 +7,7 @@ import { ApiClientError } from '../lib/api.ts';
 import { useRouter } from '../lib/router.tsx';
 
 export function LoginPage() {
-  const { login, hasUsers, previewOpenAccess, enterDemoMode } = useAuth();
+  const { login, hasUsers } = useAuth();
   const { notify } = useToast();
   const { navigate } = useRouter();
 
@@ -27,20 +27,6 @@ export function LoginPage() {
     } catch (err) {
       const msg = err instanceof ApiClientError ? err.message : 'Erreur lors de la connexion.';
       setError(msg);
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handlePreviewEnter = async () => {
-    setError(null);
-    setSubmitting(true);
-    try {
-      await enterDemoMode();
-      notify('Accès aperçu activé', 'info');
-      navigate('/dashboard', true);
-    } catch (err) {
-      setError(err instanceof ApiClientError ? err.message : 'Impossible d’ouvrir la session aperçu.');
     } finally {
       setSubmitting(false);
     }
@@ -87,19 +73,7 @@ export function LoginPage() {
             Accédez à vos modèles PDF, votre historique et vos clés d’API.
           </p>
 
-          {previewOpenAccess && (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handlePreviewEnter}
-              className="mt-5 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors"
-            >
-              <span>Accéder directement au tableau de bord (aperçu)</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          )}
-
-          {hasUsers === false && !previewOpenAccess && (
+          {hasUsers === false && (
             <div className="mt-5 p-3.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900">
               Aucun compte n’est encore enregistré sur cette instance.{' '}
               <button

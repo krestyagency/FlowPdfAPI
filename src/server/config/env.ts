@@ -47,6 +47,4 @@ export const env = {
   rateLimitMaxRequests: parsePositiveInt(process.env.RATE_LIMIT_MAX_REQUESTS, 60),
   defaultMonthlyQuota: parsePositiveInt(process.env.DEFAULT_MONTHLY_QUOTA, 250),
   adminEmail: process.env.ADMIN_EMAIL?.trim().toLowerCase() || '',
-  allowDemoAccess:
-    process.env.PREVIEW_OPEN_ACCESS === 'true' || process.env.NODE_ENV !== 'production',
 };

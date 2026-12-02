@@ -17,7 +17,7 @@ import { TemplateEditorPage } from './client/pages/TemplateEditorPage.tsx';
 import { TemplatesPage } from './client/pages/TemplatesPage.tsx';
 
 function AppRoutes() {
-  const { user, loading } = useAuth();
+  const { user, loading, hasUsers } = useAuth();
   const { pathname, navigate } = useRouter();
 
   const isAuthPage = pathname === '/login' || pathname === '/register';
@@ -25,11 +25,11 @@ function AppRoutes() {
   useEffect(() => {
     if (loading) return;
     if (!user && !isAuthPage && pathname !== '/error-500') {
-      navigate('/login', true);
+      navigate(hasUsers === false ? '/register' : '/login', true);
     } else if (user && isAuthPage) {
       navigate('/dashboard', true);
     }
-  }, [loading, user, isAuthPage, pathname, navigate]);
+  }, [loading, user, hasUsers, isAuthPage, pathname, navigate]);
 
   if (loading) {
     return (
@@ -44,7 +44,7 @@ function AppRoutes() {
   if (pathname === '/register') return <RegisterPage />;
 
   if (!user) {
-    return <LoginPage />;
+    return hasUsers === false ? <RegisterPage /> : <LoginPage />;
   }
 
   if (pathname === '/' || pathname === '/dashboard') return <DashboardPage />;

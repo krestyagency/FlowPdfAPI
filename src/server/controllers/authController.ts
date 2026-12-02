@@ -57,48 +57,7 @@ export async function getSetupStatus(_req: Request, res: Response, next: NextFun
   try {
     const repo = getRepository();
     const userCount = await repo.countUsers();
-    res.json({ hasUsers: userCount > 0, previewOpenAccess: env.allowDemoAccess });
-  } catch (err) {
-    next(err);
-  }
-}
-
-export async function enterDemoSession(req: Request, res: Response, next: NextFunction) {
-  try {
-    if (!env.allowDemoAccess) {
-      throw new AppError(403, 'Accès aperçu désactivé en production.', 'PREVIEW_DISABLED');
-    }
-
-    const repo = getRepository();
-    const demoEmail = 'demo@flowpdf.local';
-    let user = await repo.findUserByEmail(demoEmail);
-
-    if (!user) {
-      const randomSecret = (await import('node:crypto')).default.randomBytes(32).toString('hex');
-      const passwordHash = await hashPassword(randomSecret);
-      user = await repo.createUser({
-        email: demoEmail,
-        passwordHash,
-        fullName: 'Camille Laurent (Aperçu)',
-        company: 'FlowPDF Studio',
-        roleName: 'admin',
-        monthlyQuota: env.defaultMonthlyQuota,
-      });
-      await repo.seedStarterTemplatesForUser(user.id);
-    }
-
-    const monthlyUsed = await repo.countMonthlyGenerations(user.id);
-    const token = await signSessionToken({
-      sub: user.id,
-      email: user.email,
-      role: user.roleName,
-    });
-
-    setSessionCookie(req, res, token);
-    res.json({
-      user: serializeUser(user, monthlyUsed),
-      token,
-    });
+    res.json({ hasUsers: userCount > 0 });
   } catch (err) {
     next(err);
   }

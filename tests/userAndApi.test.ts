@@ -36,7 +36,19 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
     assert.equal(body.service, 'flowpdf');
   });
 
-  it('crée un premier utilisateur (admin), se connecte et génère une clé API', async () => {
+  it('crée un premier utilisateur (admin), attribue user au suivant, désactive demo-session et génère une clé API', async () => {
+    const initialSetupRes = await fetch(`${baseUrl}/api/auth/setup-status`);
+    assert.equal(initialSetupRes.status, 200);
+    const initialSetup = (await initialSetupRes.json()) as {
+      hasUsers: boolean;
+      previewOpenAccess?: boolean;
+    };
+    assert.equal(initialSetup.hasUsers, false);
+    assert.equal(initialSetup.previewOpenAccess, undefined);
+
+    const demoRes = await fetch(`${baseUrl}/api/auth/demo-session`, { method: 'POST' });
+    assert.equal(demoRes.status, 404);
+
     const regRes = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -55,6 +67,25 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
     assert.equal(regBody.user.role, 'admin');
     assert.ok(regBody.token);
     userToken = regBody.token;
+
+    const afterSetupRes = await fetch(`${baseUrl}/api/auth/setup-status`);
+    assert.equal(afterSetupRes.status, 200);
+    const afterSetup = (await afterSetupRes.json()) as { hasUsers: boolean };
+    assert.equal(afterSetup.hasUsers, true);
+
+    // Second registered user must receive standard 'user' role
+    const secondRegRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'membre@flowpdf.test',
+        password: 'PasswordRobuste123!',
+        fullName: 'Membre Standard',
+      }),
+    });
+    assert.equal(secondRegRes.status, 201);
+    const secondRegBody = (await secondRegRes.json()) as { user: { role: string } };
+    assert.equal(secondRegBody.user.role, 'user');
 
     // Login check
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
