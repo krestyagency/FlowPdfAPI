@@ -1,6 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import express from 'express';
 import { createApp } from './src/server/app.ts';
 import { env } from './src/server/config/env.ts';
 import { isDatabaseConfigured } from './src/server/db/index.ts';
@@ -26,7 +23,7 @@ async function bootstrap() {
 
   startStorageCleanupScheduler();
 
-  const app = createApp();
+  const app = createApp({ serveSpa: env.isProduction });
 
   if (!env.isProduction) {
     const { createServer: createViteServer } = await import('vite');
@@ -35,14 +32,6 @@ async function bootstrap() {
       appType: 'spa',
     });
     app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
-    if (fs.existsSync(distDir)) {
-      app.use(express.static(distDir));
-      app.get('/*splat', (_req, res) => {
-        res.sendFile(path.join(distDir, 'index.html'));
-      });
-    }
   }
 
   const server = app.listen(env.port, '0.0.0.0', () => {

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -5,8 +7,22 @@ import helmet from 'helmet';
 import { env } from './config/env.ts';
 import { errorHandler } from './middleware/errorHandler.ts';
 import { createRouter } from './routes/index.ts';
+import { logger } from './utils/logger.ts';
 
-export function createApp() {
+function resolveDistDir(): string | null {
+  const candidates = [
+    path.resolve(process.cwd(), 'dist'),
+    path.resolve(import.meta.dirname, '../../dist'),
+  ];
+  for (const dir of candidates) {
+    if (fs.existsSync(path.join(dir, 'index.html'))) {
+      return dir;
+    }
+  }
+  return null;
+}
+
+export function createApp(options?: { serveSpa?: boolean }) {
   const app = express();
 
   app.set('trust proxy', 1);
@@ -46,6 +62,31 @@ export function createApp() {
   app.use(express.urlencoded({ extended: false, limit: '256kb' }));
 
   app.use(createRouter());
+
+  if (options?.serveSpa) {
+    const distDir = resolveDistDir();
+    if (distDir) {
+      const indexHtmlPath = path.join(distDir, 'index.html');
+      app.use(express.static(distDir));
+      app.get('*', (req, res, next) => {
+        if (
+          req.path === '/api' ||
+          req.path.startsWith('/api/') ||
+          req.path === '/health' ||
+          req.path.startsWith('/health/')
+        ) {
+          return next();
+        }
+        if (req.path.startsWith('/assets/')) {
+          return res.status(404).send('Not Found');
+        }
+        res.sendFile(indexHtmlPath);
+      });
+    } else {
+      logger.warn('Build frontend dist/index.html introuvable — exécutez "npm run build"');
+    }
+  }
+
   app.use(errorHandler);
 
   return app;

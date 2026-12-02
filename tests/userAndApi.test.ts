@@ -1,6 +1,8 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { createApp } from '../src/server/app.ts';
 import { LocalFallbackRepository, setRepositoryForTest } from '../src/server/db/repository.ts';
 
@@ -256,6 +258,40 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
       }),
     });
     assert.equal(ssrfRes.status, 400);
+  });
+
+  it('retourne 404 JSON sur /api/* inconnu et sert la SPA sur /register, /login et /', async () => {
+    const unknownApi = await fetch(`${baseUrl}/api/route-inexistante`);
+    assert.equal(unknownApi.status, 404);
+    const unknownJson = (await unknownApi.json()) as { code: string };
+    assert.equal(unknownJson.code, 'NOT_FOUND');
+
+    const distIndex = path.resolve(process.cwd(), 'dist', 'index.html');
+    if (fs.existsSync(distIndex)) {
+      const spaApp = createApp({ serveSpa: true });
+      const spaServer = http.createServer(spaApp);
+      await new Promise<void>((resolve) => spaServer.listen(0, '127.0.0.1', () => resolve()));
+      try {
+        const addr = spaServer.address();
+        if (!addr || typeof addr === 'string') throw new Error('Port SPA introuvable');
+        const spaUrl = `http://127.0.0.1:${addr.port}`;
+
+        for (const route of ['/', '/login', '/register']) {
+          const res = await fetch(`${spaUrl}${route}`);
+          assert.equal(res.status, 200, `Route ${route} doit retourner 200`);
+          assert.ok(res.headers.get('content-type')?.includes('text/html'));
+          const html = await res.text();
+          assert.ok(html.includes('<div id="root"></div>'));
+        }
+
+        const healthRes = await fetch(`${spaUrl}/health`);
+        assert.equal(healthRes.status, 200);
+        const apiHealthRes = await fetch(`${spaUrl}/api/v1/health`);
+        assert.equal(apiHealthRes.status, 200);
+      } finally {
+        await new Promise<void>((resolve) => spaServer.close(() => resolve()));
+      }
+    }
   });
 });
 

@@ -112,8 +112,8 @@ export function createRouter(): Router {
   router.post('/api/v1/pdfs/:id/share', apiV1RateLimiter, requireAuth, createShareLink);
   router.delete('/api/v1/pdfs/:id', apiV1RateLimiter, requireAuth, deleteGeneration);
 
-  // Catch unknown API calls cleanly as JSON 404
-  router.all('/api/*splat', notFoundApiHandler);
+  // Catch unknown API calls cleanly as JSON 404 (Express 4 compatible)
+  router.use('/api', notFoundApiHandler);
 
   return router;
 }
