@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { and, count, desc, eq, gte, lt } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from './index.ts';
+import { ensureMigrationsApplied } from './migrate.ts';
 import {
   apiKeys,
   auditLogs,
@@ -26,6 +27,7 @@ export interface UserRecord {
   roleId: number;
   roleName: RoleName;
   isActive: boolean;
+  mustChangePassword: boolean;
   monthlyQuota: number;
   createdAt: Date;
   updatedAt: Date;
@@ -103,6 +105,7 @@ export interface FlowPdfRepository {
     company?: string;
     roleName: RoleName;
     monthlyQuota: number;
+    mustChangePassword?: boolean;
   }): Promise<UserRecord>;
   updateUser(
     id: string,
@@ -112,6 +115,7 @@ export interface FlowPdfRepository {
       passwordHash: string;
       roleName: RoleName;
       isActive: boolean;
+      mustChangePassword: boolean;
       monthlyQuota: number;
     }>
   ): Promise<UserRecord | null>;
@@ -206,6 +210,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   private async ensureRolesExist(): Promise<Record<RoleName, number>> {
+    await ensureMigrationsApplied();
     const existing = await this.db.select().from(roles);
     const map: Partial<Record<RoleName, number>> = {};
     for (const r of existing) {
@@ -247,6 +252,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async countUsers(): Promise<number> {
+    await ensureMigrationsApplied();
     const [row] = await this.db.select({ value: count() }).from(users);
     return Number(row?.value ?? 0);
   }
@@ -261,6 +267,7 @@ class PostgresRepository implements FlowPdfRepository {
       roleId: u.roleId,
       roleName,
       isActive: u.isActive,
+      mustChangePassword: Boolean(u.mustChangePassword),
       monthlyQuota: u.monthlyQuota,
       createdAt: u.createdAt,
       updatedAt: u.updatedAt,
@@ -268,6 +275,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async findUserByEmail(email: string): Promise<UserRecord | null> {
+    await ensureMigrationsApplied();
     const rows = await this.db
       .select({ user: users, role: roles })
       .from(users)
@@ -298,6 +306,7 @@ class PostgresRepository implements FlowPdfRepository {
     company?: string;
     roleName: RoleName;
     monthlyQuota: number;
+    mustChangePassword?: boolean;
   }): Promise<UserRecord> {
     const roleMap = await this.ensureRolesExist();
     const roleId = roleMap[input.roleName];
@@ -310,6 +319,7 @@ class PostgresRepository implements FlowPdfRepository {
         company: input.company || '',
         roleId,
         isActive: true,
+        mustChangePassword: input.mustChangePassword ?? false,
         monthlyQuota: input.monthlyQuota,
       })
       .returning();
@@ -324,6 +334,7 @@ class PostgresRepository implements FlowPdfRepository {
       passwordHash: string;
       roleName: RoleName;
       isActive: boolean;
+      mustChangePassword: boolean;
       monthlyQuota: number;
     }>
   ): Promise<UserRecord | null> {
@@ -334,6 +345,7 @@ class PostgresRepository implements FlowPdfRepository {
     if (patch.company !== undefined) updateValues.company = patch.company;
     if (patch.passwordHash !== undefined) updateValues.passwordHash = patch.passwordHash;
     if (patch.isActive !== undefined) updateValues.isActive = patch.isActive;
+    if (patch.mustChangePassword !== undefined) updateValues.mustChangePassword = patch.mustChangePassword;
     if (patch.monthlyQuota !== undefined) updateValues.monthlyQuota = patch.monthlyQuota;
     if (patch.roleName !== undefined) {
       const roleMap = await this.ensureRolesExist();
@@ -748,6 +760,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     company?: string;
     roleName: RoleName;
     monthlyQuota: number;
+    mustChangePassword?: boolean;
   }): Promise<UserRecord> {
     await this.ensureLoaded();
     const lower = input.email.toLowerCase();
@@ -764,6 +777,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       roleId: input.roleName === 'admin' ? 1 : 2,
       roleName: input.roleName,
       isActive: true,
+      mustChangePassword: input.mustChangePassword ?? false,
       monthlyQuota: input.monthlyQuota,
       createdAt: now,
       updatedAt: now,
@@ -781,6 +795,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       passwordHash: string;
       roleName: RoleName;
       isActive: boolean;
+      mustChangePassword: boolean;
       monthlyQuota: number;
     }>
   ): Promise<UserRecord | null> {
@@ -795,6 +810,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       user.roleId = patch.roleName === 'admin' ? 1 : 2;
     }
     if (patch.isActive !== undefined) user.isActive = patch.isActive;
+    if (patch.mustChangePassword !== undefined) user.mustChangePassword = patch.mustChangePassword;
     if (patch.monthlyQuota !== undefined) user.monthlyQuota = patch.monthlyQuota;
     user.updatedAt = new Date();
     await this.persist();
@@ -1092,6 +1108,6 @@ export function getRepository(): FlowPdfRepository {
   return activeRepo;
 }
 
-export function setRepositoryForTest(repo: FlowPdfRepository) {
+export function setRepositoryForTest(repo: FlowPdfRepository | null) {
   activeRepo = repo;
 }

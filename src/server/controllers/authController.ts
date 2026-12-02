@@ -5,6 +5,7 @@ import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import { SESSION_COOKIE_NAME } from '../middleware/auth.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { hashPassword, verifyPassword } from '../utils/crypto.ts';
+import { extractSafeServerError } from '../utils/dbError.ts';
 import { signSessionToken } from '../utils/jwt.ts';
 import { logger } from '../utils/logger.ts';
 
@@ -16,6 +17,7 @@ function serializeUser(user: UserRecord, monthlyUsed?: number) {
     company: user.company,
     role: user.roleName,
     isActive: user.isActive,
+    mustChangePassword: user.mustChangePassword,
     monthlyQuota: user.monthlyQuota,
     ...(monthlyUsed !== undefined ? { monthlyUsed } : {}),
     createdAt: user.createdAt,
@@ -64,25 +66,38 @@ export async function getSetupStatus(_req: Request, res: Response, next: NextFun
 }
 
 export async function register(req: Request, res: Response, next: NextFunction) {
+  let step = 'init';
+  const body = req.body as {
+    email: string;
+    password: string;
+    fullName: string;
+    company?: string;
+  };
+  const email = body.email;
+  const fullName = body.fullName;
+  const company = body.company;
+
   try {
-    const { email, password, fullName, company } = req.body as {
-      email: string;
-      password: string;
-      fullName: string;
-      company?: string;
-    };
+    step = 'validate_jwt_config';
+    void env.jwtSecret;
 
     const repo = getRepository();
+
+    step = 'find_existing_user';
     const existing = await repo.findUserByEmail(email);
     if (existing) {
       throw new AppError(409, 'Un compte utilise déjà cette adresse e-mail.', 'EMAIL_EXISTS');
     }
 
+    step = 'count_users';
     const existingCount = await repo.countUsers();
     const isInitialAdmin = existingCount === 0 || (Boolean(env.adminEmail) && email.toLowerCase() === env.adminEmail);
     const roleName = isInitialAdmin ? 'admin' : 'user';
 
-    const passwordHash = await hashPassword(password);
+    step = 'hash_password';
+    const passwordHash = await hashPassword(body.password);
+
+    step = 'create_user';
     const user = await repo.createUser({
       email,
       passwordHash,
@@ -92,7 +107,10 @@ export async function register(req: Request, res: Response, next: NextFunction) 
       monthlyQuota: env.defaultMonthlyQuota,
     });
 
+    step = 'seed_starter_templates';
     await repo.seedStarterTemplatesForUser(user.id);
+
+    step = 'create_audit_log';
     await repo.createAuditLog({
       userId: user.id,
       action: 'user.register',
@@ -102,6 +120,7 @@ export async function register(req: Request, res: Response, next: NextFunction) 
       metadata: { role: roleName },
     });
 
+    step = 'sign_session_token';
     const token = await signSessionToken({
       sub: user.id,
       email: user.email,
@@ -109,14 +128,36 @@ export async function register(req: Request, res: Response, next: NextFunction) 
     });
 
     setSessionCookie(req, res, token);
-    logger.info('Nouvel utilisateur inscrit', { userId: user.id, role: user.roleName });
+    logger.info('Nouvel utilisateur inscrit', {
+      statusCode: 201,
+      userId: user.id,
+      role: user.roleName,
+    });
 
     res.status(201).json({
       user: serializeUser(user, 0),
       token,
     });
   } catch (err) {
-    next(err);
+    const safeError = extractSafeServerError(err);
+    let forwardedError = err;
+    let statusCode = err instanceof AppError ? err.statusCode : 500;
+
+    if (!(err instanceof AppError) && safeError.pgCode === '23505') {
+      statusCode = 409;
+      forwardedError = new AppError(409, 'Un compte utilise déjà cette adresse e-mail.', 'EMAIL_EXISTS');
+    }
+
+    logger.error('Échec sur POST /api/auth/register', {
+      method: req.method,
+      path: req.originalUrl,
+      step,
+      statusCode,
+      email: typeof email === 'string' ? email.toLowerCase() : null,
+      ...safeError,
+    });
+
+    next(forwardedError);
   }
 }
 
@@ -233,7 +274,7 @@ export async function changePassword(req: AuthenticatedRequest, res: Response, n
 
     const passwordHash = await hashPassword(newPassword);
     const repo = getRepository();
-    await repo.updateUser(user.id, { passwordHash });
+    await repo.updateUser(user.id, { passwordHash, mustChangePassword: false });
     await repo.createAuditLog({
       userId: user.id,
       action: 'user.password_changed',

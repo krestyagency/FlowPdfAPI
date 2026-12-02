@@ -1,7 +1,13 @@
 -- Migration initiale FlowPDF (PostgreSQL 14+)
 -- Crée les tables : roles, users, templates, generations, api_keys, audit_logs
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+DO $$
+BEGIN
+  CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+EXCEPTION
+  WHEN insufficient_privilege OR undefined_file THEN
+    NULL;
+END $$;
 
 CREATE TABLE IF NOT EXISTS _flowpdf_migrations (
   id SERIAL PRIMARY KEY,
@@ -31,6 +37,7 @@ CREATE TABLE IF NOT EXISTS users (
   company TEXT NOT NULL DEFAULT '',
   role_id INTEGER NOT NULL REFERENCES roles(id),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   monthly_quota INTEGER NOT NULL DEFAULT 250,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

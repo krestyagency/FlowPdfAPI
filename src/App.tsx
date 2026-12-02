@@ -26,7 +26,9 @@ function AppRoutes() {
     if (loading) return;
     if (!user && !isAuthPage && pathname !== '/error-500') {
       navigate(hasUsers === false ? '/register' : '/login', true);
-    } else if (user && isAuthPage) {
+    } else if (user && user.mustChangePassword && pathname !== '/settings') {
+      navigate('/settings', true);
+    } else if (user && isAuthPage && !user.mustChangePassword) {
       navigate('/dashboard', true);
     }
   }, [loading, user, hasUsers, isAuthPage, pathname, navigate]);

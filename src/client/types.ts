@@ -7,6 +7,7 @@ export interface User {
   company: string;
   role: UserRole;
   isActive: boolean;
+  mustChangePassword?: boolean;
   monthlyQuota: number;
   monthlyUsed?: number;
   createdAt: string;

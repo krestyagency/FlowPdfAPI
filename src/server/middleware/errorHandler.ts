@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { ZodType } from 'zod';
+import { env } from '../config/env.ts';
+import { extractSafeServerError } from '../utils/dbError.ts';
 import { logger } from '../utils/logger.ts';
 
 export class AppError extends Error {
@@ -46,8 +48,9 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
       logger.error('Erreur applicative', {
         statusCode: err.statusCode,
         code: err.code,
+        method: req.method,
         path: req.originalUrl,
-        error: err.message,
+        ...extractSafeServerError(err),
       });
     }
     return res.status(err.statusCode).json({
@@ -64,15 +67,32 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     });
   }
 
-  const message = err instanceof Error ? err.message : 'Erreur interne du serveur';
+  const statusCode = 500;
+  const safeError = extractSafeServerError(err);
   logger.error('Erreur serveur non gérée', {
+    statusCode,
     path: req.originalUrl,
     method: req.method,
-    error: message,
+    ...safeError,
   });
 
-  return res.status(500).json({
+  return res.status(statusCode).json({
     error: 'Une erreur interne est survenue. Veuillez réessayer ultérieurement.',
     code: 'INTERNAL_SERVER_ERROR',
+    ...(env.nodeEnv === 'development'
+      ? {
+          debug: {
+            statusCode,
+            message: safeError.message,
+            causeMessage: safeError.causeMessage,
+            pgCode: safeError.pgCode,
+            table: safeError.table,
+            constraint: safeError.constraint,
+            column: safeError.column,
+            detail: safeError.detail,
+            stack: safeError.stack,
+          },
+        }
+      : {}),
   });
 }

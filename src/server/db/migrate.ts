@@ -1,8 +1,39 @@
+import fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPool, closePool } from './index.ts';
+import { extractSafeServerError } from '../utils/dbError.ts';
 import { logger } from '../utils/logger.ts';
+
+function resolveMigrationsDir(): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'migrations'),
+    path.resolve(import.meta.dirname, '../../../migrations'),
+  ];
+  for (const dir of candidates) {
+    if (fsSync.existsSync(dir)) return dir;
+  }
+  return candidates[0];
+}
+
+let migrationsCompleted = false;
+let migrationsInFlight: Promise<{ applied: string[]; skipped: string[] }> | null = null;
+
+export async function ensureMigrationsApplied(): Promise<void> {
+  if (migrationsCompleted) return;
+  if (!migrationsInFlight) {
+    migrationsInFlight = runMigrations()
+      .then((res) => {
+        migrationsCompleted = true;
+        return res;
+      })
+      .finally(() => {
+        migrationsInFlight = null;
+      });
+  }
+  await migrationsInFlight;
+}
 
 export async function runMigrations(): Promise<{ applied: string[]; skipped: string[] }> {
   const pool = getPool();
@@ -10,7 +41,7 @@ export async function runMigrations(): Promise<{ applied: string[]; skipped: str
     throw new Error('DATABASE_URL non configuré. Impossible d’exécuter les migrations PostgreSQL.');
   }
 
-  const migrationsDir = path.resolve(process.cwd(), 'migrations');
+  const migrationsDir = resolveMigrationsDir();
   const files = (await fs.readdir(migrationsDir))
     .filter((f) => f.endsWith('.sql'))
     .sort();
@@ -48,12 +79,17 @@ export async function runMigrations(): Promise<{ applied: string[]; skipped: str
       logger.info('Migration PostgreSQL appliquée', { file });
     } catch (err) {
       await client.query('ROLLBACK');
+      logger.error('Échec d’application d’une migration PostgreSQL', {
+        file,
+        ...extractSafeServerError(err),
+      });
       throw err;
     } finally {
       client.release();
     }
   }
 
+  migrationsCompleted = true;
   return { applied, skipped };
 }
 

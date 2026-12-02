@@ -34,6 +34,7 @@ export const users = pgTable('users', {
     .references(() => roles.id)
     .notNull(),
   isActive: boolean('is_active').notNull().default(true),
+  mustChangePassword: boolean('must_change_password').notNull().default(false),
   monthlyQuota: integer('monthly_quota').notNull().default(250),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),

@@ -86,8 +86,11 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
       }),
     });
     assert.equal(secondRegRes.status, 201);
-    const secondRegBody = (await secondRegRes.json()) as { user: { role: string } };
+    const secondRegBody = (await secondRegRes.json()) as {
+      user: { role: string; mustChangePassword?: boolean };
+    };
     assert.equal(secondRegBody.user.role, 'user');
+    assert.equal(secondRegBody.user.mustChangePassword, false);
 
     // Login check
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
@@ -99,6 +102,8 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
       }),
     });
     assert.equal(loginRes.status, 200);
+    const loginBody = (await loginRes.json()) as { user: { mustChangePassword: boolean } };
+    assert.equal(loginBody.user.mustChangePassword, false);
 
     // Create API Key
     const keyRes = await fetch(`${baseUrl}/api/keys`, {

@@ -2,6 +2,7 @@ import { createApp } from './src/server/app.ts';
 import { env } from './src/server/config/env.ts';
 import { isDatabaseConfigured } from './src/server/db/index.ts';
 import { runMigrations } from './src/server/db/migrate.ts';
+import { extractSafeServerError } from './src/server/utils/dbError.ts';
 import { logger } from './src/server/utils/logger.ts';
 import { ensureStorageDir, startStorageCleanupScheduler } from './src/server/utils/storage.ts';
 
@@ -14,7 +15,7 @@ async function bootstrap() {
       logger.info('Base de données PostgreSQL prête', res);
     } catch (err) {
       logger.error('Échec des migrations PostgreSQL au démarrage', {
-        error: err instanceof Error ? err.message : String(err),
+        ...extractSafeServerError(err),
       });
     }
   } else {

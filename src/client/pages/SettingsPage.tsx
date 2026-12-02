@@ -7,7 +7,7 @@ import { ApiClientError, apiRequest } from '../lib/api.ts';
 import type { ApiKeyItem, User } from '../types.ts';
 
 export function SettingsPage() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, refreshUser } = useAuth();
   const { notify } = useToast();
 
   const [fullName, setFullName] = useState(user?.fullName || '');
@@ -63,6 +63,7 @@ export function SettingsPage() {
       });
       setCurrentPassword('');
       setNewPassword('');
+      await refreshUser();
       notify('Mot de passe modifié', 'success');
     } catch (err) {
       notify('Erreur', 'error', err instanceof ApiClientError ? err.message : undefined);
@@ -104,6 +105,17 @@ export function SettingsPage() {
   return (
     <AppShell breadcrumb="Profil & Paramètres">
       <div className="space-y-8 max-w-4xl">
+        {user?.mustChangePassword && (
+          <div
+            role="alert"
+            className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm text-amber-950"
+          >
+            <p className="font-semibold">Changement de mot de passe obligatoire</p>
+            <p className="text-xs text-amber-800 mt-1">
+              Ce compte temporaire doit définir un nouveau mot de passe personnel dans la section « Sécurité &amp; mot de passe » ci-dessous avant d’accéder au reste de l’application.
+            </p>
+          </div>
+        )}
         {/* Profile */}
         <section className="bg-white border border-slate-200 rounded-xl p-6">
           <h2 className="font-display text-base font-semibold text-slate-900">Informations du compte</h2>
