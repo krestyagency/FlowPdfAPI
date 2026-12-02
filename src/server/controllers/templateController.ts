@@ -1,0 +1,187 @@
+import type { Response, NextFunction } from 'express';
+import { getRepository } from '../db/repository.ts';
+import type { AuthenticatedRequest } from '../middleware/auth.ts';
+import { AppError } from '../middleware/errorHandler.ts';
+import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
+
+export async function listTemplates(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const repo = getRepository();
+    const items = await repo.listTemplatesByUser(req.currentUser!.id);
+    res.json({ templates: items });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getTemplate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const repo = getRepository();
+    const tpl = await repo.findTemplateById(String(req.params.id));
+    if (!tpl || tpl.userId !== req.currentUser!.id) {
+      throw new AppError(404, 'Modèle introuvable.', 'TEMPLATE_NOT_FOUND');
+    }
+    res.json({ template: tpl });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function createTemplate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const body = req.body;
+    // Validate HTML/CSS safety upfront
+    try {
+      validateAndPrepareDocument({
+        html: body.htmlContent,
+        css: body.cssContent,
+        headerHtml: body.headerHtml,
+        footerHtml: body.footerHtml,
+        data: body.sampleJson || {},
+      });
+    } catch (err) {
+      throw new AppError(400, err instanceof Error ? err.message : 'Modèle invalide', 'UNSAFE_TEMPLATE');
+    }
+
+    const repo = getRepository();
+    const created = await repo.createTemplate({
+      userId: req.currentUser!.id,
+      ...body,
+    });
+
+    await repo.createAuditLog({
+      userId: req.currentUser!.id,
+      action: 'template.create',
+      resourceType: 'template',
+      resourceId: created.id,
+      ipAddress: req.ip || null,
+      metadata: { name: created.name },
+    });
+
+    res.status(201).json({ template: created });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateTemplate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const body = req.body;
+    try {
+      validateAndPrepareDocument({
+        html: body.htmlContent,
+        css: body.cssContent,
+        headerHtml: body.headerHtml,
+        footerHtml: body.footerHtml,
+        data: body.sampleJson || {},
+      });
+    } catch (err) {
+      throw new AppError(400, err instanceof Error ? err.message : 'Modèle invalide', 'UNSAFE_TEMPLATE');
+    }
+
+    const repo = getRepository();
+    const updated = await repo.updateTemplate(String(req.params.id), req.currentUser!.id, body);
+    if (!updated) {
+      throw new AppError(404, 'Modèle introuvable.', 'TEMPLATE_NOT_FOUND');
+    }
+
+    await repo.createAuditLog({
+      userId: req.currentUser!.id,
+      action: 'template.update',
+      resourceType: 'template',
+      resourceId: updated.id,
+      ipAddress: req.ip || null,
+    });
+
+    res.json({ template: updated });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteTemplate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const repo = getRepository();
+    const deleted = await repo.deleteTemplate(String(req.params.id), req.currentUser!.id);
+    if (!deleted) {
+      throw new AppError(404, 'Modèle introuvable.', 'TEMPLATE_NOT_FOUND');
+    }
+
+    await repo.createAuditLog({
+      userId: req.currentUser!.id,
+      action: 'template.delete',
+      resourceType: 'template',
+      resourceId: String(req.params.id),
+      ipAddress: req.ip || null,
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function duplicateTemplate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const repo = getRepository();
+    const source = await repo.findTemplateById(String(req.params.id));
+    if (!source || source.userId !== req.currentUser!.id) {
+      throw new AppError(404, 'Modèle introuvable.', 'TEMPLATE_NOT_FOUND');
+    }
+
+    const copy = await repo.createTemplate({
+      userId: req.currentUser!.id,
+      name: `${source.name} (copie)`,
+      description: source.description,
+      category: source.category,
+      htmlContent: source.htmlContent,
+      cssContent: source.cssContent,
+      headerHtml: source.headerHtml,
+      footerHtml: source.footerHtml,
+      sampleJson: source.sampleJson,
+      pageFormat: source.pageFormat,
+      orientation: source.orientation,
+      margins: source.margins,
+    });
+
+    res.status(201).json({ template: copy });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function previewTemplate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const { htmlContent, cssContent, headerHtml, footerHtml, data } = req.body as {
+      htmlContent: string;
+      cssContent?: string;
+      headerHtml?: string;
+      footerHtml?: string;
+      data?: Record<string, unknown>;
+    };
+
+    if (typeof htmlContent !== 'string') {
+      throw new AppError(400, 'htmlContent requis', 'VALIDATION_ERROR');
+    }
+
+    const prepared = validateAndPrepareDocument({
+      html: htmlContent,
+      css: cssContent || '',
+      headerHtml: headerHtml || '',
+      footerHtml: footerHtml || '',
+      data: data && typeof data === 'object' ? data : {},
+    });
+
+    res.json({
+      fullDocumentHtml: prepared.fullDocumentHtml,
+      headerHtml: prepared.headerHtml,
+      footerHtml: prepared.footerHtml,
+    });
+  } catch (err) {
+    next(
+      err instanceof AppError
+        ? err
+        : new AppError(400, err instanceof Error ? err.message : 'Erreur d’aperçu', 'PREVIEW_ERROR')
+    );
+  }
+}

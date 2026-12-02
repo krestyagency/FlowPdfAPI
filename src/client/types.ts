@@ -1,0 +1,84 @@
+export type UserRole = 'admin' | 'user';
+
+export interface User {
+  id: string;
+  email: string;
+  fullName: string;
+  company: string;
+  role: UserRole;
+  isActive: boolean;
+  monthlyQuota: number;
+  monthlyUsed?: number;
+  createdAt: string;
+}
+
+export interface TemplateMargins {
+  top: string;
+  right: string;
+  bottom: string;
+  left: string;
+}
+
+export interface PdfTemplate {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  category: string;
+  htmlContent: string;
+  cssContent: string;
+  headerHtml: string;
+  footerHtml: string;
+  sampleJson: Record<string, unknown>;
+  pageFormat: 'A4' | 'Letter' | 'Legal';
+  orientation: 'portrait' | 'landscape';
+  margins: TemplateMargins;
+  isPublic: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PdfGeneration {
+  id: string;
+  templateId: string | null;
+  sourceType: 'template' | 'html';
+  title: string;
+  status: 'completed' | 'failed';
+  fileName: string;
+  fileSizeBytes: number;
+  pageCount: number;
+  engine: string;
+  durationMs: number;
+  isExpired?: boolean;
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface ApiKeyItem {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  lastUsedAt: string | null;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  userId: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  ipAddress: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  activeUsers: number;
+  totalTemplates: number;
+  totalGenerations: number;
+  totalApiKeys: number;
+}

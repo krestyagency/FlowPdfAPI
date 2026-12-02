@@ -1,0 +1,89 @@
+import { z } from 'zod';
+
+export const registerSchema = z.object({
+  email: z.string().trim().email('Adresse e-mail invalide').max(255),
+  password: z
+    .string()
+    .min(8, 'Le mot de passe doit contenir au moins 8 caractères')
+    .max(128),
+  fullName: z.string().trim().min(2, 'Nom complet requis').max(120),
+  company: z.string().trim().max(120).optional().default(''),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().email('Adresse e-mail invalide'),
+  password: z.string().min(1, 'Mot de passe requis').max(128),
+});
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().min(2, 'Nom complet requis').max(120),
+  company: z.string().trim().max(120).optional().default(''),
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Mot de passe actuel requis'),
+  newPassword: z
+    .string()
+    .min(8, 'Le nouveau mot de passe doit contenir au moins 8 caractères')
+    .max(128),
+});
+
+const marginsSchema = z
+  .object({
+    top: z.string().trim().max(16).default('18mm'),
+    right: z.string().trim().max(16).default('15mm'),
+    bottom: z.string().trim().max(16).default('18mm'),
+    left: z.string().trim().max(16).default('15mm'),
+  })
+  .default({ top: '18mm', right: '15mm', bottom: '18mm', left: '15mm' });
+
+export const templateSchema = z.object({
+  name: z.string().trim().min(2, 'Nom du modèle requis').max(120),
+  description: z.string().trim().max(400).optional().default(''),
+  category: z.string().trim().min(1).max(60).optional().default('Général'),
+  htmlContent: z
+    .string()
+    .min(1, 'Le contenu HTML est requis')
+    .max(524_288, 'Le HTML ne doit pas dépasser 512 Ko'),
+  cssContent: z.string().max(131_072, 'Le CSS ne doit pas dépasser 128 Ko').optional().default(''),
+  headerHtml: z.string().max(32_768).optional().default(''),
+  footerHtml: z.string().max(32_768).optional().default(''),
+  sampleJson: z.record(z.string(), z.unknown()).optional().default({}),
+  pageFormat: z.enum(['A4', 'Letter', 'Legal']).optional().default('A4'),
+  orientation: z.enum(['portrait', 'landscape']).optional().default('portrait'),
+  margins: marginsSchema,
+});
+
+export const generatePdfSchema = z
+  .object({
+    templateId: z.string().uuid('ID de modèle invalide').optional(),
+    html: z
+      .string()
+      .trim()
+      .min(1, 'Le champ "html" ne peut pas être vide.')
+      .max(524_288, 'Le HTML ne doit pas dépasser 512 Ko')
+      .optional(),
+    css: z.string().max(131_072, 'Le CSS ne doit pas dépasser 128 Ko').optional().default(''),
+    headerHtml: z.string().max(32_768).optional().default(''),
+    footerHtml: z.string().max(32_768).optional().default(''),
+    title: z.string().trim().max(160).optional(),
+    data: z.record(z.string(), z.unknown()).optional(),
+    pageFormat: z.enum(['A4', 'Letter', 'Legal']).optional().default('A4'),
+    orientation: z.enum(['portrait', 'landscape']).optional().default('portrait'),
+    margins: marginsSchema.optional(),
+    output: z.enum(['json', 'binary']).optional().default('json'),
+  })
+  .refine((val) => Boolean(val.html || val.templateId), {
+    message: 'Le champ "html" est requis (ou fournissez un "templateId").',
+  });
+
+export const createApiKeySchema = z.object({
+  name: z.string().trim().min(2, 'Nom de la clé requis').max(80),
+  expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
+});
+
+export const adminUpdateUserSchema = z.object({
+  roleName: z.enum(['admin', 'user']).optional(),
+  isActive: z.boolean().optional(),
+  monthlyQuota: z.number().int().min(1).max(100_000).optional(),
+});

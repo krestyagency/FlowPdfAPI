@@ -1,0 +1,121 @@
+import { Router } from 'express';
+import { getAdminOverview, adminUpdateUser } from '../controllers/adminController.ts';
+import { createApiKey, listApiKeys, revokeApiKey } from '../controllers/apiKeyController.ts';
+import {
+  changePassword,
+  enterDemoSession,
+  getMe,
+  getSetupStatus,
+  login,
+  logout,
+  register,
+  updateProfile,
+} from '../controllers/authController.ts';
+import { getDbHealth, getHealth } from '../controllers/healthController.ts';
+import {
+  createShareLink,
+  deleteGeneration,
+  downloadGeneration,
+  downloadSharedPdf,
+  generatePdf,
+  listGenerations,
+} from '../controllers/pdfController.ts';
+import {
+  createTemplate,
+  deleteTemplate,
+  duplicateTemplate,
+  getTemplate,
+  listTemplates,
+  previewTemplate,
+  updateTemplate,
+} from '../controllers/templateController.ts';
+import { requireAdmin, requireAuth } from '../middleware/auth.ts';
+import { createRateLimiter } from '../middleware/rateLimit.ts';
+import {
+  adminUpdateUserSchema,
+  changePasswordSchema,
+  createApiKeySchema,
+  generatePdfSchema,
+  loginSchema,
+  registerSchema,
+  templateSchema,
+  updateProfileSchema,
+} from '../middleware/validate.ts';
+import { notFoundApiHandler, validateBody } from '../middleware/errorHandler.ts';
+
+export function createRouter(): Router {
+  const router = Router();
+
+  const authRateLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 25,
+    prefix: 'auth',
+  });
+
+  const apiV1RateLimiter = createRateLimiter({
+    prefix: 'api-v1',
+  });
+
+  // Health & Traefik / Dokploy readiness probes
+  router.get('/health', getHealth);
+  router.get('/health/db', getDbHealth);
+
+  // Auth routes
+  router.get('/api/auth/setup-status', getSetupStatus);
+  router.post('/api/auth/demo-session', enterDemoSession);
+  router.post('/api/auth/register', authRateLimiter, validateBody(registerSchema), register);
+  router.post('/api/auth/login', authRateLimiter, validateBody(loginSchema), login);
+  router.post('/api/auth/logout', logout);
+  router.get('/api/auth/me', requireAuth, getMe);
+  router.patch('/api/auth/profile', requireAuth, validateBody(updateProfileSchema), updateProfile);
+  router.post(
+    '/api/auth/change-password',
+    requireAuth,
+    validateBody(changePasswordSchema),
+    changePassword
+  );
+
+  // Dashboard / App routes (JWT or Cookie or API Key)
+  router.get('/api/templates', requireAuth, listTemplates);
+  router.post('/api/templates', requireAuth, validateBody(templateSchema), createTemplate);
+  router.post('/api/templates/preview', requireAuth, previewTemplate);
+  router.get('/api/templates/:id', requireAuth, getTemplate);
+  router.put('/api/templates/:id', requireAuth, validateBody(templateSchema), updateTemplate);
+  router.post('/api/templates/:id/duplicate', requireAuth, duplicateTemplate);
+  router.delete('/api/templates/:id', requireAuth, deleteTemplate);
+
+  router.get('/api/keys', requireAuth, listApiKeys);
+  router.post('/api/keys', requireAuth, validateBody(createApiKeySchema), createApiKey);
+  router.delete('/api/keys/:id', requireAuth, revokeApiKey);
+
+  // Admin routes
+  router.get('/api/admin/overview', requireAuth, requireAdmin, getAdminOverview);
+  router.patch(
+    '/api/admin/users/:id',
+    requireAuth,
+    requireAdmin,
+    validateBody(adminUpdateUserSchema),
+    adminUpdateUser
+  );
+
+  // Public Versioned PDF API (/api/v1/*)
+  router.get('/api/v1/health', apiV1RateLimiter, getHealth);
+  router.get('/api/v1/templates', apiV1RateLimiter, requireAuth, listTemplates);
+  router.post(
+    '/api/v1/pdfs/generate',
+    apiV1RateLimiter,
+    requireAuth,
+    validateBody(generatePdfSchema),
+    generatePdf
+  );
+  router.get('/api/v1/pdfs', apiV1RateLimiter, requireAuth, listGenerations);
+  router.get('/api/v1/pdfs/shared/:token', apiV1RateLimiter, downloadSharedPdf);
+  router.get('/api/v1/pdfs/:id/download', apiV1RateLimiter, requireAuth, downloadGeneration);
+  router.post('/api/v1/pdfs/:id/share', apiV1RateLimiter, requireAuth, createShareLink);
+  router.delete('/api/v1/pdfs/:id', apiV1RateLimiter, requireAuth, deleteGeneration);
+
+  // Catch unknown API calls cleanly as JSON 404
+  router.all('/api/*splat', notFoundApiHandler);
+
+  return router;
+}

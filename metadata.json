@@ -1,0 +1,6 @@
+{
+  "name": "FlowPDF",
+  "description": "Plateforme SaaS de génération de documents PDF à partir de modèles HTML, de données JSON et d'une API REST sécurisée.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

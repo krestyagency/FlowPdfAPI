@@ -1,0 +1,1097 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { and, count, desc, eq, gte, lt } from 'drizzle-orm';
+import { getDb, isDatabaseConfigured } from './index.ts';
+import {
+  apiKeys,
+  auditLogs,
+  generations,
+  roles,
+  templates,
+  users,
+  type TemplateMargins,
+} from './schema.ts';
+import { STARTER_TEMPLATES } from './seedDefaults.ts';
+import { env } from '../config/env.ts';
+
+export type RoleName = 'admin' | 'user';
+
+export interface UserRecord {
+  id: string;
+  email: string;
+  passwordHash: string;
+  fullName: string;
+  company: string;
+  roleId: number;
+  roleName: RoleName;
+  isActive: boolean;
+  monthlyQuota: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface TemplateRecord {
+  id: string;
+  userId: string;
+  name: string;
+  description: string;
+  category: string;
+  htmlContent: string;
+  cssContent: string;
+  headerHtml: string;
+  footerHtml: string;
+  sampleJson: Record<string, unknown>;
+  pageFormat: 'A4' | 'Letter' | 'Legal';
+  orientation: 'portrait' | 'landscape';
+  margins: TemplateMargins;
+  isPublic: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface GenerationRecord {
+  id: string;
+  userId: string;
+  templateId: string | null;
+  sourceType: 'template' | 'html';
+  title: string;
+  inputData: Record<string, unknown>;
+  status: 'completed' | 'failed';
+  fileName: string;
+  storageKey: string;
+  fileSizeBytes: number;
+  pageCount: number;
+  engine: string;
+  durationMs: number;
+  errorMessage: string | null;
+  expiresAt: Date;
+  createdAt: Date;
+}
+
+export interface ApiKeyRecord {
+  id: string;
+  userId: string;
+  name: string;
+  keyPrefix: string;
+  keyHash: string;
+  lastUsedAt: Date | null;
+  expiresAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  userId: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  ipAddress: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: Date;
+}
+
+export interface FlowPdfRepository {
+  countUsers(): Promise<number>;
+  findUserByEmail(email: string): Promise<UserRecord | null>;
+  findUserById(id: string): Promise<UserRecord | null>;
+  createUser(input: {
+    email: string;
+    passwordHash: string;
+    fullName: string;
+    company?: string;
+    roleName: RoleName;
+    monthlyQuota: number;
+  }): Promise<UserRecord>;
+  updateUser(
+    id: string,
+    patch: Partial<{
+      fullName: string;
+      company: string;
+      passwordHash: string;
+      roleName: RoleName;
+      isActive: boolean;
+      monthlyQuota: number;
+    }>
+  ): Promise<UserRecord | null>;
+  listUsers(): Promise<UserRecord[]>;
+
+  listTemplatesByUser(userId: string): Promise<TemplateRecord[]>;
+  findTemplateById(id: string): Promise<TemplateRecord | null>;
+  createTemplate(input: {
+    userId: string;
+    name: string;
+    description: string;
+    category: string;
+    htmlContent: string;
+    cssContent: string;
+    headerHtml: string;
+    footerHtml: string;
+    sampleJson: Record<string, unknown>;
+    pageFormat: 'A4' | 'Letter' | 'Legal';
+    orientation: 'portrait' | 'landscape';
+    margins: TemplateMargins;
+    isPublic?: boolean;
+  }): Promise<TemplateRecord>;
+  updateTemplate(
+    id: string,
+    userId: string,
+    patch: Partial<
+      Omit<TemplateRecord, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+    >
+  ): Promise<TemplateRecord | null>;
+  deleteTemplate(id: string, userId: string): Promise<boolean>;
+  seedStarterTemplatesForUser(userId: string): Promise<void>;
+
+  createGeneration(input: {
+    userId: string;
+    templateId: string | null;
+    sourceType: 'template' | 'html';
+    title: string;
+    inputData: Record<string, unknown>;
+    status: 'completed' | 'failed';
+    fileName: string;
+    storageKey: string;
+    fileSizeBytes: number;
+    pageCount: number;
+    engine: string;
+    durationMs: number;
+    errorMessage?: string | null;
+    expiresAt: Date;
+  }): Promise<GenerationRecord>;
+  listGenerationsByUser(userId: string, limit?: number): Promise<GenerationRecord[]>;
+  findGenerationById(id: string): Promise<GenerationRecord | null>;
+  deleteGeneration(id: string, userId: string): Promise<GenerationRecord | null>;
+  countMonthlyGenerations(userId: string): Promise<number>;
+  findExpiredGenerations(now: Date): Promise<GenerationRecord[]>;
+  clearExpiredGenerationFiles(ids: string[]): Promise<void>;
+
+  createApiKey(input: {
+    userId: string;
+    name: string;
+    keyPrefix: string;
+    keyHash: string;
+    expiresAt?: Date | null;
+  }): Promise<ApiKeyRecord>;
+  listApiKeysByUser(userId: string): Promise<ApiKeyRecord[]>;
+  findActiveApiKeyByHash(keyHash: string): Promise<ApiKeyRecord | null>;
+  touchApiKey(id: string): Promise<void>;
+  revokeApiKey(id: string, userId: string): Promise<boolean>;
+
+  createAuditLog(input: {
+    userId: string | null;
+    action: string;
+    resourceType: string;
+    resourceId?: string | null;
+    ipAddress?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<AuditLogRecord>;
+  listAuditLogs(limit?: number): Promise<AuditLogRecord[]>;
+
+  getSystemStats(): Promise<{
+    totalUsers: number;
+    activeUsers: number;
+    totalTemplates: number;
+    totalGenerations: number;
+    totalApiKeys: number;
+  }>;
+}
+
+class PostgresRepository implements FlowPdfRepository {
+  private get db() {
+    const db = getDb();
+    if (!db) throw new Error('Base de données PostgreSQL non initialisée');
+    return db;
+  }
+
+  private async ensureRolesExist(): Promise<Record<RoleName, number>> {
+    const existing = await this.db.select().from(roles);
+    const map: Partial<Record<RoleName, number>> = {};
+    for (const r of existing) {
+      if (r.name === 'admin' || r.name === 'user') {
+        map[r.name] = r.id;
+      }
+    }
+    if (!map.admin) {
+      const [inserted] = await this.db
+        .insert(roles)
+        .values({
+          name: 'admin',
+          description: 'Administrateur de la plateforme FlowPDF',
+          permissions: ['templates:rw', 'pdfs:rw', 'keys:rw', 'admin:rw'],
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (inserted) map.admin = inserted.id;
+    }
+    if (!map.user) {
+      const [inserted] = await this.db
+        .insert(roles)
+        .values({
+          name: 'user',
+          description: 'Utilisateur standard',
+          permissions: ['templates:rw', 'pdfs:rw', 'keys:rw'],
+        })
+        .onConflictDoNothing()
+        .returning();
+      if (inserted) map.user = inserted.id;
+    }
+    if (!map.admin || !map.user) {
+      const reloaded = await this.db.select().from(roles);
+      for (const r of reloaded) {
+        if (r.name === 'admin' || r.name === 'user') map[r.name] = r.id;
+      }
+    }
+    return { admin: map.admin!, user: map.user! };
+  }
+
+  async countUsers(): Promise<number> {
+    const [row] = await this.db.select({ value: count() }).from(users);
+    return Number(row?.value ?? 0);
+  }
+
+  private mapUserRow(u: typeof users.$inferSelect, roleName: RoleName): UserRecord {
+    return {
+      id: u.id,
+      email: u.email,
+      passwordHash: u.passwordHash,
+      fullName: u.fullName,
+      company: u.company,
+      roleId: u.roleId,
+      roleName,
+      isActive: u.isActive,
+      monthlyQuota: u.monthlyQuota,
+      createdAt: u.createdAt,
+      updatedAt: u.updatedAt,
+    };
+  }
+
+  async findUserByEmail(email: string): Promise<UserRecord | null> {
+    const rows = await this.db
+      .select({ user: users, role: roles })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(eq(users.email, email.toLowerCase()))
+      .limit(1);
+    if (!rows.length) return null;
+    const roleName = rows[0].role.name === 'admin' ? 'admin' : 'user';
+    return this.mapUserRow(rows[0].user, roleName);
+  }
+
+  async findUserById(id: string): Promise<UserRecord | null> {
+    const rows = await this.db
+      .select({ user: users, role: roles })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(eq(users.id, id))
+      .limit(1);
+    if (!rows.length) return null;
+    const roleName = rows[0].role.name === 'admin' ? 'admin' : 'user';
+    return this.mapUserRow(rows[0].user, roleName);
+  }
+
+  async createUser(input: {
+    email: string;
+    passwordHash: string;
+    fullName: string;
+    company?: string;
+    roleName: RoleName;
+    monthlyQuota: number;
+  }): Promise<UserRecord> {
+    const roleMap = await this.ensureRolesExist();
+    const roleId = roleMap[input.roleName];
+    const [inserted] = await this.db
+      .insert(users)
+      .values({
+        email: input.email.toLowerCase(),
+        passwordHash: input.passwordHash,
+        fullName: input.fullName,
+        company: input.company || '',
+        roleId,
+        isActive: true,
+        monthlyQuota: input.monthlyQuota,
+      })
+      .returning();
+    return this.mapUserRow(inserted, input.roleName);
+  }
+
+  async updateUser(
+    id: string,
+    patch: Partial<{
+      fullName: string;
+      company: string;
+      passwordHash: string;
+      roleName: RoleName;
+      isActive: boolean;
+      monthlyQuota: number;
+    }>
+  ): Promise<UserRecord | null> {
+    const updateValues: Partial<typeof users.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (patch.fullName !== undefined) updateValues.fullName = patch.fullName;
+    if (patch.company !== undefined) updateValues.company = patch.company;
+    if (patch.passwordHash !== undefined) updateValues.passwordHash = patch.passwordHash;
+    if (patch.isActive !== undefined) updateValues.isActive = patch.isActive;
+    if (patch.monthlyQuota !== undefined) updateValues.monthlyQuota = patch.monthlyQuota;
+    if (patch.roleName !== undefined) {
+      const roleMap = await this.ensureRolesExist();
+      updateValues.roleId = roleMap[patch.roleName];
+    }
+
+    const [updated] = await this.db
+      .update(users)
+      .set(updateValues)
+      .where(eq(users.id, id))
+      .returning();
+    if (!updated) return null;
+    return this.findUserById(updated.id);
+  }
+
+  async listUsers(): Promise<UserRecord[]> {
+    const rows = await this.db
+      .select({ user: users, role: roles })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .orderBy(desc(users.createdAt));
+    return rows.map((r) =>
+      this.mapUserRow(r.user, r.role.name === 'admin' ? 'admin' : 'user')
+    );
+  }
+
+  private mapTemplateRow(t: typeof templates.$inferSelect): TemplateRecord {
+    return {
+      ...t,
+      pageFormat: (t.pageFormat as 'A4' | 'Letter' | 'Legal') || 'A4',
+      orientation: (t.orientation as 'portrait' | 'landscape') || 'portrait',
+    };
+  }
+
+  async listTemplatesByUser(userId: string): Promise<TemplateRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(templates)
+      .where(eq(templates.userId, userId))
+      .orderBy(desc(templates.updatedAt));
+    return rows.map((r) => this.mapTemplateRow(r));
+  }
+
+  async findTemplateById(id: string): Promise<TemplateRecord | null> {
+    const rows = await this.db
+      .select()
+      .from(templates)
+      .where(eq(templates.id, id))
+      .limit(1);
+    return rows[0] ? this.mapTemplateRow(rows[0]) : null;
+  }
+
+  async createTemplate(input: {
+    userId: string;
+    name: string;
+    description: string;
+    category: string;
+    htmlContent: string;
+    cssContent: string;
+    headerHtml: string;
+    footerHtml: string;
+    sampleJson: Record<string, unknown>;
+    pageFormat: 'A4' | 'Letter' | 'Legal';
+    orientation: 'portrait' | 'landscape';
+    margins: TemplateMargins;
+    isPublic?: boolean;
+  }): Promise<TemplateRecord> {
+    const [inserted] = await this.db
+      .insert(templates)
+      .values({
+        userId: input.userId,
+        name: input.name,
+        description: input.description,
+        category: input.category,
+        htmlContent: input.htmlContent,
+        cssContent: input.cssContent,
+        headerHtml: input.headerHtml,
+        footerHtml: input.footerHtml,
+        sampleJson: input.sampleJson,
+        pageFormat: input.pageFormat,
+        orientation: input.orientation,
+        margins: input.margins,
+        isPublic: input.isPublic ?? false,
+      })
+      .returning();
+    return this.mapTemplateRow(inserted);
+  }
+
+  async updateTemplate(
+    id: string,
+    userId: string,
+    patch: Partial<Omit<TemplateRecord, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>
+  ): Promise<TemplateRecord | null> {
+    const [updated] = await this.db
+      .update(templates)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(and(eq(templates.id, id), eq(templates.userId, userId)))
+      .returning();
+    return updated ? this.mapTemplateRow(updated) : null;
+  }
+
+  async deleteTemplate(id: string, userId: string): Promise<boolean> {
+    const deleted = await this.db
+      .delete(templates)
+      .where(and(eq(templates.id, id), eq(templates.userId, userId)))
+      .returning({ id: templates.id });
+    return deleted.length > 0;
+  }
+
+  async seedStarterTemplatesForUser(userId: string): Promise<void> {
+    for (const tpl of STARTER_TEMPLATES) {
+      await this.createTemplate({
+        userId,
+        ...tpl,
+        isPublic: false,
+      });
+    }
+  }
+
+  private mapGenerationRow(g: typeof generations.$inferSelect): GenerationRecord {
+    return {
+      ...g,
+      sourceType: g.sourceType === 'html' ? 'html' : 'template',
+      status: g.status === 'failed' ? 'failed' : 'completed',
+    };
+  }
+
+  async createGeneration(input: {
+    userId: string;
+    templateId: string | null;
+    sourceType: 'template' | 'html';
+    title: string;
+    inputData: Record<string, unknown>;
+    status: 'completed' | 'failed';
+    fileName: string;
+    storageKey: string;
+    fileSizeBytes: number;
+    pageCount: number;
+    engine: string;
+    durationMs: number;
+    errorMessage?: string | null;
+    expiresAt: Date;
+  }): Promise<GenerationRecord> {
+    const [inserted] = await this.db
+      .insert(generations)
+      .values({
+        userId: input.userId,
+        templateId: input.templateId,
+        sourceType: input.sourceType,
+        title: input.title,
+        inputData: input.inputData,
+        status: input.status,
+        fileName: input.fileName,
+        storageKey: input.storageKey,
+        fileSizeBytes: input.fileSizeBytes,
+        pageCount: input.pageCount,
+        engine: input.engine,
+        durationMs: input.durationMs,
+        errorMessage: input.errorMessage ?? null,
+        expiresAt: input.expiresAt,
+      })
+      .returning();
+    return this.mapGenerationRow(inserted);
+  }
+
+  async listGenerationsByUser(userId: string, limit = 100): Promise<GenerationRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(generations)
+      .where(eq(generations.userId, userId))
+      .orderBy(desc(generations.createdAt))
+      .limit(limit);
+    return rows.map((r) => this.mapGenerationRow(r));
+  }
+
+  async findGenerationById(id: string): Promise<GenerationRecord | null> {
+    const rows = await this.db
+      .select()
+      .from(generations)
+      .where(eq(generations.id, id))
+      .limit(1);
+    return rows[0] ? this.mapGenerationRow(rows[0]) : null;
+  }
+
+  async deleteGeneration(id: string, userId: string): Promise<GenerationRecord | null> {
+    const deleted = await this.db
+      .delete(generations)
+      .where(and(eq(generations.id, id), eq(generations.userId, userId)))
+      .returning();
+    return deleted[0] ? this.mapGenerationRow(deleted[0]) : null;
+  }
+
+  async countMonthlyGenerations(userId: string): Promise<number> {
+    const startOfMonth = new Date();
+    startOfMonth.setUTCDate(1);
+    startOfMonth.setUTCHours(0, 0, 0, 0);
+    const [row] = await this.db
+      .select({ value: count() })
+      .from(generations)
+      .where(and(eq(generations.userId, userId), gte(generations.createdAt, startOfMonth)));
+    return Number(row?.value ?? 0);
+  }
+
+  async findExpiredGenerations(now: Date): Promise<GenerationRecord[]> {
+    const rows = await this.db
+      .select()
+      .from(generations)
+      .where(lt(generations.expiresAt, now));
+    return rows.map((r) => this.mapGenerationRow(r));
+  }
+
+  async clearExpiredGenerationFiles(ids: string[]): Promise<void> {
+    for (const id of ids) {
+      await this.db
+        .update(generations)
+        .set({ storageKey: '' })
+        .where(eq(generations.id, id));
+    }
+  }
+
+  async createApiKey(input: {
+    userId: string;
+    name: string;
+    keyPrefix: string;
+    keyHash: string;
+    expiresAt?: Date | null;
+  }): Promise<ApiKeyRecord> {
+    const [inserted] = await this.db
+      .insert(apiKeys)
+      .values({
+        userId: input.userId,
+        name: input.name,
+        keyPrefix: input.keyPrefix,
+        keyHash: input.keyHash,
+        expiresAt: input.expiresAt ?? null,
+      })
+      .returning();
+    return inserted;
+  }
+
+  async listApiKeysByUser(userId: string): Promise<ApiKeyRecord[]> {
+    return this.db
+      .select()
+      .from(apiKeys)
+      .where(eq(apiKeys.userId, userId))
+      .orderBy(desc(apiKeys.createdAt));
+  }
+
+  async findActiveApiKeyByHash(keyHash: string): Promise<ApiKeyRecord | null> {
+    const rows = await this.db
+      .select()
+      .from(apiKeys)
+      .where(eq(apiKeys.keyHash, keyHash))
+      .limit(1);
+    const key = rows[0];
+    if (!key || key.revokedAt) return null;
+    if (key.expiresAt && key.expiresAt.getTime() < Date.now()) return null;
+    return key;
+  }
+
+  async touchApiKey(id: string): Promise<void> {
+    await this.db
+      .update(apiKeys)
+      .set({ lastUsedAt: new Date() })
+      .where(eq(apiKeys.id, id));
+  }
+
+  async revokeApiKey(id: string, userId: string): Promise<boolean> {
+    const updated = await this.db
+      .update(apiKeys)
+      .set({ revokedAt: new Date() })
+      .where(and(eq(apiKeys.id, id), eq(apiKeys.userId, userId)))
+      .returning({ id: apiKeys.id });
+    return updated.length > 0;
+  }
+
+  async createAuditLog(input: {
+    userId: string | null;
+    action: string;
+    resourceType: string;
+    resourceId?: string | null;
+    ipAddress?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<AuditLogRecord> {
+    const [inserted] = await this.db
+      .insert(auditLogs)
+      .values({
+        userId: input.userId,
+        action: input.action,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId ?? null,
+        ipAddress: input.ipAddress ?? null,
+        metadata: input.metadata ?? {},
+      })
+      .returning();
+    return inserted;
+  }
+
+  async listAuditLogs(limit = 50): Promise<AuditLogRecord[]> {
+    return this.db
+      .select()
+      .from(auditLogs)
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(limit);
+  }
+
+  async getSystemStats() {
+    const [uRow] = await this.db.select({ value: count() }).from(users);
+    const [auRow] = await this.db
+      .select({ value: count() })
+      .from(users)
+      .where(eq(users.isActive, true));
+    const [tRow] = await this.db.select({ value: count() }).from(templates);
+    const [gRow] = await this.db.select({ value: count() }).from(generations);
+    const [kRow] = await this.db.select({ value: count() }).from(apiKeys);
+    return {
+      totalUsers: Number(uRow?.value ?? 0),
+      activeUsers: Number(auRow?.value ?? 0),
+      totalTemplates: Number(tRow?.value ?? 0),
+      totalGenerations: Number(gRow?.value ?? 0),
+      totalApiKeys: Number(kRow?.value ?? 0),
+    };
+  }
+}
+
+interface LocalStoreData {
+  users: UserRecord[];
+  templates: TemplateRecord[];
+  generations: GenerationRecord[];
+  apiKeys: ApiKeyRecord[];
+  auditLogs: AuditLogRecord[];
+}
+
+export class LocalFallbackRepository implements FlowPdfRepository {
+  private storePath: string | null;
+  private data: LocalStoreData = {
+    users: [],
+    templates: [],
+    generations: [],
+    apiKeys: [],
+    auditLogs: [],
+  };
+  private loaded = false;
+
+  constructor(persistToDisk = true) {
+    this.storePath = persistToDisk
+      ? path.resolve(path.dirname(env.storagePath), 'local-db.json')
+      : null;
+  }
+
+  private reviveDates<T extends object>(obj: T, dateFields: string[]): T {
+    const copy: Record<string, unknown> = { ...(obj as Record<string, unknown>) };
+    for (const field of dateFields) {
+      if (copy[field]) {
+        copy[field] = new Date(copy[field] as string);
+      }
+    }
+    return copy as T;
+  }
+
+  private async ensureLoaded(): Promise<void> {
+    if (this.loaded) return;
+    this.loaded = true;
+    if (!this.storePath) return;
+    try {
+      const raw = await fs.readFile(this.storePath, 'utf8');
+      const parsed = JSON.parse(raw) as LocalStoreData;
+      this.data = {
+        users: (parsed.users || []).map((u) => this.reviveDates(u, ['createdAt', 'updatedAt'])),
+        templates: (parsed.templates || []).map((t) =>
+          this.reviveDates(t, ['createdAt', 'updatedAt'])
+        ),
+        generations: (parsed.generations || []).map((g) =>
+          this.reviveDates(g, ['expiresAt', 'createdAt'])
+        ),
+        apiKeys: (parsed.apiKeys || []).map((k) =>
+          this.reviveDates(k, ['lastUsedAt', 'expiresAt', 'revokedAt', 'createdAt'])
+        ),
+        auditLogs: (parsed.auditLogs || []).map((a) => this.reviveDates(a, ['createdAt'])),
+      };
+    } catch {
+      // Fresh local store
+    }
+  }
+
+  private async persist(): Promise<void> {
+    if (!this.storePath) return;
+    await fs.mkdir(path.dirname(this.storePath), { recursive: true });
+    await fs.writeFile(this.storePath, JSON.stringify(this.data, null, 2), 'utf8');
+  }
+
+  async countUsers(): Promise<number> {
+    await this.ensureLoaded();
+    return this.data.users.length;
+  }
+
+  async findUserByEmail(email: string): Promise<UserRecord | null> {
+    await this.ensureLoaded();
+    const lower = email.toLowerCase();
+    return this.data.users.find((u) => u.email === lower) ?? null;
+  }
+
+  async findUserById(id: string): Promise<UserRecord | null> {
+    await this.ensureLoaded();
+    return this.data.users.find((u) => u.id === id) ?? null;
+  }
+
+  async createUser(input: {
+    email: string;
+    passwordHash: string;
+    fullName: string;
+    company?: string;
+    roleName: RoleName;
+    monthlyQuota: number;
+  }): Promise<UserRecord> {
+    await this.ensureLoaded();
+    const lower = input.email.toLowerCase();
+    if (this.data.users.some((u) => u.email === lower)) {
+      throw new Error('Un compte existe déjà avec cette adresse e-mail.');
+    }
+    const now = new Date();
+    const user: UserRecord = {
+      id: crypto.randomUUID(),
+      email: lower,
+      passwordHash: input.passwordHash,
+      fullName: input.fullName,
+      company: input.company || '',
+      roleId: input.roleName === 'admin' ? 1 : 2,
+      roleName: input.roleName,
+      isActive: true,
+      monthlyQuota: input.monthlyQuota,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.users.push(user);
+    await this.persist();
+    return user;
+  }
+
+  async updateUser(
+    id: string,
+    patch: Partial<{
+      fullName: string;
+      company: string;
+      passwordHash: string;
+      roleName: RoleName;
+      isActive: boolean;
+      monthlyQuota: number;
+    }>
+  ): Promise<UserRecord | null> {
+    await this.ensureLoaded();
+    const user = this.data.users.find((u) => u.id === id);
+    if (!user) return null;
+    if (patch.fullName !== undefined) user.fullName = patch.fullName;
+    if (patch.company !== undefined) user.company = patch.company;
+    if (patch.passwordHash !== undefined) user.passwordHash = patch.passwordHash;
+    if (patch.roleName !== undefined) {
+      user.roleName = patch.roleName;
+      user.roleId = patch.roleName === 'admin' ? 1 : 2;
+    }
+    if (patch.isActive !== undefined) user.isActive = patch.isActive;
+    if (patch.monthlyQuota !== undefined) user.monthlyQuota = patch.monthlyQuota;
+    user.updatedAt = new Date();
+    await this.persist();
+    return user;
+  }
+
+  async listUsers(): Promise<UserRecord[]> {
+    await this.ensureLoaded();
+    return [...this.data.users].sort(
+      (a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+    );
+  }
+
+  async listTemplatesByUser(userId: string): Promise<TemplateRecord[]> {
+    await this.ensureLoaded();
+    return this.data.templates
+      .filter((t) => t.userId === userId)
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+  }
+
+  async findTemplateById(id: string): Promise<TemplateRecord | null> {
+    await this.ensureLoaded();
+    return this.data.templates.find((t) => t.id === id) ?? null;
+  }
+
+  async createTemplate(input: {
+    userId: string;
+    name: string;
+    description: string;
+    category: string;
+    htmlContent: string;
+    cssContent: string;
+    headerHtml: string;
+    footerHtml: string;
+    sampleJson: Record<string, unknown>;
+    pageFormat: 'A4' | 'Letter' | 'Legal';
+    orientation: 'portrait' | 'landscape';
+    margins: TemplateMargins;
+    isPublic?: boolean;
+  }): Promise<TemplateRecord> {
+    await this.ensureLoaded();
+    const now = new Date();
+    const tpl: TemplateRecord = {
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      name: input.name,
+      description: input.description,
+      category: input.category,
+      htmlContent: input.htmlContent,
+      cssContent: input.cssContent,
+      headerHtml: input.headerHtml,
+      footerHtml: input.footerHtml,
+      sampleJson: input.sampleJson,
+      pageFormat: input.pageFormat,
+      orientation: input.orientation,
+      margins: input.margins,
+      isPublic: input.isPublic ?? false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.templates.push(tpl);
+    await this.persist();
+    return tpl;
+  }
+
+  async updateTemplate(
+    id: string,
+    userId: string,
+    patch: Partial<Omit<TemplateRecord, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>
+  ): Promise<TemplateRecord | null> {
+    await this.ensureLoaded();
+    const tpl = this.data.templates.find((t) => t.id === id && t.userId === userId);
+    if (!tpl) return null;
+    Object.assign(tpl, patch, { updatedAt: new Date() });
+    await this.persist();
+    return tpl;
+  }
+
+  async deleteTemplate(id: string, userId: string): Promise<boolean> {
+    await this.ensureLoaded();
+    const idx = this.data.templates.findIndex((t) => t.id === id && t.userId === userId);
+    if (idx === -1) return false;
+    this.data.templates.splice(idx, 1);
+    await this.persist();
+    return true;
+  }
+
+  async seedStarterTemplatesForUser(userId: string): Promise<void> {
+    for (const tpl of STARTER_TEMPLATES) {
+      await this.createTemplate({ userId, ...tpl, isPublic: false });
+    }
+  }
+
+  async createGeneration(input: {
+    userId: string;
+    templateId: string | null;
+    sourceType: 'template' | 'html';
+    title: string;
+    inputData: Record<string, unknown>;
+    status: 'completed' | 'failed';
+    fileName: string;
+    storageKey: string;
+    fileSizeBytes: number;
+    pageCount: number;
+    engine: string;
+    durationMs: number;
+    errorMessage?: string | null;
+    expiresAt: Date;
+  }): Promise<GenerationRecord> {
+    await this.ensureLoaded();
+    const gen: GenerationRecord = {
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      templateId: input.templateId,
+      sourceType: input.sourceType,
+      title: input.title,
+      inputData: input.inputData,
+      status: input.status,
+      fileName: input.fileName,
+      storageKey: input.storageKey,
+      fileSizeBytes: input.fileSizeBytes,
+      pageCount: input.pageCount,
+      engine: input.engine,
+      durationMs: input.durationMs,
+      errorMessage: input.errorMessage ?? null,
+      expiresAt: input.expiresAt,
+      createdAt: new Date(),
+    };
+    this.data.generations.push(gen);
+    await this.persist();
+    return gen;
+  }
+
+  async listGenerationsByUser(userId: string, limit = 100): Promise<GenerationRecord[]> {
+    await this.ensureLoaded();
+    return this.data.generations
+      .filter((g) => g.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
+  async findGenerationById(id: string): Promise<GenerationRecord | null> {
+    await this.ensureLoaded();
+    return this.data.generations.find((g) => g.id === id) ?? null;
+  }
+
+  async deleteGeneration(id: string, userId: string): Promise<GenerationRecord | null> {
+    await this.ensureLoaded();
+    const idx = this.data.generations.findIndex((g) => g.id === id && g.userId === userId);
+    if (idx === -1) return null;
+    const [removed] = this.data.generations.splice(idx, 1);
+    await this.persist();
+    return removed;
+  }
+
+  async countMonthlyGenerations(userId: string): Promise<number> {
+    await this.ensureLoaded();
+    const startOfMonth = new Date();
+    startOfMonth.setUTCDate(1);
+    startOfMonth.setUTCHours(0, 0, 0, 0);
+    return this.data.generations.filter(
+      (g) => g.userId === userId && g.createdAt.getTime() >= startOfMonth.getTime()
+    ).length;
+  }
+
+  async findExpiredGenerations(now: Date): Promise<GenerationRecord[]> {
+    await this.ensureLoaded();
+    return this.data.generations.filter(
+      (g) => Boolean(g.storageKey) && g.expiresAt.getTime() < now.getTime()
+    );
+  }
+
+  async clearExpiredGenerationFiles(ids: string[]): Promise<void> {
+    await this.ensureLoaded();
+    const set = new Set(ids);
+    for (const g of this.data.generations) {
+      if (set.has(g.id)) {
+        g.storageKey = '';
+      }
+    }
+    await this.persist();
+  }
+
+  async createApiKey(input: {
+    userId: string;
+    name: string;
+    keyPrefix: string;
+    keyHash: string;
+    expiresAt?: Date | null;
+  }): Promise<ApiKeyRecord> {
+    await this.ensureLoaded();
+    const key: ApiKeyRecord = {
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      name: input.name,
+      keyPrefix: input.keyPrefix,
+      keyHash: input.keyHash,
+      lastUsedAt: null,
+      expiresAt: input.expiresAt ?? null,
+      revokedAt: null,
+      createdAt: new Date(),
+    };
+    this.data.apiKeys.push(key);
+    await this.persist();
+    return key;
+  }
+
+  async listApiKeysByUser(userId: string): Promise<ApiKeyRecord[]> {
+    await this.ensureLoaded();
+    return this.data.apiKeys
+      .filter((k) => k.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+
+  async findActiveApiKeyByHash(keyHash: string): Promise<ApiKeyRecord | null> {
+    await this.ensureLoaded();
+    const key = this.data.apiKeys.find((k) => k.keyHash === keyHash);
+    if (!key || key.revokedAt) return null;
+    if (key.expiresAt && key.expiresAt.getTime() < Date.now()) return null;
+    return key;
+  }
+
+  async touchApiKey(id: string): Promise<void> {
+    await this.ensureLoaded();
+    const key = this.data.apiKeys.find((k) => k.id === id);
+    if (key) {
+      key.lastUsedAt = new Date();
+      await this.persist();
+    }
+  }
+
+  async revokeApiKey(id: string, userId: string): Promise<boolean> {
+    await this.ensureLoaded();
+    const key = this.data.apiKeys.find((k) => k.id === id && k.userId === userId);
+    if (!key) return false;
+    key.revokedAt = new Date();
+    await this.persist();
+    return true;
+  }
+
+  async createAuditLog(input: {
+    userId: string | null;
+    action: string;
+    resourceType: string;
+    resourceId?: string | null;
+    ipAddress?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<AuditLogRecord> {
+    await this.ensureLoaded();
+    const entry: AuditLogRecord = {
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      action: input.action,
+      resourceType: input.resourceType,
+      resourceId: input.resourceId ?? null,
+      ipAddress: input.ipAddress ?? null,
+      metadata: input.metadata ?? {},
+      createdAt: new Date(),
+    };
+    this.data.auditLogs.push(entry);
+    if (this.data.auditLogs.length > 500) {
+      this.data.auditLogs = this.data.auditLogs.slice(-500);
+    }
+    await this.persist();
+    return entry;
+  }
+
+  async listAuditLogs(limit = 50): Promise<AuditLogRecord[]> {
+    await this.ensureLoaded();
+    return [...this.data.auditLogs]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
+  async getSystemStats() {
+    await this.ensureLoaded();
+    return {
+      totalUsers: this.data.users.length,
+      activeUsers: this.data.users.filter((u) => u.isActive).length,
+      totalTemplates: this.data.templates.length,
+      totalGenerations: this.data.generations.length,
+      totalApiKeys: this.data.apiKeys.length,
+    };
+  }
+}
+
+let activeRepo: FlowPdfRepository | null = null;
+
+export function getRepository(): FlowPdfRepository {
+  if (!activeRepo) {
+    activeRepo = isDatabaseConfigured()
+      ? new PostgresRepository()
+      : new LocalFallbackRepository(true);
+  }
+  return activeRepo;
+}
+
+export function setRepositoryForTest(repo: FlowPdfRepository) {
+  activeRepo = repo;
+}

@@ -1,0 +1,74 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { getPool, closePool } from './index.ts';
+import { logger } from '../utils/logger.ts';
+
+export async function runMigrations(): Promise<{ applied: string[]; skipped: string[] }> {
+  const pool = getPool();
+  if (!pool) {
+    throw new Error('DATABASE_URL non configuré. Impossible d’exécuter les migrations PostgreSQL.');
+  }
+
+  const migrationsDir = path.resolve(process.cwd(), 'migrations');
+  const files = (await fs.readdir(migrationsDir))
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS _flowpdf_migrations (
+      id SERIAL PRIMARY KEY,
+      filename TEXT NOT NULL UNIQUE,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const appliedRes = await pool.query<{ filename: string }>(
+    'SELECT filename FROM _flowpdf_migrations ORDER BY filename ASC'
+  );
+  const alreadyApplied = new Set(appliedRes.rows.map((r) => r.filename));
+
+  const applied: string[] = [];
+  const skipped: string[] = [];
+
+  for (const file of files) {
+    if (alreadyApplied.has(file)) {
+      skipped.push(file);
+      continue;
+    }
+
+    const sql = await fs.readFile(path.join(migrationsDir, file), 'utf8');
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(sql);
+      await client.query('INSERT INTO _flowpdf_migrations (filename) VALUES ($1)', [file]);
+      await client.query('COMMIT');
+      applied.push(file);
+      logger.info('Migration PostgreSQL appliquée', { file });
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
+  return { applied, skipped };
+}
+
+const isDirectExecution = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectExecution) {
+  runMigrations()
+    .then(async (res) => {
+      console.log('Migrations terminées :', res);
+      await closePool();
+      process.exit(0);
+    })
+    .catch(async (err) => {
+      console.error('Échec de migration :', err);
+      await closePool();
+      process.exit(1);
+    });
+}

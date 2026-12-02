@@ -1,0 +1,92 @@
+import { after, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import { LocalFallbackRepository, setRepositoryForTest } from '../src/server/db/repository.ts';
+import { renderPdfBuffer } from '../src/server/utils/pdfEngine.ts';
+import {
+  deletePdfFile,
+  purgeExpiredPdfs,
+  readPdfBuffer,
+  savePdfBuffer,
+} from '../src/server/utils/storage.ts';
+import { validateAndPrepareDocument } from '../src/server/utils/templateEngine.ts';
+
+describe('Génération PDF et cycle de vie du stockage temporaire', () => {
+  const createdKeys: string[] = [];
+
+  after(async () => {
+    for (const key of createdKeys) {
+      await deletePdfFile(key);
+    }
+  });
+
+  it('génère un fichier binaire PDF valide à partir de HTML et JSON', async () => {
+    const prepared = validateAndPrepareDocument({
+      html: '<h1>{{titre}}</h1><p>Client : {{client}}</p><table><tr><th>Poste</th><th>Montant</th></tr>{{#each lignes}}<tr><td>{{this.nom}}</td><td>{{this.prix}}</td></tr>{{/each}}</table>',
+      css: 'body { font-family: Arial, sans-serif; }',
+      headerHtml: '<div>En-tête FlowPDF</div>',
+      footerHtml: '<div>Pied de page</div>',
+      data: {
+        titre: 'Devis Commercial',
+        client: 'Atelier Test',
+        lignes: [
+          { nom: 'Hébergement', prix: '120 €' },
+          { nom: 'Support', prix: '250 €' },
+        ],
+      },
+    });
+
+    const result = await renderPdfBuffer({
+      ...prepared,
+      title: 'Devis Commercial',
+      pageFormat: 'A4',
+      orientation: 'portrait',
+      margins: { top: '18mm', right: '15mm', bottom: '18mm', left: '15mm' },
+    });
+
+    assert.ok(Buffer.isBuffer(result.buffer));
+    assert.ok(result.buffer.length > 500);
+    assert.equal(result.buffer.subarray(0, 5).toString('ascii'), '%PDF-');
+    assert.ok(result.pageCount >= 1);
+  });
+
+  it('sauvegarde et purge les fichiers PDF expirés du stockage temporaire', async () => {
+    const repo = new LocalFallbackRepository(false);
+    setRepositoryForTest(repo);
+
+    const user = await repo.createUser({
+      email: 'cleanup@flowpdf.test',
+      passwordHash: 'hash',
+      fullName: 'Test Cleanup',
+      roleName: 'user',
+      monthlyQuota: 100,
+    });
+
+    const { storageKey, fullPath } = await savePdfBuffer(Buffer.from('%PDF-1.4\n%test\n'));
+    createdKeys.push(storageKey);
+
+    const readBack = await readPdfBuffer(storageKey);
+    assert.ok(readBack.toString('ascii').startsWith('%PDF-1.4'));
+
+    await repo.createGeneration({
+      userId: user.id,
+      templateId: null,
+      sourceType: 'html',
+      title: 'PDF expiré',
+      inputData: {},
+      status: 'completed',
+      fileName: 'expire.pdf',
+      storageKey,
+      fileSizeBytes: readBack.length,
+      pageCount: 1,
+      engine: 'pdfkit',
+      durationMs: 12,
+      expiresAt: new Date(Date.now() - 60_000), // Already expired
+    });
+
+    const purgedCount = await purgeExpiredPdfs();
+    assert.equal(purgedCount, 1);
+
+    await assert.rejects(fs.stat(fullPath));
+  });
+});

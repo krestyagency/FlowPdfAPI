@@ -1,0 +1,230 @@
+import { after, before, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { createApp } from '../src/server/app.ts';
+import { LocalFallbackRepository, setRepositoryForTest } from '../src/server/db/repository.ts';
+
+describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, sécurité)', () => {
+  let server: http.Server;
+  let baseUrl = '';
+  let userToken = '';
+  let apiKey = '';
+  let templateId = '';
+  let generatedId = '';
+
+  before(async () => {
+    setRepositoryForTest(new LocalFallbackRepository(false));
+    const app = createApp();
+    server = http.createServer(app);
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', () => resolve());
+    });
+    const addr = server.address();
+    if (!addr || typeof addr === 'string') throw new Error('Port de test introuvable');
+    baseUrl = `http://127.0.0.1:${addr.port}`;
+  });
+
+  after(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
+
+  it('répond 200 sur /health et /api/v1/health', async () => {
+    const res = await fetch(`${baseUrl}/health`);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { status: string; service: string };
+    assert.equal(body.status, 'ok');
+    assert.equal(body.service, 'flowpdf');
+  });
+
+  it('crée un premier utilisateur (admin), se connecte et génère une clé API', async () => {
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'admin@flowpdf.test',
+        password: 'PasswordRobuste123!',
+        fullName: 'Admin FlowPDF',
+        company: 'FlowPDF SAS',
+      }),
+    });
+    assert.equal(regRes.status, 201);
+    const regBody = (await regRes.json()) as {
+      user: { role: string; email: string };
+      token: string;
+    };
+    assert.equal(regBody.user.role, 'admin');
+    assert.ok(regBody.token);
+    userToken = regBody.token;
+
+    // Login check
+    const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'admin@flowpdf.test',
+        password: 'PasswordRobuste123!',
+      }),
+    });
+    assert.equal(loginRes.status, 200);
+
+    // Create API Key
+    const keyRes = await fetch(`${baseUrl}/api/keys`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${userToken}`,
+      },
+      body: JSON.stringify({ name: 'Clé intégration' }),
+    });
+    assert.equal(keyRes.status, 201);
+    const keyBody = (await keyRes.json()) as { rawKey: string };
+    assert.ok(keyBody.rawKey.startsWith('fpdf_live_'));
+    apiKey = keyBody.rawKey;
+  });
+
+  it('génère un PDF JSON à partir de HTML brut minimal via Authorization: Bearer fpdf_live_...', async () => {
+    const genRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        html: '<html><body><h1>Mon document {{brut_n8n}}</h1></body></html>',
+      }),
+    });
+    assert.equal(genRes.status, 201);
+    assert.ok(genRes.headers.get('x-ratelimit-limit'));
+
+    const genBody = (await genRes.json()) as {
+      generation: { id: string; title: string; sourceType: string };
+      downloadUrl: string;
+      temporaryShareUrl: string;
+    };
+    assert.equal(genBody.generation.title, 'Document PDF');
+    assert.equal(genBody.generation.sourceType, 'html');
+    assert.ok(genBody.downloadUrl);
+    assert.ok(genBody.temporaryShareUrl);
+
+    const shareRes = await fetch(`${baseUrl}${genBody.temporaryShareUrl}`);
+    assert.equal(shareRes.status, 200);
+    assert.equal(shareRes.headers.get('content-type'), 'application/pdf');
+    const pdfBuf = Buffer.from(await shareRes.arrayBuffer());
+    assert.equal(pdfBuf.subarray(0, 5).toString('ascii'), '%PDF-');
+
+    const delRes = await fetch(`${baseUrl}/api/v1/pdfs/${genBody.generation.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    assert.equal(delRes.status, 200);
+  });
+
+  it('génère un PDF binaire direct (application/pdf) avec options css/pageFormat/title via Bearer', async () => {
+    const binRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        html: '<h1>Document généré</h1><p>Flux automatisé n8n</p>',
+        css: 'body { font-family: Arial; }',
+        pageFormat: 'A4',
+        title: 'Export n8n',
+        output: 'binary',
+      }),
+    });
+    assert.equal(binRes.status, 201);
+    assert.equal(binRes.headers.get('content-type'), 'application/pdf');
+    assert.ok(binRes.headers.get('content-disposition')?.includes('export-n8n.pdf'));
+    const generationId = binRes.headers.get('x-flowpdf-generation-id');
+    assert.ok(generationId);
+
+    const pdfBuf = Buffer.from(await binRes.arrayBuffer());
+    assert.equal(pdfBuf.subarray(0, 5).toString('ascii'), '%PDF-');
+
+    const delRes = await fetch(`${baseUrl}/api/v1/pdfs/${generationId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    assert.equal(delRes.status, 200);
+  });
+
+  it('conserve la compatibilité avec les modèles enregistrés et x-api-key', async () => {
+    const tplRes = await fetch(`${baseUrl}/api/v1/templates`, {
+      headers: { 'x-api-key': apiKey },
+    });
+    assert.equal(tplRes.status, 200);
+    const tplBody = (await tplRes.json()) as { templates: Array<{ id: string }> };
+    assert.ok(tplBody.templates.length >= 1);
+    templateId = tplBody.templates[0].id;
+
+    const genRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        templateId,
+        title: 'Facture Test Intégration',
+        output: 'json',
+        data: {
+          company: { name: 'Entreprise Test' },
+          client: { name: 'Client Test' },
+          invoice: { number: 'FAC-TEST-01' },
+        },
+      }),
+    });
+    assert.equal(genRes.status, 201);
+    const genBody = (await genRes.json()) as {
+      generation: { id: string };
+      temporaryShareUrl: string;
+    };
+    generatedId = genBody.generation.id;
+
+    const delRes = await fetch(`${baseUrl}/api/v1/pdfs/${generatedId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    assert.equal(delRes.status, 200);
+  });
+
+  it('refuse l’accès non authentifié, les requêtes sans html valide et le SSRF', async () => {
+    const unauth = await fetch(`${baseUrl}/api/v1/pdfs`);
+    assert.equal(unauth.status, 401);
+
+    const emptyBodyRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({}),
+    });
+    assert.equal(emptyBodyRes.status, 400);
+
+    const blankHtmlRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ html: '   ' }),
+    });
+    assert.equal(blankHtmlRes.status, 400);
+
+    const ssrfRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        html: '<img src="http://169.254.169.254/latest/meta-data/" />',
+      }),
+    });
+    assert.equal(ssrfRes.status, 400);
+  });
+});
+
