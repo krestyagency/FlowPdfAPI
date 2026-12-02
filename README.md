@@ -68,9 +68,13 @@ npm run build
 
 ## Déploiement sur Dokploy depuis GitHub
 
+Le projet cible **Node.js 22 LTS** (ou version LTS ultérieure) via `package.json` (`engines`), `.nvmrc`, `nixpacks.toml` et `Dockerfile` (`node:22-alpine`).
+
 1. Poussez ce dépôt sur GitHub (vérifiez que `.env` n'est pas suivi).
 2. Dans **Dokploy**, créez une base de données **PostgreSQL** dans votre projet et notez sa `DATABASE_URL` interne.
-3. Créez une application (**Application -> GitHub -> Build Type: Dockerfile**).
+3. Créez une application (**Application -> GitHub**). Les deux modes de build fonctionnent :
+   - **Dockerfile** *(recommandé)* : installe Node 22 Alpine, Chromium et les polices Noto/Freefont.
+   - **Nixpacks** : utilise `nixpacks.toml` (`nodejs_22` + `chromium`), `.nvmrc` et `engines.node >= 22`.
 4. Configurez les variables d'environnement dans Dokploy :
    - `NODE_ENV=production`
    - `PORT=3000`

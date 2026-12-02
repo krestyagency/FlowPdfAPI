@@ -1,4 +1,5 @@
 import fsSync from 'node:fs';
+import path from 'node:path';
 import PDFDocument from 'pdfkit';
 import puppeteer from 'puppeteer-core';
 import { env } from '../config/env.ts';
@@ -33,6 +34,13 @@ const CHROMIUM_CANDIDATES = [
   '/usr/bin/google-chrome-stable',
 ].filter(Boolean);
 
+const CHROMIUM_BIN_NAMES = [
+  'chromium',
+  'chromium-browser',
+  'google-chrome',
+  'google-chrome-stable',
+];
+
 export function detectChromiumPath(): string | null {
   for (const candidate of CHROMIUM_CANDIDATES) {
     try {
@@ -43,6 +51,21 @@ export function detectChromiumPath(): string | null {
       // Ignore permission or stat errors
     }
   }
+
+  const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathDirs) {
+    for (const bin of CHROMIUM_BIN_NAMES) {
+      const candidate = path.join(dir, bin);
+      try {
+        if (fsSync.existsSync(candidate)) {
+          return candidate;
+        }
+      } catch {
+        // Ignore permission or stat errors
+      }
+    }
+  }
+
   return null;
 }
 
