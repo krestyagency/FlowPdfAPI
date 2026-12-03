@@ -5,9 +5,11 @@ import {
   Download,
   FileCode2,
   FilePlus2,
+  FileText,
   KeyRound,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
+import { Button, EmptyState, SectionCard } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { apiRequest, downloadProtectedFile } from '../lib/api.ts';
@@ -46,7 +48,11 @@ export function DashboardPage() {
         await refreshUser();
       } catch (err) {
         if (active) {
-          notify('Impossible de charger le tableau de bord', 'error', err instanceof Error ? err.message : undefined);
+          notify(
+            'Impossible de charger le tableau de bord',
+            'error',
+            err instanceof Error ? err.message : undefined
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -61,6 +67,10 @@ export function DashboardPage() {
   const monthlyUsed = user?.monthlyUsed ?? generations.length;
   const monthlyQuota = user?.monthlyQuota ?? 250;
   const usagePct = Math.min(100, Math.round((monthlyUsed / Math.max(1, monthlyQuota)) * 100));
+  const avgDuration =
+    generations.length > 0
+      ? Math.round(generations.reduce((acc, g) => acc + g.durationMs, 0) / generations.length)
+      : null;
 
   const handleDownload = async (gen: PdfGeneration) => {
     try {
@@ -70,31 +80,83 @@ export function DashboardPage() {
     }
   };
 
+  const kpis = [
+    {
+      label: 'Modèles enregistrés',
+      value: loading ? '—' : String(templates.length),
+      actionLabel: 'Gérer les modèles',
+      path: '/templates',
+    },
+    {
+      label: 'Documents générés',
+      value: loading ? '—' : String(generations.length),
+      actionLabel: 'Voir l’historique',
+      path: '/history',
+    },
+    {
+      label: 'Clés API actives',
+      value: loading ? '—' : String(activeKeysCount),
+      actionLabel: 'Configurer les clés',
+      path: '/settings',
+    },
+    {
+      label: 'Temps moyen de rendu',
+      value: loading || avgDuration === null ? '—' : `${avgDuration} ms`,
+      actionLabel: 'Documentation API',
+      path: '/api-docs',
+    },
+  ];
+
+  const quickActions = [
+    {
+      label: 'Générer un document PDF',
+      sub: 'HTML brut ou modèle enregistré',
+      path: '/generate',
+      icon: FilePlus2,
+    },
+    {
+      label: 'Créer un modèle HTML',
+      sub: 'Variables JSON et mise en page',
+      path: '/templates/new',
+      icon: FileCode2,
+    },
+    {
+      label: 'Gérer les clés d’API',
+      sub: 'Authentification Bearer REST',
+      path: '/settings',
+      icon: KeyRound,
+    },
+    {
+      label: 'Exemples cURL & n8n',
+      sub: 'Intégration workflow automatisé',
+      path: '/api-docs',
+      icon: BookOpen,
+    },
+  ];
+
   return (
-    <AppShell
-      breadcrumb="Tableau de bord"
-      primaryAction={{ label: 'Nouveau modèle', onClick: () => navigate('/templates/new') }}
-    >
-      <div className="space-y-8">
-        {/* Welcome & Quota Bar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div>
-            <h2 className="font-display text-xl font-bold text-slate-900">
+    <AppShell breadcrumb="Tableau de bord">
+      <div className="space-y-5">
+        {/* Compact summary & quota bar */}
+        <div className="bg-white border border-slate-200 rounded-[10px] px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="font-display text-base font-semibold text-slate-900 truncate">
               Bonjour, {user?.fullName}
             </h2>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-xs text-slate-500 mt-0.5 truncate">
               {user?.company ? `${user.company} · ` : ''}
-              Rôle {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'} · Quota mensuel actif
+              {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'} · Quota mensuel actif
             </p>
           </div>
-          <div className="w-full md:w-72">
+
+          <div className="w-full md:w-72 shrink-0">
             <div className="flex items-center justify-between text-xs mb-1.5">
               <span className="text-slate-600 font-medium">Générations ce mois</span>
               <span className="font-mono tabular-nums text-slate-900 font-semibold">
                 {monthlyUsed} / {monthlyQuota}
               </span>
             </div>
-            <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all ${usagePct > 90 ? 'bg-amber-500' : 'bg-blue-600'}`}
                 style={{ width: `${usagePct}%` }}
@@ -103,116 +165,65 @@ export function DashboardPage() {
           </div>
         </div>
 
-        {/* KPI Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <p className="text-xs font-medium text-slate-500">Modèles enregistrés</p>
-            <p className="font-display text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-              {loading ? '—' : templates.length}
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/templates')}
-              className="mt-3 text-xs font-medium text-blue-600 hover:underline inline-flex items-center gap-1"
-            >
-              <span>Gérer les modèles</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <p className="text-xs font-medium text-slate-500">Documents générés</p>
-            <p className="font-display text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-              {loading ? '—' : generations.length}
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/history')}
-              className="mt-3 text-xs font-medium text-blue-600 hover:underline inline-flex items-center gap-1"
-            >
-              <span>Voir l’historique</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <p className="text-xs font-medium text-slate-500">Clés API actives</p>
-            <p className="font-display text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-              {loading ? '—' : activeKeysCount}
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/settings')}
-              className="mt-3 text-xs font-medium text-blue-600 hover:underline inline-flex items-center gap-1"
-            >
-              <span>Configurer les clés</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <p className="text-xs font-medium text-slate-500">Temps moyen de rendu</p>
-            <p className="font-display text-2xl font-bold text-slate-900 mt-2 tabular-nums">
-              {loading || generations.length === 0
-                ? '—'
-                : `${Math.round(
-                    generations.reduce((acc, g) => acc + g.durationMs, 0) / generations.length
-                  )} ms`}
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/api-docs')}
-              className="mt-3 text-xs font-medium text-blue-600 hover:underline inline-flex items-center gap-1"
-            >
-              <span>Tester l’API REST</span>
-              <ArrowRight className="w-3 h-3" />
-            </button>
-          </div>
+        {/* Single divided KPI strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-[10px] divide-y sm:divide-y-0 sm:divide-x divide-slate-200 overflow-hidden">
+          {kpis.map((item) => (
+            <div key={item.label} className="p-4 flex flex-col justify-between gap-2">
+              <p className="text-xs font-medium text-slate-500">{item.label}</p>
+              <p className="font-display text-2xl font-bold text-slate-900 tabular-nums tracking-[-0.02em]">
+                {item.value}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate(item.path)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 w-fit"
+              >
+                <span>{item.actionLabel}</span>
+                <ArrowRight className="w-3 h-3" strokeWidth={1.75} />
+              </button>
+            </div>
+          ))}
         </div>
 
-        {/* Two-column main content */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          {/* Recent generations table */}
-          <section className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-              <h3 className="font-display text-base font-semibold text-slate-900">
-                Générations récentes
-              </h3>
+        {/* Two-column workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+          <SectionCard
+            title="Générations récentes"
+            className="lg:col-span-2"
+            noPadding
+            headerRight={
               <button
                 type="button"
                 onClick={() => navigate('/history')}
-                className="text-xs font-medium text-blue-600 hover:underline"
+                className="text-xs font-medium text-blue-600 hover:text-blue-700"
               >
                 Tout afficher
               </button>
-            </div>
-
+            }
+          >
             {loading ? (
-              <div className="p-6 space-y-3">
-                <div className="h-9 bg-slate-100 rounded animate-pulse" />
-                <div className="h-9 bg-slate-100 rounded animate-pulse" />
-                <div className="h-9 bg-slate-100 rounded animate-pulse" />
+              <div className="p-4 space-y-2.5">
+                {[1, 2, 3, 4].map((n) => (
+                  <div key={n} className="h-9 bg-slate-100 rounded-lg animate-pulse" />
+                ))}
               </div>
             ) : generations.length === 0 ? (
-              <div className="p-10 text-center">
-                <p className="text-sm font-medium text-slate-900">Aucun PDF généré pour le moment</p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Sélectionnez l’un de vos modèles ou envoyez du HTML pour générer votre premier document.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/generate')}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
-                >
-                  <FilePlus2 className="w-3.5 h-3.5" />
-                  <span>Générer un premier PDF</span>
-                </button>
-              </div>
+              <EmptyState
+                icon={<FileText className="w-4 h-4" strokeWidth={1.75} />}
+                title="Aucun PDF généré pour le moment"
+                description="Utilisez un modèle enregistré ou envoyez du HTML brut pour générer votre premier document."
+                action={
+                  <Button variant="primary" size="sm" onClick={() => navigate('/generate')}>
+                    <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Générer un premier PDF</span>
+                  </Button>
+                }
+              />
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-200 text-xs text-slate-500 bg-slate-50/70">
+                    <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-medium text-slate-500">
                       <th className="py-2.5 px-4 font-medium">Document</th>
                       <th className="py-2.5 px-4 font-medium">Source</th>
                       <th className="py-2.5 px-4 font-medium text-right">Taille</th>
@@ -220,36 +231,36 @@ export function DashboardPage() {
                       <th className="py-2.5 px-4 font-medium text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
+                  <tbody className="divide-y divide-slate-100 text-xs">
                     {generations.slice(0, 6).map((gen) => (
-                      <tr key={gen.id} className="hover:bg-slate-50/80">
-                        <td className="py-3 px-4">
-                          <p className="font-medium text-slate-900 truncate max-w-[220px]">
+                      <tr key={gen.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-2.5 px-4">
+                          <p className="text-sm font-medium text-slate-900 truncate max-w-[220px]">
                             {gen.title}
                           </p>
-                          <p className="text-xs text-slate-500 font-mono truncate max-w-[220px]">
+                          <p className="text-[11px] text-slate-500 font-mono truncate max-w-[220px]">
                             {gen.fileName}
                           </p>
                         </td>
-                        <td className="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
                           {gen.sourceType === 'template' ? 'Modèle' : 'HTML direct'}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-right font-mono text-slate-600 tabular-nums whitespace-nowrap">
                           {formatBytes(gen.fileSizeBytes)}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-right font-mono text-slate-600 tabular-nums whitespace-nowrap">
                           {gen.durationMs} ms
                         </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <td className="py-2.5 px-4 text-right whitespace-nowrap">
                           {gen.isExpired ? (
-                            <span className="text-xs text-slate-400">Expiré</span>
+                            <span className="text-slate-400">Expiré</span>
                           ) : (
                             <button
                               type="button"
                               onClick={() => handleDownload(gen)}
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-800"
+                              className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700"
                             >
-                              <Download className="w-3.5 h-3.5" />
+                              <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
                               <span>Télécharger</span>
                             </button>
                           )}
@@ -260,60 +271,34 @@ export function DashboardPage() {
                 </table>
               </div>
             )}
-          </section>
+          </SectionCard>
 
-          {/* Quick Actions & Starter Templates */}
-          <aside className="bg-white border border-slate-200 rounded-xl p-5 space-y-5">
-            <div>
-              <h3 className="font-display text-base font-semibold text-slate-900">Actions rapides</h3>
-              <div className="mt-3 space-y-2">
-                <button
-                  type="button"
-                  onClick={() => navigate('/generate')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <FilePlus2 className="w-4 h-4 text-blue-600" />
-                    <span>Générer un document</span>
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-slate-400" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/templates/new')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <FileCode2 className="w-4 h-4 text-blue-600" />
-                    <span>Créer un modèle HTML</span>
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-slate-400" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/settings')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <KeyRound className="w-4 h-4 text-blue-600" />
-                    <span>Créer une clé d’API</span>
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-slate-400" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('/api-docs')}
-                  className="w-full flex items-center justify-between px-3.5 py-2.5 text-sm font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors"
-                >
-                  <span className="flex items-center gap-2.5">
-                    <BookOpen className="w-4 h-4 text-blue-600" />
-                    <span>Exemples cURL & API</span>
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-slate-400" />
-                </button>
-              </div>
+          <SectionCard title="Actions rapides" noPadding>
+            <div className="divide-y divide-slate-100">
+              {quickActions.map((action) => {
+                const Icon = action.icon;
+                return (
+                  <button
+                    key={action.path}
+                    type="button"
+                    onClick={() => navigate(action.path)}
+                    className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-slate-50/80 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4 text-blue-600" strokeWidth={1.75} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-slate-900 truncate">{action.label}</p>
+                        <p className="text-[11px] text-slate-500 truncate">{action.sub}</p>
+                      </div>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                  </button>
+                );
+              })}
             </div>
-          </aside>
+          </SectionCard>
         </div>
       </div>
     </AppShell>

@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Eye, Save } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
+import {
+  AlertBanner,
+  Button,
+  SectionCard,
+  SelectInput,
+  TextInput,
+} from '../components/ui/Primitives.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { ApiClientError, apiRequest } from '../lib/api.ts';
 import { useRouter } from '../lib/router.tsx';
@@ -188,97 +195,78 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
   };
 
   return (
-    <AppShell
-      breadcrumb={isEditing ? 'Éditer le modèle' : 'Nouveau modèle PDF'}
-      primaryAction={{
-        label: saving ? 'Enregistrement...' : 'Enregistrer',
-        onClick: handleSave,
-      }}
-    >
+    <AppShell breadcrumb={isEditing ? 'Éditer le modèle' : 'Nouveau modèle PDF'}>
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-8 h-96 animate-pulse" />
+        <div className="bg-white border border-slate-200 rounded-[10px] p-8 h-96 animate-pulse" />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
+          {/* Action bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/templates')}
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-slate-900"
-            >
-              <ArrowLeft className="w-4 h-4" />
+            <Button variant="ghost" size="sm" onClick={() => navigate('/templates')}>
+              <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Retour aux modèles</span>
-            </button>
+            </Button>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={refreshPreview}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg"
-              >
-                <Eye className="w-3.5 h-3.5" />
+              <Button variant="secondary" size="sm" onClick={refreshPreview}>
+                <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Actualiser l’aperçu</span>
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={handleSave}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg"
-              >
-                <Save className="w-3.5 h-3.5" />
+              </Button>
+              <Button variant="primary" size="sm" disabled={saving} onClick={handleSave}>
+                <Save className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>{saving ? 'Enregistrement...' : 'Enregistrer le modèle'}</span>
-              </button>
+              </Button>
             </div>
           </div>
 
           {/* Metadata fields */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <label htmlFor="tpl-name" className="block text-xs font-medium text-slate-700 mb-1">
-                Nom du modèle
-              </label>
-              <input
-                id="tpl-name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Ex : Facture client 2026"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+          <SectionCard>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="tpl-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Nom du modèle
+                </label>
+                <TextInput
+                  id="tpl-name"
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex : Facture client 2026"
+                />
+              </div>
 
-            <div>
-              <label htmlFor="tpl-category" className="block text-xs font-medium text-slate-700 mb-1">
-                Catégorie
-              </label>
-              <input
-                id="tpl-category"
-                type="text"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                placeholder="Facturation, Rapports, RH..."
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
+              <div>
+                <label htmlFor="tpl-category" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Catégorie
+                </label>
+                <TextInput
+                  id="tpl-category"
+                  type="text"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Facturation, Rapports, RH..."
+                />
+              </div>
 
-            <div>
-              <label htmlFor="tpl-desc" className="block text-xs font-medium text-slate-700 mb-1">
-                Description
-              </label>
-              <input
-                id="tpl-desc"
-                type="text"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Usage du document"
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
+              <div>
+                <label htmlFor="tpl-desc" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Description
+                </label>
+                <TextInput
+                  id="tpl-desc"
+                  type="text"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Usage du document"
+                />
+              </div>
             </div>
-          </div>
+          </SectionCard>
 
           {/* Split Editor + Live Preview */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50 flex items-center gap-1 overflow-x-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden">
+              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/80 flex items-center gap-1 overflow-x-auto">
                 {(
                   [
                     ['html', 'HTML'],
@@ -292,10 +280,10 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                     key={tab}
                     type="button"
                     onClick={() => setActiveTab(tab)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       activeTab === tab
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white text-slate-900 border border-slate-200'
+                        : 'text-slate-600 hover:text-slate-900 border border-transparent'
                     }`}
                   >
                     {label}
@@ -307,9 +295,9 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                 {activeTab === 'html' && (
                   <div className="space-y-2">
                     <p className="text-xs text-slate-500">
-                      Utilisez <code className="font-mono text-slate-800">{'{{variable}}'}</code>,{' '}
-                      <code className="font-mono text-slate-800">{'{{#each items}}...{{/each}}'}</code> et{' '}
-                      <code className="font-mono text-slate-800">{'{{#if cond}}...{{/if}}'}</code>. Les scripts sont automatiquement neutralisés.
+                      Syntaxe : <code className="font-mono text-slate-800">{'{{variable}}'}</code>,{' '}
+                      <code className="font-mono text-slate-800">{'{{#each items}}...{{/each}}'}</code>,{' '}
+                      <code className="font-mono text-slate-800">{'{{#if cond}}...{{/if}}'}</code>.
                     </p>
                     <textarea
                       value={htmlContent}
@@ -336,7 +324,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                 {activeTab === 'headers' && (
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 mb-1.5">
                         HTML En-tête (optionnel)
                       </label>
                       <textarea
@@ -349,7 +337,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1">
+                      <label className="block text-xs font-medium text-slate-700 mb-1.5">
                         HTML Pied de page (optionnel)
                       </label>
                       <textarea
@@ -376,48 +364,46 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                 )}
 
                 {activeTab === 'layout' && (
-                  <div className="space-y-4 py-2">
-                    <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-4 py-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-slate-700 mb-1.5">
                           Format de page
                         </label>
-                        <select
+                        <SelectInput
                           value={pageFormat}
                           onChange={(e) => setPageFormat(e.target.value as 'A4' | 'Letter' | 'Legal')}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                         >
                           <option value="A4">A4 (210 × 297 mm)</option>
                           <option value="Letter">Letter (US)</option>
                           <option value="Legal">Legal</option>
-                        </select>
+                        </SelectInput>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">
+                        <label className="block text-xs font-medium text-slate-700 mb-1.5">
                           Orientation
                         </label>
-                        <select
+                        <SelectInput
                           value={orientation}
                           onChange={(e) => setOrientation(e.target.value as 'portrait' | 'landscape')}
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                         >
                           <option value="portrait">Portrait</option>
                           <option value="landscape">Paysage</option>
-                        </select>
+                        </SelectInput>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
                         <div key={side}>
-                          <label className="block text-xs font-medium text-slate-700 mb-1 capitalize">
+                          <label className="block text-xs font-medium text-slate-700 mb-1.5">
                             Marge {side === 'top' ? 'haut' : side === 'right' ? 'droite' : side === 'bottom' ? 'bas' : 'gauche'}
                           </label>
-                          <input
+                          <TextInput
                             type="text"
                             value={margins[side]}
                             onChange={(e) => setMargins({ ...margins, [side]: e.target.value })}
-                            className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-lg"
+                            className="font-mono"
                           />
                         </div>
                       ))}
@@ -428,22 +414,22 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
             </div>
 
             {/* Preview Pane */}
-            <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-              <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
-                <span className="font-medium">Aperçu sécurisé du rendu</span>
-                <span className="font-mono">{pageFormat} · {orientation}</span>
+            <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden">
+              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between text-xs text-slate-600">
+                <span className="font-medium text-slate-800">Aperçu sécurisé du rendu</span>
+                <span className="font-mono text-slate-500">{pageFormat} · {orientation}</span>
               </div>
               {previewError ? (
-                <div className="p-6 text-sm text-red-700 bg-red-50 m-4 rounded-lg border border-red-200">
-                  {previewError}
+                <div className="p-4">
+                  <AlertBanner variant="error">{previewError}</AlertBanner>
                 </div>
               ) : (
-                <div className="p-4 bg-slate-100">
+                <div className="p-3 bg-slate-100/70">
                   <iframe
                     title="Aperçu du modèle PDF"
                     sandbox=""
                     srcDoc={previewDoc}
-                    className="w-full h-[520px] bg-white border border-slate-200 rounded shadow-sm"
+                    className="w-full h-[520px] bg-white border border-slate-200 rounded-lg"
                   />
                 </div>
               )}

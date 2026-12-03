@@ -1,36 +1,87 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { Copy, KeyRound, Plus, Trash2 } from 'lucide-react';
+import {
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Plus,
+  RefreshCw,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
+import {
+  AlertBanner,
+  Button,
+  ConfirmModal,
+  EmptyState,
+  SectionCard,
+  TextInput,
+} from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { ApiClientError, apiRequest } from '../lib/api.ts';
 import type { ApiKeyItem, User } from '../types.ts';
 
+interface FeedbackState {
+  variant: 'success' | 'error' | 'info';
+  message: string;
+}
+
+function maskApiKey(prefix: string, rawKey?: string): string {
+  if (rawKey) {
+    return `${rawKey.slice(0, 14)}${'•'.repeat(16)}${rawKey.slice(-4)}`;
+  }
+  const cleanPrefix = prefix.replace(/\.\.\.$/, '');
+  return `${cleanPrefix}${'•'.repeat(18)}`;
+}
+
 export function SettingsPage() {
   const { user, authRequired, setUser, refreshUser } = useAuth();
   const { notify } = useToast();
 
+  // Profile state
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [company, setCompany] = useState(user?.company || '');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState<FeedbackState | null>(null);
 
+  // Password state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
+  const [authFeedback, setAuthFeedback] = useState<FeedbackState | null>(null);
 
+  // API keys state
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>([]);
+  const [loadingKeys, setLoadingKeys] = useState(true);
   const [newKeyName, setNewKeyName] = useState('');
   const [creatingKey, setCreatingKey] = useState(false);
-  const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
+  const [keysFeedback, setKeysFeedback] = useState<FeedbackState | null>(null);
+  const [sessionRawKeys, setSessionRawKeys] = useState<Record<string, string>>({});
+  const [revealedKeyIds, setRevealedKeyIds] = useState<Record<string, boolean>>({});
+  const [keyToRegenerate, setKeyToRegenerate] = useState<ApiKeyItem | null>(null);
+  const [keyToRevoke, setKeyToRevoke] = useState<ApiKeyItem | null>(null);
+  const [keyActionBusy, setKeyActionBusy] = useState(false);
+
+  useEffect(() => {
+    setFullName(user?.fullName || '');
+    setCompany(user?.company || '');
+  }, [user?.fullName, user?.company]);
 
   const loadKeys = useCallback(async () => {
     try {
       const res = await apiRequest<{ apiKeys: ApiKeyItem[] }>('/api/keys');
       setApiKeys(res.apiKeys);
     } catch (err) {
-      notify('Impossible de charger les clés API', 'error', err instanceof Error ? err.message : undefined);
+      setKeysFeedback({
+        variant: 'error',
+        message: err instanceof Error ? err.message : 'Impossible de charger les clés API.',
+      });
+    } finally {
+      setLoadingKeys(false);
     }
-  }, [notify]);
+  }, []);
 
   useEffect(() => {
     loadKeys();
@@ -38,6 +89,7 @@ export function SettingsPage() {
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
+    setProfileFeedback(null);
     setSavingProfile(true);
     try {
       const res = await apiRequest<{ user: User }>('/api/auth/profile', {
@@ -45,9 +97,12 @@ export function SettingsPage() {
         body: JSON.stringify({ fullName, company }),
       });
       setUser(res.user);
+      setProfileFeedback({ variant: 'success', message: 'Informations du compte enregistrées.' });
       notify('Profil mis à jour', 'success');
     } catch (err) {
-      notify('Mise à jour impossible', 'error', err instanceof ApiClientError ? err.message : undefined);
+      const msg = err instanceof ApiClientError ? err.message : 'Mise à jour impossible.';
+      setProfileFeedback({ variant: 'error', message: msg });
+      notify('Mise à jour impossible', 'error', msg);
     } finally {
       setSavingProfile(false);
     }
@@ -55,6 +110,7 @@ export function SettingsPage() {
 
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
+    setAuthFeedback(null);
     setSavingPassword(true);
     try {
       await apiRequest('/api/auth/change-password', {
@@ -64,9 +120,12 @@ export function SettingsPage() {
       setCurrentPassword('');
       setNewPassword('');
       await refreshUser();
+      setAuthFeedback({ variant: 'success', message: 'Mot de passe mis à jour.' });
       notify('Mot de passe modifié', 'success');
     } catch (err) {
-      notify('Erreur', 'error', err instanceof ApiClientError ? err.message : undefined);
+      const msg = err instanceof ApiClientError ? err.message : 'Modification impossible.';
+      setAuthFeedback({ variant: 'error', message: msg });
+      notify('Erreur', 'error', msg);
     } finally {
       setSavingPassword(false);
     }
@@ -74,228 +133,415 @@ export function SettingsPage() {
 
   const handleCreateKey = async (e: FormEvent) => {
     e.preventDefault();
-    if (!newKeyName.trim()) return;
+    const trimmed = newKeyName.trim();
+    if (!trimmed) return;
+    setKeysFeedback(null);
     setCreatingKey(true);
     try {
       const res = await apiRequest<{ apiKey: ApiKeyItem; rawKey: string }>('/api/keys', {
         method: 'POST',
-        body: JSON.stringify({ name: newKeyName.trim() }),
+        body: JSON.stringify({ name: trimmed }),
       });
       setNewKeyName('');
-      setNewlyCreatedKey(res.rawKey);
+      setSessionRawKeys((prev) => ({ ...prev, [res.apiKey.id]: res.rawKey }));
+      setKeysFeedback({
+        variant: 'success',
+        message: `Clé « ${res.apiKey.name} » créée. Copiez-la maintenant : la valeur complète n’est disponible que durant cette session.`,
+      });
       await loadKeys();
-      notify('Clé API créée', 'success', 'Copiez-la maintenant : elle ne sera plus affichée.');
+      notify('Clé API créée', 'success');
     } catch (err) {
-      notify('Création impossible', 'error', err instanceof ApiClientError ? err.message : undefined);
+      const msg = err instanceof ApiClientError ? err.message : 'Création impossible.';
+      setKeysFeedback({ variant: 'error', message: msg });
+      notify('Création impossible', 'error', msg);
     } finally {
       setCreatingKey(false);
     }
   };
 
-  const handleRevokeKey = async (id: string) => {
+  const handleCopyKey = async (k: ApiKeyItem) => {
+    const full = sessionRawKeys[k.id];
+    if (full) {
+      await navigator.clipboard.writeText(full);
+      notify('Clé API copiée', 'success');
+      return;
+    }
+    await navigator.clipboard.writeText(k.keyPrefix);
+    notify(
+      'Préfixe copié',
+      'info',
+      'La clé complète n’est plus lisible après création. Cliquez sur Régénérer pour obtenir une nouvelle clé.'
+    );
+  };
+
+  const confirmRegenerateKey = async () => {
+    if (!keyToRegenerate) return;
+    setKeyActionBusy(true);
+    setKeysFeedback(null);
     try {
-      await apiRequest(`/api/keys/${id}`, { method: 'DELETE' });
+      await apiRequest(`/api/keys/${keyToRegenerate.id}`, { method: 'DELETE' });
+      const res = await apiRequest<{ apiKey: ApiKeyItem; rawKey: string }>('/api/keys', {
+        method: 'POST',
+        body: JSON.stringify({ name: keyToRegenerate.name }),
+      });
+      setSessionRawKeys((prev) => {
+        const next = { ...prev };
+        delete next[keyToRegenerate.id];
+        next[res.apiKey.id] = res.rawKey;
+        return next;
+      });
+      setKeysFeedback({
+        variant: 'success',
+        message: `Clé « ${res.apiKey.name} » régénérée. Copiez la nouvelle clé ci-dessous.`,
+      });
+      setKeyToRegenerate(null);
+      await loadKeys();
+      notify('Clé API régénérée', 'success');
+    } catch (err) {
+      const msg = err instanceof ApiClientError ? err.message : 'Régénération impossible.';
+      setKeysFeedback({ variant: 'error', message: msg });
+      notify('Régénération impossible', 'error', msg);
+    } finally {
+      setKeyActionBusy(false);
+    }
+  };
+
+  const confirmRevokeKey = async () => {
+    if (!keyToRevoke) return;
+    setKeyActionBusy(true);
+    setKeysFeedback(null);
+    try {
+      await apiRequest(`/api/keys/${keyToRevoke.id}`, { method: 'DELETE' });
+      setSessionRawKeys((prev) => {
+        const next = { ...prev };
+        delete next[keyToRevoke.id];
+        return next;
+      });
+      setKeysFeedback({ variant: 'info', message: `Clé « ${keyToRevoke.name} » révoquée.` });
+      setKeyToRevoke(null);
       await loadKeys();
       notify('Clé API révoquée', 'success');
     } catch (err) {
-      notify('Révocation impossible', 'error', err instanceof Error ? err.message : undefined);
+      const msg = err instanceof Error ? err.message : 'Révocation impossible.';
+      setKeysFeedback({ variant: 'error', message: msg });
+      notify('Révocation impossible', 'error', msg);
+    } finally {
+      setKeyActionBusy(false);
     }
   };
 
   return (
     <AppShell breadcrumb="Profil & Paramètres">
-      <div className="space-y-8 max-w-4xl">
+      <div className="space-y-5 max-w-4xl">
         {authRequired && user?.mustChangePassword && (
-          <div
-            role="alert"
-            className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm text-amber-950"
-          >
-            <p className="font-semibold">Changement de mot de passe obligatoire</p>
-            <p className="text-xs text-amber-800 mt-1">
-              Ce compte temporaire doit définir un nouveau mot de passe personnel dans la section « Sécurité &amp; mot de passe » ci-dessous avant d’accéder au reste de l’application.
-            </p>
-          </div>
+          <AlertBanner variant="warning" title="Changement de mot de passe obligatoire">
+            Ce compte temporaire doit définir un nouveau mot de passe personnel ci-dessous avant d’utiliser le reste de l’application.
+          </AlertBanner>
         )}
-        {/* Profile */}
-        <section className="bg-white border border-slate-200 rounded-xl p-6">
-          <h2 className="font-display text-base font-semibold text-slate-900">Informations du compte</h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Adresse e-mail : <span className="font-mono text-slate-700">{user?.email}</span>
-          </p>
 
-          <form onSubmit={handleSaveProfile} className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">Nom complet</label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
+        {/* 1. Informations du compte */}
+        <SectionCard title="Informations du compte">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-4 border-b border-slate-100 text-xs">
+              <div className="min-w-0">
+                <p className="text-slate-500">Adresse e-mail</p>
+                <p className="font-mono text-slate-900 font-medium mt-0.5 truncate">{user?.email}</p>
+              </div>
+              <div>
+                <p className="text-slate-500">Rôle</p>
+                <p className="text-slate-900 font-medium mt-0.5">
+                  {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'}
+                </p>
+              </div>
+              <div>
+                <p className="text-slate-500">Quota mensuel</p>
+                <p className="font-mono tabular-nums text-slate-900 font-medium mt-0.5">
+                  {user?.monthlyUsed ?? 0} / {user?.monthlyQuota ?? 250} PDF
+                </p>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">Entreprise</label>
-              <input
-                type="text"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div className="sm:col-span-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={savingProfile}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+
+            {profileFeedback && (
+              <AlertBanner
+                variant={profileFeedback.variant}
+                onDismiss={() => setProfileFeedback(null)}
               >
-                {savingProfile ? 'Enregistrement...' : 'Enregistrer le profil'}
-              </button>
-            </div>
-          </form>
-        </section>
+                {profileFeedback.message}
+              </AlertBanner>
+            )}
 
-        {/* Password */}
-        {authRequired ? (
-          <section className="bg-white border border-slate-200 rounded-xl p-6">
-            <h2 className="font-display text-base font-semibold text-slate-900">Sécurité & mot de passe</h2>
-            <form onSubmit={handleChangePassword} className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                  Mot de passe actuel
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                  Nouveau mot de passe (min. 8 caractères)
-                </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-                />
-              </div>
-              <div className="sm:col-span-2 flex justify-end">
-                <button
-                  type="submit"
-                  disabled={savingPassword}
-                  className="px-4 py-2 text-xs font-medium text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg"
-                >
-                  {savingPassword ? 'Mise à jour...' : 'Modifier le mot de passe'}
-                </button>
-              </div>
-            </form>
-          </section>
-        ) : (
-          <section className="bg-white border border-slate-200 rounded-xl p-6">
-            <h2 className="font-display text-base font-semibold text-slate-900">Connexion au tableau de bord</h2>
-            <p className="text-xs text-slate-500 mt-1">
-              L’accès au tableau de bord est actuellement ouvert sans connexion pour vos tests. Vous pourrez réactiver l’authentification avec la variable d’environnement{' '}
-              <code className="font-mono text-slate-700">AUTH_REQUIRED=true</code> avant la mise en production finale.
-            </p>
-          </section>
-        )}
-
-        {/* API Keys */}
-        <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-          <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">Clés d’API REST</h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Utilisez une clé API via l’en-tête{' '}
-              <code className="font-mono">Authorization: Bearer fpdf_live_...</code> pour générer des PDF depuis n8n ou vos backends.
-            </p>
-          </div>
-
-          <form onSubmit={handleCreateKey} className="flex flex-col sm:flex-row gap-3">
-            <input
-              type="text"
-              required
-              value={newKeyName}
-              onChange={(e) => setNewKeyName(e.target.value)}
-              placeholder="Nom de la clé (ex : Backend Facturation Production)"
-              className="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg"
-            />
-            <button
-              type="submit"
-              disabled={creatingKey}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg whitespace-nowrap"
+            <form
+              onSubmit={handleSaveProfile}
+              className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end"
             >
-              <Plus className="w-4 h-4" />
-              <span>Créer une clé</span>
-            </button>
-          </form>
+              <div>
+                <label htmlFor="profile-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Nom complet
+                </label>
+                <TextInput
+                  id="profile-name"
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="profile-company" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Entreprise
+                </label>
+                <TextInput
+                  id="profile-company"
+                  type="text"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Optionnel"
+                />
+              </div>
+              <Button type="submit" variant="primary" size="md" disabled={savingProfile}>
+                {savingProfile ? 'Enregistrement...' : 'Enregistrer'}
+              </Button>
+            </form>
+          </div>
+        </SectionCard>
 
-          {newlyCreatedKey && (
-            <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg space-y-2">
-              <p className="text-xs font-semibold text-amber-950">
-                Clé générée (affichée une seule fois) :
-              </p>
-              <div className="flex items-center justify-between gap-3 bg-white border border-amber-200 rounded px-3 py-2">
-                <code className="font-mono text-xs text-slate-900 break-all">{newlyCreatedKey}</code>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(newlyCreatedKey);
-                    notify('Clé API copiée', 'success');
-                  }}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline shrink-0"
+        {/* 2. Authentification */}
+        <SectionCard title="Authentification">
+          {authRequired ? (
+            <div className="space-y-4">
+              {authFeedback && (
+                <AlertBanner
+                  variant={authFeedback.variant}
+                  onDismiss={() => setAuthFeedback(null)}
                 >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copier</span>
-                </button>
+                  {authFeedback.message}
+                </AlertBanner>
+              )}
+
+              <form
+                onSubmit={handleChangePassword}
+                className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end"
+              >
+                <div>
+                  <label htmlFor="pwd-current" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    Mot de passe actuel
+                  </label>
+                  <TextInput
+                    id="pwd-current"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="pwd-new" className="block text-xs font-medium text-slate-700 mb-1.5">
+                    Nouveau mot de passe (min. 8 car.)
+                  </label>
+                  <TextInput
+                    id="pwd-new"
+                    type="password"
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" variant="secondary" size="md" disabled={savingPassword}>
+                  {savingPassword ? 'Mise à jour...' : 'Mettre à jour'}
+                </Button>
+              </form>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100 text-xs">
+              <div className="pb-2.5 flex items-center justify-between gap-4">
+                <span className="text-slate-500">Accès au tableau de bord</span>
+                <span className="font-medium text-slate-900">Mode ouvert (sans connexion)</span>
+              </div>
+              <div className="pt-2.5 flex items-center justify-between gap-4">
+                <span className="text-slate-500">Réactivation en production</span>
+                <code className="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
+                  AUTH_REQUIRED=true
+                </code>
               </div>
             </div>
           )}
+        </SectionCard>
 
-          <div className="divide-y divide-slate-100 border-t border-slate-100">
-            {apiKeys.length === 0 ? (
-              <p className="py-6 text-xs text-slate-500 text-center">
-                Aucune clé API créée pour le moment.
-              </p>
-            ) : (
-              apiKeys.map((k) => (
-                <div key={k.id} className="py-3 flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <KeyRound className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                      <span className="text-sm font-medium text-slate-900 truncate">{k.name}</span>
-                      {k.revokedAt && (
-                        <span className="text-xs text-red-600 font-medium">Révoquée</span>
-                      )}
-                    </div>
-                    <p className="text-xs font-mono text-slate-500 mt-0.5">
-                      {k.keyPrefix} · Créée le {new Date(k.createdAt).toLocaleDateString('fr-FR')}
-                      {k.lastUsedAt
-                        ? ` · Dernier appel ${new Date(k.lastUsedAt).toLocaleDateString('fr-FR')}`
-                        : ' · Jamais utilisée'}
-                    </p>
-                  </div>
-                  {!k.revokedAt && (
-                    <button
-                      type="button"
-                      onClick={() => handleRevokeKey(k.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-md shrink-0"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>Révoquer</span>
-                    </button>
-                  )}
-                </div>
-              ))
+        {/* 3. Clés d'API REST */}
+        <SectionCard
+          title="Clés d’API REST"
+          description="En-tête requis : Authorization: Bearer fpdf_live_..."
+          noPadding
+        >
+          <div className="p-5 space-y-4 border-b border-slate-100">
+            <form onSubmit={handleCreateKey} className="flex flex-col sm:flex-row gap-2.5">
+              <TextInput
+                type="text"
+                required
+                value={newKeyName}
+                onChange={(e) => setNewKeyName(e.target.value)}
+                placeholder="Nom de la clé (ex : Workflow n8n Facturation)"
+                aria-label="Nom de la nouvelle clé API"
+                className="flex-1"
+              />
+              <Button type="submit" variant="primary" size="md" disabled={creatingKey}>
+                <Plus className="w-4 h-4" strokeWidth={1.75} />
+                <span>{creatingKey ? 'Création...' : 'Créer une clé'}</span>
+              </Button>
+            </form>
+
+            {keysFeedback && (
+              <AlertBanner
+                variant={keysFeedback.variant}
+                onDismiss={() => setKeysFeedback(null)}
+              >
+                {keysFeedback.message}
+              </AlertBanner>
             )}
           </div>
-        </section>
+
+          {loadingKeys ? (
+            <div className="p-4 space-y-2.5">
+              {[1, 2].map((n) => (
+                <div key={n} className="h-10 bg-slate-100 rounded-lg animate-pulse" />
+              ))}
+            </div>
+          ) : apiKeys.length === 0 ? (
+            <EmptyState
+              icon={<KeyRound className="w-4 h-4" strokeWidth={1.75} />}
+              title="Aucune clé API active"
+              description="Créez une clé pour authentifier vos requêtes POST /api/v1/pdfs/generate."
+            />
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {apiKeys.map((k) => {
+                const rawKey = sessionRawKeys[k.id];
+                const isRevealed = Boolean(rawKey && revealedKeyIds[k.id]);
+                const displayedSecret = isRevealed && rawKey ? rawKey : maskApiKey(k.keyPrefix, rawKey);
+
+                return (
+                  <div
+                    key={k.id}
+                    className="px-5 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <KeyRound className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                        <span className="text-sm font-medium text-slate-900 truncate">{k.name}</span>
+                        {k.revokedAt ? (
+                          <span className="text-[11px] font-medium text-red-600 shrink-0">Révoquée</span>
+                        ) : (
+                          <span className="text-[11px] font-medium text-emerald-700 shrink-0">Active</span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                        <code className="font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded break-all">
+                          {displayedSecret}
+                        </code>
+                        <span className="text-[11px] text-slate-500 tabular-nums">
+                          Créée le {new Date(k.createdAt).toLocaleDateString('fr-FR')}
+                          {k.lastUsedAt
+                            ? ` · Dernier appel ${new Date(k.lastUsedAt).toLocaleDateString('fr-FR')}`
+                            : ' · Jamais utilisée'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {!k.revokedAt && (
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        {rawKey && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setRevealedKeyIds((prev) => ({ ...prev, [k.id]: !prev[k.id] }))
+                            }
+                            title={isRevealed ? 'Masquer la clé' : 'Afficher la clé'}
+                            aria-label={isRevealed ? 'Masquer la clé' : 'Afficher la clé'}
+                          >
+                            {isRevealed ? (
+                              <EyeOff className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            ) : (
+                              <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            )}
+                          </Button>
+                        )}
+                        <Button variant="secondary" size="sm" onClick={() => handleCopyKey(k)}>
+                          <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Copier</span>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setKeyToRegenerate(k)}
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Régénérer</span>
+                        </Button>
+                        <Button
+                          variant="danger-outline"
+                          size="sm"
+                          onClick={() => setKeyToRevoke(k)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Révoquer</span>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </SectionCard>
+
+        {/* 4. Paramètres de sécurité */}
+        <SectionCard title="Paramètres de sécurité">
+          <div className="divide-y divide-slate-100 text-xs">
+            <div className="pb-2.5 flex items-center justify-between gap-4">
+              <span className="text-slate-600 flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                <span>Isolation HTML &amp; protection SSRF</span>
+              </span>
+              <span className="font-mono text-slate-900 font-medium">Actif</span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-slate-600">Stockage des clés API</span>
+              <span className="font-mono text-slate-900 font-medium">Hachage SHA-256</span>
+            </div>
+            <div className="pt-2.5 flex items-center justify-between gap-4">
+              <span className="text-slate-600">Liens de partage PDF temporaires</span>
+              <span className="font-mono text-slate-900 font-medium">Expiration 15 min · Purge auto</span>
+            </div>
+          </div>
+        </SectionCard>
       </div>
+
+      <ConfirmModal
+        open={Boolean(keyToRegenerate)}
+        title="Régénérer cette clé API ?"
+        description={`L’ancienne clé « ${keyToRegenerate?.name ?? ''} » sera immédiatement révoquée et remplacée par une nouvelle clé. Pensez à mettre à jour vos intégrations (n8n, backend).`}
+        confirmLabel="Régénérer la clé"
+        variant="primary"
+        busy={keyActionBusy}
+        onConfirm={confirmRegenerateKey}
+        onCancel={() => setKeyToRegenerate(null)}
+      />
+
+      <ConfirmModal
+        open={Boolean(keyToRevoke)}
+        title="Révoquer cette clé API ?"
+        description={`La clé « ${keyToRevoke?.name ?? ''} » cessera immédiatement de fonctionner pour tous les appels REST. Cette action est irréversible.`}
+        confirmLabel="Révoquer définitivement"
+        variant="danger"
+        busy={keyActionBusy}
+        onConfirm={confirmRevokeKey}
+        onCancel={() => setKeyToRevoke(null)}
+      />
     </AppShell>
   );
 }

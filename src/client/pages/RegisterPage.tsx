@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Building2, Lock, Mail, User } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo.tsx';
+import { AlertBanner, Button, INPUT_CLASS } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { ApiClientError } from '../lib/api.ts';
@@ -40,22 +41,22 @@ export function RegisterPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
+      <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-slate-200 rounded-[10px] overflow-hidden">
         <div className="bg-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5">
-              <BrandLogo className="w-8 h-8" />
-              <span className="font-display text-xl font-bold tracking-tight">FlowPDF</span>
+              <BrandLogo className="w-7 h-7" />
+              <span className="font-display text-lg font-bold tracking-tight">FlowPDF</span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold mt-8 leading-tight text-balance">
+            <h1 className="font-display text-2xl font-bold mt-8 leading-tight text-balance">
               Démarrez votre espace de génération PDF en moins d’une minute.
             </h1>
-            <p className="text-slate-300 text-sm mt-4 leading-relaxed">
+            <p className="text-slate-300 text-sm mt-3 leading-relaxed">
               Dès l’inscription, trois modèles prêts à l’emploi (facture B2B, rapport mensuel et attestation) sont ajoutés à votre bibliothèque.
             </p>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-slate-800 space-y-2.5 text-xs text-slate-300">
+          <div className="mt-10 pt-5 border-t border-slate-800 space-y-2 text-xs text-slate-300">
             <p>01. Éditeur HTML/CSS avec variables JSON et aperçu en direct</p>
             <p>02. Endpoint API REST sécurisé par clé d’API dédiée</p>
             <p>03. Protection intégrée contre les scripts et URL internes</p>
@@ -63,30 +64,33 @@ export function RegisterPage() {
         </div>
 
         <div className="p-8 sm:p-10 flex flex-col justify-center">
-          <h2 className="font-display text-xl font-bold text-slate-900">Créer un compte FlowPDF</h2>
-          <p className="text-sm text-slate-500 mt-1">
+          <h2 className="font-display text-lg font-bold text-slate-900">Créer un compte FlowPDF</h2>
+          <p className="text-xs text-slate-500 mt-1">
             Renseignez vos informations pour accéder à la plateforme.
           </p>
 
           {hasUsers === false && (
-            <div className="mt-5 p-3.5 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-900">
+            <AlertBanner variant="info" className="mt-5">
               Premier compte détecté : ce compte recevra automatiquement le rôle Administrateur.
-            </div>
+            </AlertBanner>
           )}
 
           {error && (
-            <div role="alert" className="mt-5 p-3.5 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
+            <AlertBanner variant="error" className="mt-5">
               {error}
-            </div>
+            </AlertBanner>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
             <div>
-              <label htmlFor="reg-name" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="reg-name" className="block text-xs font-medium text-slate-700 mb-1.5">
                 Nom complet
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <User
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                />
                 <input
                   id="reg-name"
                   type="text"
@@ -94,34 +98,40 @@ export function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Camille Laurent"
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  className={`${INPUT_CLASS} pl-9`}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="reg-company" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="reg-company" className="block text-xs font-medium text-slate-700 mb-1.5">
                 Entreprise (optionnel)
               </label>
               <div className="relative">
-                <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Building2
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                />
                 <input
                   id="reg-company"
                   type="text"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
                   placeholder="Atelier Lumière SAS"
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  className={`${INPUT_CLASS} pl-9`}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="reg-email" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="reg-email" className="block text-xs font-medium text-slate-700 mb-1.5">
                 Adresse e-mail professionnelle
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Mail
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                />
                 <input
                   id="reg-email"
                   type="email"
@@ -130,17 +140,20 @@ export function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="camille@entreprise.fr"
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  className={`${INPUT_CLASS} pl-9`}
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="reg-password" className="block text-sm font-medium text-slate-700 mb-1.5">
+              <label htmlFor="reg-password" className="block text-xs font-medium text-slate-700 mb-1.5">
                 Mot de passe (8 caractères minimum)
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Lock
+                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  strokeWidth={1.75}
+                />
                 <input
                   id="reg-password"
                   type="password"
@@ -150,22 +163,18 @@ export function RegisterPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-9 pr-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+                  className={`${INPUT_CLASS} pl-9`}
                 />
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60 rounded-lg transition-colors"
-            >
+            <Button type="submit" variant="primary" size="md" disabled={submitting} className="w-full mt-1">
               <span>{submitting ? 'Création du compte...' : 'Créer mon compte'}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+            </Button>
           </form>
 
-          <p className="mt-6 text-sm text-slate-600 text-center">
+          <p className="mt-6 text-xs text-slate-600 text-center">
             Déjà inscrit ?{' '}
             <button
               type="button"

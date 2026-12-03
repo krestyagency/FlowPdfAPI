@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo.tsx';
+import { Button } from '../components/ui/Primitives.tsx';
 import { useRouter } from '../lib/router.tsx';
 
 export function NotFoundPage() {
@@ -7,20 +8,18 @@ export function NotFoundPage() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-      <BrandLogo className="w-10 h-10 mb-6" />
-      <p className="font-mono text-sm font-semibold text-blue-600">Erreur 404</p>
-      <h1 className="font-display text-3xl font-bold text-slate-900 mt-2">Page introuvable</h1>
-      <p className="text-sm text-slate-600 mt-2 max-w-md">
+      <BrandLogo className="w-9 h-9 mb-5" />
+      <p className="font-mono text-xs font-semibold text-blue-600">Erreur 404</p>
+      <h1 className="font-display text-2xl font-bold text-slate-900 mt-1.5">Page introuvable</h1>
+      <p className="text-xs text-slate-600 mt-1.5 max-w-md leading-relaxed">
         La ressource ou la page demandée n’existe pas ou a été déplacée.
       </p>
-      <button
-        type="button"
-        onClick={() => navigate('/dashboard')}
-        className="mt-6 inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Revenir au tableau de bord</span>
-      </button>
+      <div className="mt-5">
+        <Button variant="primary" size="md" onClick={() => navigate('/dashboard')}>
+          <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
+          <span>Revenir au tableau de bord</span>
+        </Button>
+      </div>
     </div>
   );
 }
