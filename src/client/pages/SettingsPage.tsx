@@ -7,7 +7,7 @@ import { ApiClientError, apiRequest } from '../lib/api.ts';
 import type { ApiKeyItem, User } from '../types.ts';
 
 export function SettingsPage() {
-  const { user, setUser, refreshUser } = useAuth();
+  const { user, authRequired, setUser, refreshUser } = useAuth();
   const { notify } = useToast();
 
   const [fullName, setFullName] = useState(user?.fullName || '');
@@ -105,7 +105,7 @@ export function SettingsPage() {
   return (
     <AppShell breadcrumb="Profil & Paramètres">
       <div className="space-y-8 max-w-4xl">
-        {user?.mustChangePassword && (
+        {authRequired && user?.mustChangePassword && (
           <div
             role="alert"
             className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm text-amber-950"
@@ -156,45 +156,55 @@ export function SettingsPage() {
         </section>
 
         {/* Password */}
-        <section className="bg-white border border-slate-200 rounded-xl p-6">
-          <h2 className="font-display text-base font-semibold text-slate-900">Sécurité & mot de passe</h2>
-          <form onSubmit={handleChangePassword} className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                Mot de passe actuel
-              </label>
-              <input
-                type="password"
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                Nouveau mot de passe (min. 8 caractères)
-              </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
-              />
-            </div>
-            <div className="sm:col-span-2 flex justify-end">
-              <button
-                type="submit"
-                disabled={savingPassword}
-                className="px-4 py-2 text-xs font-medium text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg"
-              >
-                {savingPassword ? 'Mise à jour...' : 'Modifier le mot de passe'}
-              </button>
-            </div>
-          </form>
-        </section>
+        {authRequired ? (
+          <section className="bg-white border border-slate-200 rounded-xl p-6">
+            <h2 className="font-display text-base font-semibold text-slate-900">Sécurité & mot de passe</h2>
+            <form onSubmit={handleChangePassword} className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Mot de passe actuel
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                  Nouveau mot de passe (min. 8 caractères)
+                </label>
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div className="sm:col-span-2 flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingPassword}
+                  className="px-4 py-2 text-xs font-medium text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                >
+                  {savingPassword ? 'Mise à jour...' : 'Modifier le mot de passe'}
+                </button>
+              </div>
+            </form>
+          </section>
+        ) : (
+          <section className="bg-white border border-slate-200 rounded-xl p-6">
+            <h2 className="font-display text-base font-semibold text-slate-900">Connexion au tableau de bord</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              L’accès au tableau de bord est actuellement ouvert sans connexion pour vos tests. Vous pourrez réactiver l’authentification avec la variable d’environnement{' '}
+              <code className="font-mono text-slate-700">AUTH_REQUIRED=true</code> avant la mise en production finale.
+            </p>
+          </section>
+        )}
 
         {/* API Keys */}
         <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">

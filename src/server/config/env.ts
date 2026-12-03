@@ -12,12 +12,16 @@ const parsePositiveInt = (value: string | undefined, fallback: number): number =
 
 let ephemeralJwtSecret: string | null = null;
 
+function isAuthRequired(): boolean {
+  return process.env.AUTH_REQUIRED === 'true';
+}
+
 function resolveJwtSecret(): string {
   const configured = process.env.JWT_SECRET?.trim();
   if (configured && configured.length >= 16) {
     return configured;
   }
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV === 'production' && isAuthRequired()) {
     throw new Error('JWT_SECRET must be set to at least 16 characters in production.');
   }
   if (!ephemeralJwtSecret) {
@@ -29,6 +33,9 @@ function resolveJwtSecret(): string {
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction: process.env.NODE_ENV === 'production',
+  get authRequired(): boolean {
+    return isAuthRequired();
+  },
   port: parsePositiveInt(process.env.PORT, 3000),
   appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, ''),
   apiUrl: (process.env.API_URL || 'http://localhost:3000/api/v1').replace(/\/+$/, ''),

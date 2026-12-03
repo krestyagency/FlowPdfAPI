@@ -34,6 +34,7 @@ L'application est accessible sur `http://localhost:3000`.
 | Variable | Description | Exemple |
 | :--- | :--- | :--- |
 | `NODE_ENV` | Environnement (`development` / `production`) | `production` |
+| `AUTH_REQUIRED` | `false` pour accéder au tableau de bord sans connexion pendant les tests, `true` pour réactiver l'authentification | `false` (puis `true` en prod finale) |
 | `PORT` | Port d'écoute interne (le serveur écoute sur `0.0.0.0`) | `3000` |
 | `DATABASE_URL` | Chaîne de connexion PostgreSQL | `postgresql://user:pass@host:5432/flowpdf` |
 | `JWT_SECRET` | Secret aléatoire (>= 32 caractères) pour signer les JWT | *(générer avec `openssl rand -hex 32`)* |

@@ -26,7 +26,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps) {
-  const { user, logout } = useAuth();
+  const { user, authRequired, logout } = useAuth();
   const { pathname, navigate } = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -118,14 +118,16 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
               <p className="text-xs text-slate-500 truncate">{user.email}</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Se déconnecter</span>
-          </button>
+          {authRequired && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Se déconnecter</span>
+            </button>
+          )}
         </div>
       )}
     </div>

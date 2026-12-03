@@ -1,14 +1,16 @@
 import type { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env.ts';
 import { getRepository, type UserRecord } from '../db/repository.ts';
 import { hashApiKey } from '../utils/crypto.ts';
 import { verifySessionToken } from '../utils/jwt.ts';
+import { resolveOpenAccessUser } from '../utils/openAccessUser.ts';
 import { AppError } from './errorHandler.ts';
 
 export const SESSION_COOKIE_NAME = 'flowpdf_session';
 
 export interface AuthenticatedRequest extends Request {
   currentUser?: UserRecord;
-  authMethod?: 'jwt' | 'cookie' | 'api_key';
+  authMethod?: 'jwt' | 'cookie' | 'api_key' | 'open_access';
 }
 
 function isOriginAllowedForCookieMutation(req: Request): boolean {
@@ -77,6 +79,11 @@ export async function requireAuth(req: AuthenticatedRequest, _res: Response, nex
     }
 
     if (!jwtToken) {
+      if (!env.authRequired) {
+        req.currentUser = await resolveOpenAccessUser(repo);
+        req.authMethod = 'open_access';
+        return next();
+      }
       return next(
         new AppError(
           401,
@@ -92,11 +99,21 @@ export async function requireAuth(req: AuthenticatedRequest, _res: Response, nex
 
     const payload = await verifySessionToken(jwtToken);
     if (!payload) {
+      if (fromCookie && !env.authRequired) {
+        req.currentUser = await resolveOpenAccessUser(repo);
+        req.authMethod = 'open_access';
+        return next();
+      }
       return next(new AppError(401, 'Jeton de session invalide ou expiré.', 'INVALID_TOKEN'));
     }
 
     const user = await repo.findUserById(payload.sub);
     if (!user) {
+      if (fromCookie && !env.authRequired) {
+        req.currentUser = await resolveOpenAccessUser(repo);
+        req.authMethod = 'open_access';
+        return next();
+      }
       return next(new AppError(401, 'Utilisateur introuvable.', 'UNAUTHORIZED'));
     }
     if (!user.isActive) {

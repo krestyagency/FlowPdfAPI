@@ -362,6 +362,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async listUsers(): Promise<UserRecord[]> {
+    await ensureMigrationsApplied();
     const rows = await this.db
       .select({ user: users, role: roles })
       .from(users)

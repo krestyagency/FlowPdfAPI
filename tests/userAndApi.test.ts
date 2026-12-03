@@ -14,7 +14,11 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
   let templateId = '';
   let generatedId = '';
 
+  let prevAuthRequired: string | undefined;
+
   before(async () => {
+    prevAuthRequired = process.env.AUTH_REQUIRED;
+    process.env.AUTH_REQUIRED = 'true';
     setRepositoryForTest(new LocalFallbackRepository(false));
     const app = createApp();
     server = http.createServer(app);
@@ -27,6 +31,12 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
   });
 
   after(async () => {
+    if (prevAuthRequired === undefined) {
+      delete process.env.AUTH_REQUIRED;
+    } else {
+      process.env.AUTH_REQUIRED = prevAuthRequired;
+    }
+    setRepositoryForTest(null);
     await new Promise<void>((resolve) => server.close(() => resolve()));
   });
 
@@ -296,6 +306,62 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
       } finally {
         await new Promise<void>((resolve) => spaServer.close(() => resolve()));
       }
+    }
+  });
+
+  it('permet l’accès direct au tableau de bord quand AUTH_REQUIRED=false tout en validant les clés API explicites', async () => {
+    const saved = process.env.AUTH_REQUIRED;
+    process.env.AUTH_REQUIRED = 'false';
+    const openRepo = new LocalFallbackRepository(false);
+    setRepositoryForTest(openRepo);
+    const openApp = createApp();
+    const openServer = http.createServer(openApp);
+    await new Promise<void>((resolve) => openServer.listen(0, '127.0.0.1', () => resolve()));
+
+    try {
+      const addr = openServer.address();
+      if (!addr || typeof addr === 'string') throw new Error('Port open-access introuvable');
+      const openUrl = `http://127.0.0.1:${addr.port}`;
+
+      const setupRes = await fetch(`${openUrl}/api/auth/setup-status`);
+      assert.equal(setupRes.status, 200);
+      const setupJson = (await setupRes.json()) as { authRequired: boolean };
+      assert.equal(setupJson.authRequired, false);
+
+      const meRes = await fetch(`${openUrl}/api/auth/me`);
+      assert.equal(meRes.status, 200);
+      const meJson = (await meRes.json()) as {
+        user: { role: string; mustChangePassword: boolean };
+        token: string;
+        authRequired: boolean;
+      };
+      assert.equal(meJson.authRequired, false);
+      assert.equal(meJson.user.role, 'admin');
+      assert.equal(meJson.user.mustChangePassword, false);
+      assert.ok(meJson.token);
+
+      const tplRes = await fetch(`${openUrl}/api/templates`);
+      assert.equal(tplRes.status, 200);
+      const tplJson = (await tplRes.json()) as { templates: Array<{ id: string }> };
+      assert.ok(tplJson.templates.length >= 1);
+
+      const badKeyRes = await fetch(`${openUrl}/api/v1/pdfs/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer fpdf_live_invalide',
+        },
+        body: JSON.stringify({ html: '<h1>Test</h1>' }),
+      });
+      assert.equal(badKeyRes.status, 401);
+    } finally {
+      if (saved === undefined) {
+        delete process.env.AUTH_REQUIRED;
+      } else {
+        process.env.AUTH_REQUIRED = saved;
+      }
+      setRepositoryForTest(new LocalFallbackRepository(false));
+      await new Promise<void>((resolve) => openServer.close(() => resolve()));
     }
   });
 });

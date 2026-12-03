@@ -17,13 +17,19 @@ import { TemplateEditorPage } from './client/pages/TemplateEditorPage.tsx';
 import { TemplatesPage } from './client/pages/TemplatesPage.tsx';
 
 function AppRoutes() {
-  const { user, loading, hasUsers } = useAuth();
+  const { user, loading, hasUsers, authRequired } = useAuth();
   const { pathname, navigate } = useRouter();
 
   const isAuthPage = pathname === '/login' || pathname === '/register';
 
   useEffect(() => {
     if (loading) return;
+    if (!authRequired) {
+      if (isAuthPage) {
+        navigate('/dashboard', true);
+      }
+      return;
+    }
     if (!user && !isAuthPage && pathname !== '/error-500') {
       navigate(hasUsers === false ? '/register' : '/login', true);
     } else if (user && user.mustChangePassword && pathname !== '/settings') {
@@ -31,7 +37,7 @@ function AppRoutes() {
     } else if (user && isAuthPage && !user.mustChangePassword) {
       navigate('/dashboard', true);
     }
-  }, [loading, user, hasUsers, isAuthPage, pathname, navigate]);
+  }, [loading, user, hasUsers, authRequired, isAuthPage, pathname, navigate]);
 
   if (loading) {
     return (
@@ -42,14 +48,19 @@ function AppRoutes() {
   }
 
   if (pathname === '/error-500') return <ServerErrorPage />;
-  if (pathname === '/login') return <LoginPage />;
-  if (pathname === '/register') return <RegisterPage />;
 
-  if (!user) {
-    return hasUsers === false ? <RegisterPage /> : <LoginPage />;
+  if (authRequired) {
+    if (pathname === '/login') return <LoginPage />;
+    if (pathname === '/register') return <RegisterPage />;
+
+    if (!user) {
+      return hasUsers === false ? <RegisterPage /> : <LoginPage />;
+    }
+  } else if (!user) {
+    return <ServerErrorPage />;
   }
 
-  if (pathname === '/' || pathname === '/dashboard') return <DashboardPage />;
+  if (pathname === '/' || pathname === '/dashboard' || isAuthPage) return <DashboardPage />;
   if (pathname === '/templates') return <TemplatesPage />;
   if (pathname === '/templates/new') return <TemplateEditorPage />;
 

@@ -8,6 +8,7 @@ import { hashPassword, verifyPassword } from '../utils/crypto.ts';
 import { extractSafeServerError } from '../utils/dbError.ts';
 import { signSessionToken } from '../utils/jwt.ts';
 import { logger } from '../utils/logger.ts';
+import { OPEN_ACCESS_PASSWORD_MARKER } from '../utils/openAccessUser.ts';
 
 function serializeUser(user: UserRecord, monthlyUsed?: number) {
   return {
@@ -59,7 +60,7 @@ export async function getSetupStatus(_req: Request, res: Response, next: NextFun
   try {
     const repo = getRepository();
     const userCount = await repo.countUsers();
-    res.json({ hasUsers: userCount > 0 });
+    res.json({ hasUsers: userCount > 0, authRequired: env.authRequired });
   } catch (err) {
     next(err);
   }
@@ -90,8 +91,12 @@ export async function register(req: Request, res: Response, next: NextFunction) 
     }
 
     step = 'count_users';
-    const existingCount = await repo.countUsers();
-    const isInitialAdmin = existingCount === 0 || (Boolean(env.adminEmail) && email.toLowerCase() === env.adminEmail);
+    const existingUsers = await repo.listUsers();
+    const realUsersCount = existingUsers.filter(
+      (u) => u.passwordHash !== OPEN_ACCESS_PASSWORD_MARKER
+    ).length;
+    const isInitialAdmin =
+      realUsersCount === 0 || (Boolean(env.adminEmail) && email.toLowerCase() === env.adminEmail);
     const roleName = isInitialAdmin ? 'admin' : 'user';
 
     step = 'hash_password';
@@ -227,9 +232,13 @@ export async function getMe(req: AuthenticatedRequest, res: Response, next: Next
       email: user.email,
       role: user.roleName,
     });
+    if (req.authMethod === 'open_access') {
+      setSessionCookie(req, res, token);
+    }
     res.json({
       user: serializeUser(user, monthlyUsed),
       token,
+      authRequired: env.authRequired,
     });
   } catch (err) {
     next(err);
