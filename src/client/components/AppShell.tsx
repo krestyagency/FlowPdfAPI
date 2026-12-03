@@ -155,12 +155,16 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
       {/* Navigation groups */}
       <nav className="flex-1 px-2.5 py-3 overflow-y-auto space-y-4" aria-label="Navigation principale">
         <div>
-          <p className="px-3 mb-1.5 text-[11px] font-medium text-slate-400">Espace de travail</p>
+          <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+            Espace de travail
+          </p>
           <div className="space-y-0.5">{mainNavItems.map(renderNavLink)}</div>
         </div>
 
         <div className="pt-3 border-t border-slate-200/80">
-          <p className="px-3 mb-1.5 text-[11px] font-medium text-slate-400">Configuration</p>
+          <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+            Configuration
+          </p>
           <div className="space-y-0.5">{settingsNavItems.map(renderNavLink)}</div>
         </div>
       </nav>
