@@ -2,7 +2,9 @@ import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env.ts';
 import { getRepository, type UserRecord } from '../db/repository.ts';
 import { hashApiKey } from '../utils/crypto.ts';
+import { extractSafeServerError } from '../utils/dbError.ts';
 import { verifySessionToken } from '../utils/jwt.ts';
+import { logger } from '../utils/logger.ts';
 import { resolveOpenAccessUser } from '../utils/openAccessUser.ts';
 import { AppError } from './errorHandler.ts';
 
@@ -31,6 +33,7 @@ function isOriginAllowedForCookieMutation(req: Request): boolean {
 }
 
 export async function requireAuth(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
+  let step = 'parse_authorization_header';
   try {
     const repo = getRepository();
     const authHeader = req.headers.authorization;
@@ -53,15 +56,18 @@ export async function requireAuth(req: AuthenticatedRequest, _res: Response, nex
     }
 
     if (candidateApiKey) {
+      step = 'lookup_api_key';
       const keyHash = hashApiKey(candidateApiKey);
       const apiKey = await repo.findActiveApiKeyByHash(keyHash);
       if (!apiKey) {
         return next(new AppError(401, 'Clé API invalide ou révoquée.', 'INVALID_API_KEY'));
       }
+      step = 'lookup_api_key_owner';
       const user = await repo.findUserById(apiKey.userId);
       if (!user || !user.isActive) {
         return next(new AppError(403, 'Compte utilisateur désactivé.', 'ACCOUNT_DISABLED'));
       }
+      step = 'touch_api_key';
       await repo.touchApiKey(apiKey.id);
       req.currentUser = user;
       req.authMethod = 'api_key';
@@ -80,6 +86,7 @@ export async function requireAuth(req: AuthenticatedRequest, _res: Response, nex
 
     if (!jwtToken) {
       if (!env.authRequired) {
+        step = 'resolve_open_access_user';
         req.currentUser = await resolveOpenAccessUser(repo);
         req.authMethod = 'open_access';
         return next();
@@ -97,9 +104,11 @@ export async function requireAuth(req: AuthenticatedRequest, _res: Response, nex
       return next(new AppError(403, 'Vérification d’origine requise pour cette requête.', 'CSRF_CHECK_FAILED'));
     }
 
+    step = 'verify_jwt_token';
     const payload = await verifySessionToken(jwtToken);
     if (!payload) {
       if (fromCookie && !env.authRequired) {
+        step = 'resolve_open_access_user';
         req.currentUser = await resolveOpenAccessUser(repo);
         req.authMethod = 'open_access';
         return next();
@@ -107,9 +116,11 @@ export async function requireAuth(req: AuthenticatedRequest, _res: Response, nex
       return next(new AppError(401, 'Jeton de session invalide ou expiré.', 'INVALID_TOKEN'));
     }
 
+    step = 'lookup_jwt_user';
     const user = await repo.findUserById(payload.sub);
     if (!user) {
       if (fromCookie && !env.authRequired) {
+        step = 'resolve_open_access_user';
         req.currentUser = await resolveOpenAccessUser(repo);
         req.authMethod = 'open_access';
         return next();
@@ -124,6 +135,15 @@ export async function requireAuth(req: AuthenticatedRequest, _res: Response, nex
     req.authMethod = fromCookie ? 'cookie' : 'jwt';
     next();
   } catch (err) {
+    if (!(err instanceof AppError)) {
+      logger.error('Erreur interne lors de la validation d’authentification', {
+        method: req.method,
+        path: req.originalUrl,
+        step,
+        hasAuthorizationHeader: typeof req.headers.authorization === 'string',
+        ...extractSafeServerError(err),
+      });
+    }
     next(err);
   }
 }

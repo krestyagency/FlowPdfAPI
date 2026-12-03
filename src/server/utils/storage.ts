@@ -10,6 +10,14 @@ export async function ensureStorageDir(): Promise<string> {
   return env.storagePath;
 }
 
+export async function testStorageAccess(): Promise<void> {
+  await ensureStorageDir();
+  const probeKey = `.probe-${crypto.randomUUID()}.tmp`;
+  const probePath = resolveSafeStoragePath(probeKey);
+  await fs.writeFile(probePath, 'ok');
+  await fs.unlink(probePath);
+}
+
 export function resolveSafeStoragePath(storageKey: string): string {
   if (!storageKey || storageKey.includes('..') || path.isAbsolute(storageKey)) {
     throw new Error('Clé de stockage invalide.');

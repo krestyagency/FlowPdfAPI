@@ -15,11 +15,13 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
   let generatedId = '';
 
   let prevAuthRequired: string | undefined;
+  let suiteRepo: LocalFallbackRepository;
 
   before(async () => {
     prevAuthRequired = process.env.AUTH_REQUIRED;
     process.env.AUTH_REQUIRED = 'true';
-    setRepositoryForTest(new LocalFallbackRepository(false));
+    suiteRepo = new LocalFallbackRepository(false);
+    setRepositoryForTest(suiteRepo);
     const app = createApp();
     server = http.createServer(app);
     await new Promise<void>((resolve) => {
@@ -360,8 +362,131 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
       } else {
         process.env.AUTH_REQUIRED = saved;
       }
-      setRepositoryForTest(new LocalFallbackRepository(false));
+      setRepositoryForTest(suiteRepo);
       await new Promise<void>((resolve) => openServer.close(() => resolve()));
+    }
+  });
+
+  it('génère un PDF binaire minimal {"html":"<h1>Test PDF</h1>","output":"binary"} et diagnostique le pipeline', async () => {
+    const minRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        html: '<h1>Test PDF</h1>',
+        output: 'binary',
+      }),
+    });
+    assert.equal(minRes.status, 201);
+    assert.equal(minRes.headers.get('content-type'), 'application/pdf');
+    assert.ok(minRes.headers.get('content-disposition')?.includes('.pdf'));
+    const genId = minRes.headers.get('x-flowpdf-generation-id');
+    assert.ok(genId);
+
+    const pdfBuf = Buffer.from(await minRes.arrayBuffer());
+    assert.equal(pdfBuf.subarray(0, 5).toString('ascii'), '%PDF-');
+
+    const delRes = await fetch(`${baseUrl}/api/v1/pdfs/${genId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    assert.equal(delRes.status, 200);
+
+    // Diagnostic endpoint test
+    const diagRes = await fetch(`${baseUrl}/api/v1/pdfs/diagnose`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        html: '<h1>Test PDF</h1>',
+        output: 'binary',
+      }),
+    });
+    assert.equal(diagRes.status, 200);
+    const diagBody = (await diagRes.json()) as {
+      ok: boolean;
+      stages: Record<string, string>;
+      byteLength: number;
+    };
+    assert.equal(diagBody.ok, true);
+    assert.equal(diagBody.stages.auth, 'ok');
+    assert.equal(diagBody.stages.validation, 'ok');
+    assert.equal(diagBody.stages.storage, 'ok');
+    assert.equal(diagBody.stages.sanitize, 'ok');
+    assert.equal(diagBody.stages.render, 'ok');
+    assert.equal(diagBody.stages.cleanup, 'ok');
+    assert.ok(diagBody.byteLength > 100);
+  });
+
+  it('journalise l’étape réelle côté serveur sans fuite de clé API et nettoie le fichier temporaire en cas d’erreur 500', async () => {
+    const failingRepo = new LocalFallbackRepository(false);
+    const testUser = await failingRepo.createUser({
+      email: 'err-pdf@flowpdf.test',
+      passwordHash: 'hash',
+      fullName: 'Test Erreur PDF',
+      roleName: 'user',
+      monthlyQuota: 100,
+    });
+
+    const { generateApiKey } = await import('../src/server/utils/crypto.ts');
+    const keyInfo = generateApiKey();
+    await failingRepo.createApiKey({
+      userId: testUser.id,
+      name: 'Clé test erreur',
+      keyPrefix: keyInfo.keyPrefix,
+      keyHash: keyInfo.keyHash,
+    });
+
+    failingRepo.createGeneration = async () => {
+      throw Object.assign(new Error(`Erreur DB simulée avec clé ${keyInfo.rawKey}`), {
+        code: 'ECONNREFUSED',
+        syscall: 'connect',
+      });
+    };
+
+    const prevFiles = new Set(fs.readdirSync(path.resolve(process.cwd(), 'storage', 'pdfs')));
+    setRepositoryForTest(failingRepo);
+
+    const capturedLogs: string[] = [];
+    const origConsoleError = console.error;
+    console.error = (...args: unknown[]) => {
+      capturedLogs.push(args.map((a) => String(a)).join(' '));
+    };
+
+    try {
+      const failRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${keyInfo.rawKey}`,
+        },
+        body: JSON.stringify({
+          html: '<h1>Test PDF</h1>',
+          output: 'binary',
+        }),
+      });
+      assert.equal(failRes.status, 500);
+      const failBody = (await failRes.json()) as { error: string; code: string };
+      assert.equal(failBody.code, 'INTERNAL_SERVER_ERROR');
+      assert.ok(failBody.error.includes('Une erreur interne est survenue'));
+
+      const joined = capturedLogs.join('\n');
+      assert.ok(joined.includes('POST /api/v1/pdfs/generate'));
+      assert.ok(joined.includes('"step":"persist_generation_record"'));
+      assert.ok(joined.includes('"syscall":"connect"'));
+      assert.ok(!joined.includes(keyInfo.rawKey));
+
+      // Verify no orphaned PDF file remained after failure
+      const afterFiles = fs.readdirSync(path.resolve(process.cwd(), 'storage', 'pdfs'));
+      const leftover = afterFiles.filter((f) => !prevFiles.has(f));
+      assert.equal(leftover.length, 0);
+    } finally {
+      console.error = origConsoleError;
+      setRepositoryForTest(suiteRepo);
     }
   });
 });

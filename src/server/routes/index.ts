@@ -14,6 +14,7 @@ import { getDbHealth, getHealth } from '../controllers/healthController.ts';
 import {
   createShareLink,
   deleteGeneration,
+  diagnosePdfPipeline,
   downloadGeneration,
   downloadSharedPdf,
   generatePdf,
@@ -105,6 +106,13 @@ export function createRouter(): Router {
     requireAuth,
     validateBody(generatePdfSchema),
     generatePdf
+  );
+  router.post(
+    '/api/v1/pdfs/diagnose',
+    apiV1RateLimiter,
+    requireAuth,
+    validateBody(generatePdfSchema),
+    diagnosePdfPipeline
   );
   router.get('/api/v1/pdfs', apiV1RateLimiter, requireAuth, listGenerations);
   router.get('/api/v1/pdfs/shared/:token', apiV1RateLimiter, downloadSharedPdf);

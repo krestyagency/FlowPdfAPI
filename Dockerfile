@@ -15,13 +15,16 @@ WORKDIR /app
 # Installation de Chromium et polices système pour un rendu PDF fidèle
 RUN apk add --no-cache \
     chromium \
+    dbus \
+    fontconfig \
     nss \
     freetype \
     harfbuzz \
     ca-certificates \
     ttf-freefont \
     font-noto \
-    font-noto-emoji
+    font-noto-emoji \
+    su-exec
 
 ENV NODE_ENV=production
 ENV PORT=3000
@@ -29,6 +32,8 @@ ENV STORAGE_PATH=/app/storage/pdfs
 ENV PDF_ENGINE=auto
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+ENV XDG_CONFIG_HOME=/tmp/.chromium
+ENV XDG_CACHE_HOME=/tmp/.chromium
 
 COPY package*.json ./
 RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit=dev --no-audit --no-fund; fi && npm cache clean --force
@@ -42,11 +47,10 @@ COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
 RUN mkdir -p /app/storage/pdfs && chown -R node:node /app
-USER node
 
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-CMD ["node", "server.ts"]
+CMD ["sh", "-c", "mkdir -p /app/storage/pdfs && chown -R node:node /app/storage && exec su-exec node node server.ts"]

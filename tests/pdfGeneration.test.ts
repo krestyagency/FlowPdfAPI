@@ -89,4 +89,34 @@ describe('Génération PDF et cycle de vie du stockage temporaire', () => {
 
     await assert.rejects(fs.stat(fullPath));
   });
+
+  it('lève PdfRenderError sans fallback silencieux si PDF_ENGINE=puppeteer sans binaire Chromium', async () => {
+    const { env } = await import('../src/server/config/env.ts');
+    const { PdfRenderError } = await import('../src/server/utils/pdfEngine.ts');
+    const prevEngine = env.pdfEngine;
+    const prevExec = env.puppeteerExecutablePath;
+    env.pdfEngine = 'puppeteer';
+    env.puppeteerExecutablePath = '/chemin/inexistant/chromium';
+
+    try {
+      const prepared = validateAndPrepareDocument({
+        html: '<h1>Test PDF</h1>',
+        skipInterpolation: true,
+      });
+      await assert.rejects(
+        () =>
+          renderPdfBuffer({
+            ...prepared,
+            title: 'Test PDF',
+            pageFormat: 'A4',
+            orientation: 'portrait',
+            margins: { top: '18mm', right: '15mm', bottom: '18mm', left: '15mm' },
+          }),
+        (err: unknown) => err instanceof PdfRenderError && err.stage === 'chromium_detect'
+      );
+    } finally {
+      env.pdfEngine = prevEngine;
+      env.puppeteerExecutablePath = prevExec;
+    }
+  });
 });

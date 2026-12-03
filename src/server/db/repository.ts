@@ -288,6 +288,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async findUserById(id: string): Promise<UserRecord | null> {
+    await ensureMigrationsApplied();
     const rows = await this.db
       .select({ user: users, role: roles })
       .from(users)
@@ -490,6 +491,7 @@ class PostgresRepository implements FlowPdfRepository {
     errorMessage?: string | null;
     expiresAt: Date;
   }): Promise<GenerationRecord> {
+    await ensureMigrationsApplied();
     const [inserted] = await this.db
       .insert(generations)
       .values({
@@ -540,6 +542,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async countMonthlyGenerations(userId: string): Promise<number> {
+    await ensureMigrationsApplied();
     const startOfMonth = new Date();
     startOfMonth.setUTCDate(1);
     startOfMonth.setUTCHours(0, 0, 0, 0);
@@ -596,6 +599,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async findActiveApiKeyByHash(keyHash: string): Promise<ApiKeyRecord | null> {
+    await ensureMigrationsApplied();
     const rows = await this.db
       .select()
       .from(apiKeys)
@@ -631,6 +635,7 @@ class PostgresRepository implements FlowPdfRepository {
     ipAddress?: string | null;
     metadata?: Record<string, unknown>;
   }): Promise<AuditLogRecord> {
+    await ensureMigrationsApplied();
     const [inserted] = await this.db
       .insert(auditLogs)
       .values({

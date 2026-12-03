@@ -1,11 +1,48 @@
 import fsSync from 'node:fs';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
-import puppeteer from 'puppeteer-core';
+import puppeteer, { type Browser, type Page } from 'puppeteer-core';
 import { env } from '../config/env.ts';
 import type { TemplateMargins } from '../db/schema.ts';
+import { sanitizeErrorText } from './dbError.ts';
 import { assertSafeUrlAsync } from './ssrfGuard.ts';
 import { logger } from './logger.ts';
+
+export type PdfEngineStage =
+  | 'chromium_detect'
+  | 'create_temp_profile'
+  | 'puppeteer_launch'
+  | 'create_page'
+  | 'setup_request_interception'
+  | 'set_content'
+  | 'page_pdf'
+  | 'cleanup_browser'
+  | 'pdfkit_render'
+  | 'size_limit';
+
+export class PdfRenderError extends Error {
+  stage: PdfEngineStage;
+  chromiumPath: string | null;
+  chromiumStderr: string | null;
+
+  constructor(
+    message: string,
+    opts: {
+      stage: PdfEngineStage;
+      chromiumPath?: string | null;
+      chromiumStderr?: string | null;
+      cause?: unknown;
+    }
+  ) {
+    super(message, { cause: opts.cause });
+    this.name = 'PdfRenderError';
+    this.stage = opts.stage;
+    this.chromiumPath = opts.chromiumPath ?? null;
+    this.chromiumStderr = opts.chromiumStderr ?? null;
+  }
+}
 
 export interface PdfRenderOptions {
   bodyHtml: string;
@@ -26,14 +63,6 @@ export interface PdfRenderResult {
   durationMs: number;
 }
 
-const CHROMIUM_CANDIDATES = [
-  env.puppeteerExecutablePath,
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-].filter(Boolean);
-
 const CHROMIUM_BIN_NAMES = [
   'chromium',
   'chromium-browser',
@@ -41,14 +70,29 @@ const CHROMIUM_BIN_NAMES = [
   'google-chrome-stable',
 ];
 
+function isExecutableFile(candidate: string): boolean {
+  try {
+    const stat = fsSync.statSync(candidate);
+    if (!stat.isFile()) return false;
+    fsSync.accessSync(candidate, fsSync.constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function detectChromiumPath(): string | null {
-  for (const candidate of CHROMIUM_CANDIDATES) {
-    try {
-      if (fsSync.existsSync(candidate)) {
-        return candidate;
-      }
-    } catch {
-      // Ignore permission or stat errors
+  const staticCandidates = [
+    env.puppeteerExecutablePath,
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+  ].filter(Boolean);
+
+  for (const candidate of staticCandidates) {
+    if (isExecutableFile(candidate)) {
+      return candidate;
     }
   }
 
@@ -56,12 +100,8 @@ export function detectChromiumPath(): string | null {
   for (const dir of pathDirs) {
     for (const bin of CHROMIUM_BIN_NAMES) {
       const candidate = path.join(dir, bin);
-      try {
-        if (fsSync.existsSync(candidate)) {
-          return candidate;
-        }
-      } catch {
-        // Ignore permission or stat errors
+      if (isExecutableFile(candidate)) {
+        return candidate;
       }
     }
   }
@@ -314,49 +354,144 @@ async function renderWithPdfKit(options: PdfRenderOptions): Promise<{ buffer: Bu
   return { buffer, pageCount: totalPages };
 }
 
-async function renderWithPuppeteer(
+async function closeBrowserSafely(browser: Browser | null, page: Page | null): Promise<void> {
+  if (page) {
+    try {
+      if (!page.isClosed()) {
+        await page.close();
+      }
+    } catch {
+      // Ignore page close errors during cleanup
+    }
+  }
+  if (!browser) return;
+
+  const child = browser.process();
+  let timer: NodeJS.Timeout | null = null;
+  try {
+    await Promise.race([
+      browser.close(),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          try {
+            child?.kill('SIGKILL');
+          } catch {
+            // Ignore process kill error
+          }
+          resolve();
+        }, 5_000);
+        timer.unref();
+      }),
+    ]);
+  } catch {
+    try {
+      child?.kill('SIGKILL');
+    } catch {
+      // Ignore process kill error
+    }
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+export async function renderWithPuppeteer(
   executablePath: string,
-  options: PdfRenderOptions
+  options: PdfRenderOptions,
+  onStage?: (stage: PdfEngineStage) => void
 ): Promise<{ buffer: Buffer; pageCount: number }> {
-  const browser = await puppeteer.launch({
-    executablePath,
-    headless: true,
-    args: [
-      '--no-sandbox',
-      '--disable-setuid-sandbox',
-      '--disable-dev-shm-usage',
-      '--disable-gpu',
-      '--no-zygote',
-    ],
-  });
+  let stage: PdfEngineStage = 'create_temp_profile';
+  onStage?.(stage);
+
+  let userDataDir: string | null = null;
+  let browser: Browser | null = null;
+  let page: Page | null = null;
+  let stderrTail = '';
 
   try {
-    const page = await browser.newPage();
+    userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'flowpdf-chrome-'));
+
+    stage = 'puppeteer_launch';
+    onStage?.(stage);
+    browser = await puppeteer.launch({
+      executablePath,
+      headless: true,
+      userDataDir,
+      env: {
+        ...process.env,
+        HOME: userDataDir,
+        XDG_CONFIG_HOME: userDataDir,
+        XDG_CACHE_HOME: userDataDir,
+      },
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--disable-software-rasterizer',
+        '--disable-breakpad',
+        '--disable-crash-reporter',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-extensions',
+        '--disable-background-networking',
+        '--disable-sync',
+        '--mute-audio',
+        '--hide-scrollbars',
+      ],
+    });
+
+    const proc = browser.process();
+    if (proc?.stderr) {
+      proc.stderr.on('data', (chunk: Buffer | string) => {
+        const text = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+        stderrTail = (stderrTail + text).slice(-4096);
+      });
+    }
+
+    stage = 'create_page';
+    onStage?.(stage);
+    page = await browser.newPage();
+
+    stage = 'setup_request_interception';
+    onStage?.(stage);
     // Prevent arbitrary script execution inside templates
     await page.setJavaScriptEnabled(false);
 
     // Block all SSRF / internal network requests
     await page.setRequestInterception(true);
     page.on('request', async (req) => {
-      const url = req.url();
-      if (url === 'about:blank' || url.startsWith('data:image/')) {
-        await req.continue();
-        return;
-      }
       try {
-        await assertSafeUrlAsync(url);
-        await req.continue();
-      } catch (err) {
-        logger.warn('Requête bloquée lors du rendu Puppeteer (SSRF)', {
-          url,
-          reason: err instanceof Error ? err.message : 'blocked',
-        });
-        await req.abort('accessdenied');
+        if (req.isInterceptResolutionHandled()) return;
+        const url = req.url();
+        if (url === 'about:blank' || url === 'about:srcdoc' || url.startsWith('data:image/')) {
+          await req.continue();
+          return;
+        }
+        try {
+          await assertSafeUrlAsync(url);
+          if (!req.isInterceptResolutionHandled()) {
+            await req.continue();
+          }
+        } catch (err) {
+          logger.warn('Requête bloquée lors du rendu Puppeteer (SSRF)', {
+            url: sanitizeErrorText(url),
+            reason: err instanceof Error ? err.message : 'blocked',
+          });
+          if (!req.isInterceptResolutionHandled()) {
+            await req.abort('accessdenied');
+          }
+        }
+      } catch {
+        // Ignore late request events after page close or timeout
       }
     });
 
+    stage = 'set_content';
+    onStage?.(stage);
     await page.setContent(options.fullDocumentHtml, { waitUntil: 'load', timeout: 15_000 });
 
+    stage = 'page_pdf';
+    onStage?.(stage);
     const hasHeaderFooter = Boolean(options.headerHtml || options.footerHtml);
     const pdfUint8 = await page.pdf({
       format: options.pageFormat,
@@ -374,13 +509,34 @@ async function renderWithPuppeteer(
     const matches = buffer.toString('latin1').match(/\/Type\s*\/Page\b/g);
     const pageCount = Math.max(1, matches ? matches.length : 1);
     return { buffer, pageCount };
+  } catch (err) {
+    if (err instanceof PdfRenderError) throw err;
+    const message = err instanceof Error ? err.message : String(err);
+    throw new PdfRenderError(`Échec Puppeteer à l’étape "${stage}" : ${message}`, {
+      stage,
+      chromiumPath: executablePath,
+      chromiumStderr: stderrTail ? sanitizeErrorText(stderrTail) : null,
+      cause: err,
+    });
   } finally {
-    await browser.close();
+    onStage?.('cleanup_browser');
+    await closeBrowserSafely(browser, page);
+    if (userDataDir) {
+      await fs.rm(userDataDir, { recursive: true, force: true }).catch((rmErr) => {
+        logger.warn('Impossible de supprimer le profil temporaire Chromium', {
+          error: rmErr instanceof Error ? rmErr.message : String(rmErr),
+        });
+      });
+    }
   }
 }
 
-export async function renderPdfBuffer(options: PdfRenderOptions): Promise<PdfRenderResult> {
+export async function renderPdfBuffer(
+  options: PdfRenderOptions,
+  onStage?: (stage: PdfEngineStage) => void
+): Promise<PdfRenderResult> {
   const start = Date.now();
+  onStage?.('chromium_detect');
   const chromiumPath = detectChromiumPath();
 
   const shouldUsePuppeteer =
@@ -391,18 +547,26 @@ export async function renderPdfBuffer(options: PdfRenderOptions): Promise<PdfRen
 
   if (shouldUsePuppeteer) {
     if (!chromiumPath) {
-      throw new Error('PDF_ENGINE=puppeteer configuré mais aucun binaire Chromium détecté.');
+      throw new PdfRenderError('PDF_ENGINE=puppeteer configuré mais aucun binaire Chromium détecté.', {
+        stage: 'chromium_detect',
+        chromiumPath: null,
+      });
     }
-    result = await renderWithPuppeteer(chromiumPath, options);
+    result = await renderWithPuppeteer(chromiumPath, options, onStage);
     engine = 'puppeteer';
   } else {
+    onStage?.('pdfkit_render');
     result = await renderWithPdfKit(options);
     engine = 'pdfkit';
   }
 
   if (result.buffer.length > env.pdfMaxSizeBytes) {
-    throw new Error(
-      `Le PDF généré (${result.buffer.length} octets) dépasse la limite maximale autorisée (${env.pdfMaxSizeBytes} octets).`
+    throw new PdfRenderError(
+      `Le PDF généré (${result.buffer.length} octets) dépasse la limite maximale autorisée (${env.pdfMaxSizeBytes} octets).`,
+      {
+        stage: 'size_limit',
+        chromiumPath,
+      }
     );
   }
 

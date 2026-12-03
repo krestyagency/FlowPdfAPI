@@ -3,9 +3,21 @@ import { env } from '../config/env.ts';
 import { getRepository } from '../db/repository.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import { AppError } from '../middleware/errorHandler.ts';
+import { extractSafeServerError } from '../utils/dbError.ts';
 import { signDownloadToken, verifyDownloadToken } from '../utils/jwt.ts';
-import { renderPdfBuffer } from '../utils/pdfEngine.ts';
-import { deletePdfFile, readPdfBuffer, savePdfBuffer } from '../utils/storage.ts';
+import { logger } from '../utils/logger.ts';
+import {
+  detectChromiumPath,
+  PdfRenderError,
+  renderPdfBuffer,
+  type PdfEngineStage,
+} from '../utils/pdfEngine.ts';
+import {
+  deletePdfFile,
+  readPdfBuffer,
+  savePdfBuffer,
+  testStorageAccess,
+} from '../utils/storage.ts';
 import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
 
 function slugifyFileName(title: string): string {
@@ -22,8 +34,25 @@ function slugifyFileName(title: string): string {
 export async function generatePdf(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const user = req.currentUser!;
   const repo = getRepository();
+  let step = 'init';
+  let engineStage: PdfEngineStage | null = null;
+  let savedStorageKey: string | null = null;
+  const body = req.body as {
+    templateId?: string;
+    html?: string;
+    css?: string;
+    headerHtml?: string;
+    footerHtml?: string;
+    title?: string;
+    data?: Record<string, unknown>;
+    pageFormat?: 'A4' | 'Letter' | 'Legal';
+    orientation?: 'portrait' | 'landscape';
+    margins?: { top: string; right: string; bottom: string; left: string };
+    output?: 'json' | 'binary';
+  };
 
   try {
+    step = 'check_monthly_quota';
     const monthlyUsed = await repo.countMonthlyGenerations(user.id);
     if (monthlyUsed >= user.monthlyQuota) {
       throw new AppError(
@@ -32,20 +61,6 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
         'QUOTA_EXCEEDED'
       );
     }
-
-    const body = req.body as {
-      templateId?: string;
-      html?: string;
-      css?: string;
-      headerHtml?: string;
-      footerHtml?: string;
-      title?: string;
-      data?: Record<string, unknown>;
-      pageFormat?: 'A4' | 'Letter' | 'Legal';
-      orientation?: 'portrait' | 'landscape';
-      margins?: { top: string; right: string; bottom: string; left: string };
-      output?: 'json' | 'binary';
-    };
 
     let sourceHtml = body.html || '';
     let sourceCss = body.css || '';
@@ -59,6 +74,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     let templateId: string | null = null;
 
     if (body.templateId && !body.html) {
+      step = 'load_template';
       const tpl = await repo.findTemplateById(body.templateId);
       if (!tpl || tpl.userId !== user.id) {
         throw new AppError(404, 'Modèle PDF introuvable.', 'TEMPLATE_NOT_FOUND');
@@ -80,6 +96,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     const hasExplicitData = Boolean(body.data && Object.keys(body.data).length > 0);
     const skipInterpolation = sourceType === 'html' && !hasExplicitData;
 
+    step = 'prepare_and_sanitize_html';
     let prepared;
     try {
       prepared = validateAndPrepareDocument({
@@ -98,18 +115,27 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       );
     }
 
-    const rendered = await renderPdfBuffer({
-      ...prepared,
-      title,
-      pageFormat,
-      orientation,
-      margins,
-    });
+    step = 'render_pdf';
+    const rendered = await renderPdfBuffer(
+      {
+        ...prepared,
+        title,
+        pageFormat,
+        orientation,
+        margins,
+      },
+      (stage) => {
+        engineStage = stage;
+      }
+    );
 
-    const { storageKey } = await savePdfBuffer(rendered.buffer);
+    step = 'save_temp_pdf_file';
+    const saved = await savePdfBuffer(rendered.buffer);
+    savedStorageKey = saved.storageKey;
     const fileName = slugifyFileName(title);
     const expiresAt = new Date(Date.now() + env.pdfTtlHours * 60 * 60 * 1000);
 
+    step = 'persist_generation_record';
     const generation = await repo.createGeneration({
       userId: user.id,
       templateId,
@@ -118,7 +144,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       inputData: body.data || {},
       status: 'completed',
       fileName,
-      storageKey,
+      storageKey: saved.storageKey,
       fileSizeBytes: rendered.buffer.length,
       pageCount: rendered.pageCount,
       engine: rendered.engine,
@@ -126,6 +152,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       expiresAt,
     });
 
+    step = 'create_audit_log';
     await repo.createAuditLog({
       userId: user.id,
       action: 'pdf.generate',
@@ -140,7 +167,19 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       },
     });
 
+    if (process.env.PDF_DIAGNOSE === 'true') {
+      logger.info('Diagnostic génération PDF réussie', {
+        generationId: generation.id,
+        engine: rendered.engine,
+        durationMs: rendered.durationMs,
+        fileSizeBytes: rendered.buffer.length,
+        output: body.output || 'json',
+        authMethod: req.authMethod,
+      });
+    }
+
     if (body.output === 'binary') {
+      step = 'send_binary_response';
       res.setHeader('Content-Type', 'application/pdf');
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
       res.setHeader('Content-Length', String(rendered.buffer.length));
@@ -148,6 +187,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       return res.status(201).send(rendered.buffer);
     }
 
+    step = 'sign_share_token';
     const shareToken = await signDownloadToken(generation.id, user.id, '15m');
     return res.status(201).json({
       generation: {
@@ -169,6 +209,128 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       expiresAt: generation.expiresAt,
     });
   } catch (err) {
+    if (savedStorageKey && step !== 'send_binary_response' && step !== 'sign_share_token') {
+      await deletePdfFile(savedStorageKey).catch(() => {});
+    }
+
+    const statusCode = err instanceof AppError ? err.statusCode : 500;
+    const safeError = extractSafeServerError(err);
+    const pdfErr = err instanceof PdfRenderError ? err : null;
+
+    if (statusCode >= 500) {
+      logger.error('Échec sur POST /api/v1/pdfs/generate', {
+        method: req.method,
+        path: req.originalUrl,
+        step,
+        engineStage: pdfErr?.stage ?? engineStage,
+        statusCode,
+        authMethod: req.authMethod ?? null,
+        output: body?.output || 'json',
+        pdfEngineConfigured: env.pdfEngine,
+        chromiumPathDetected: pdfErr?.chromiumPath ?? detectChromiumPath(),
+        chromiumStderr: pdfErr?.chromiumStderr ?? null,
+        ...safeError,
+      });
+    }
+
+    next(err);
+  }
+}
+
+export async function diagnosePdfPipeline(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  const startedAt = Date.now();
+  const body = req.body as {
+    html?: string;
+    css?: string;
+    headerHtml?: string;
+    footerHtml?: string;
+    title?: string;
+    pageFormat?: 'A4' | 'Letter' | 'Legal';
+    orientation?: 'portrait' | 'landscape';
+    margins?: { top: string; right: string; bottom: string; left: string };
+  };
+
+  let step = 'auth';
+  let engineStage: PdfEngineStage | null = null;
+  const stages: Record<string, string> = {
+    auth: 'ok',
+    validation: 'ok',
+    storage: 'pending',
+    sanitize: 'pending',
+    render: 'pending',
+    cleanup: 'pending',
+  };
+
+  try {
+    step = 'storage_access_probe';
+    await testStorageAccess();
+    stages.storage = 'ok';
+
+    step = 'prepare_and_sanitize_html';
+    const prepared = validateAndPrepareDocument({
+      html: body.html || '<h1>Diagnostic FlowPDF</h1>',
+      css: body.css || '',
+      headerHtml: body.headerHtml || '',
+      footerHtml: body.footerHtml || '',
+      data: {},
+      skipInterpolation: true,
+    });
+    stages.sanitize = 'ok';
+
+    step = 'render_pdf';
+    const rendered = await renderPdfBuffer(
+      {
+        ...prepared,
+        title: body.title?.trim() || 'Diagnostic PDF',
+        pageFormat: body.pageFormat || 'A4',
+        orientation: body.orientation || 'portrait',
+        margins: body.margins || { top: '18mm', right: '15mm', bottom: '18mm', left: '15mm' },
+      },
+      (stage) => {
+        engineStage = stage;
+      }
+    );
+    stages.render = 'ok';
+    stages.cleanup = 'ok';
+
+    logger.info('Diagnostic pipeline PDF terminé avec succès', {
+      method: req.method,
+      path: req.originalUrl,
+      authMethod: req.authMethod ?? null,
+      engine: rendered.engine,
+      chromiumPathDetected: detectChromiumPath(),
+      durationMs: Date.now() - startedAt,
+      byteLength: rendered.buffer.length,
+      stages,
+    });
+
+    return res.status(200).json({
+      ok: true,
+      engine: rendered.engine,
+      chromiumDetected: Boolean(detectChromiumPath()),
+      durationMs: Date.now() - startedAt,
+      byteLength: rendered.buffer.length,
+      stages,
+    });
+  } catch (err) {
+    const safeError = extractSafeServerError(err);
+    const pdfErr = err instanceof PdfRenderError ? err : null;
+    logger.error('Échec du diagnostic pipeline PDF', {
+      method: req.method,
+      path: req.originalUrl,
+      step,
+      engineStage: pdfErr?.stage ?? engineStage,
+      authMethod: req.authMethod ?? null,
+      pdfEngineConfigured: env.pdfEngine,
+      chromiumPathDetected: pdfErr?.chromiumPath ?? detectChromiumPath(),
+      chromiumStderr: pdfErr?.chromiumStderr ?? null,
+      stages,
+      ...safeError,
+    });
     next(err);
   }
 }
