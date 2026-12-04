@@ -12,6 +12,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Settings,
   ShieldCheck,
@@ -36,14 +38,35 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+const SIDEBAR_STORAGE_KEY = 'flowpdf_sidebar_collapsed';
+
 export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps) {
   const { user, authRequired, logout } = useAuth();
   const { notify } = useToast();
   const { pathname, navigate } = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [sidebarProfileOpen, setSidebarProfileOpen] = useState(false);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage restriction
+      }
+      return next;
+    });
+  };
 
   const userMenuRef = useRef<HTMLDivElement>(null);
   const sidebarProfileRef = useRef<HTMLDivElement>(null);
@@ -155,7 +178,10 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
     };
   }, [userMenuOpen, sidebarProfileOpen]);
 
-  const renderNavLink = (item: { label: string; path: string; icon: typeof LayoutDashboard }) => {
+  const renderNavLink = (
+    item: { label: string; path: string; icon: typeof LayoutDashboard },
+    collapsed: boolean
+  ) => {
     const Icon = item.icon;
     const active = isActive(item.path);
     return (
@@ -164,7 +190,11 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         type="button"
         onClick={() => handleNav(item.path)}
         aria-current={active ? 'page' : undefined}
-        className={`relative w-full h-9 flex items-center gap-2.5 px-3 text-[13px] rounded-lg transition-colors whitespace-nowrap ${
+        title={collapsed ? item.label : undefined}
+        aria-label={collapsed ? item.label : undefined}
+        className={`relative w-full h-9 flex items-center rounded-lg transition-colors whitespace-nowrap ${
+          collapsed ? 'justify-center px-0' : 'gap-2.5 px-3 text-[13px]'
+        } ${
           active
             ? 'bg-blue-50/90 text-blue-700 font-medium'
             : 'text-slate-600 font-normal hover:bg-slate-100/80 hover:text-slate-900'
@@ -180,24 +210,35 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           className={`w-4 h-4 shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`}
           strokeWidth={1.75}
         />
-        <span className="truncate">{item.label}</span>
+        {!collapsed && <span className="truncate">{item.label}</span>}
       </button>
     );
   };
 
-  const renderSidebarContent = (attachRef: boolean) => (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200 w-60 select-none">
+  const renderSidebarContent = (attachRef: boolean, collapsed: boolean) => (
+    <div
+      className={`flex flex-col h-full bg-white border-r border-slate-200 select-none ${
+        collapsed ? 'w-[68px]' : 'w-60'
+      }`}
+    >
       {/* Brand header */}
-      <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200 shrink-0">
+      <div
+        className={`h-14 flex items-center border-b border-slate-200 shrink-0 ${
+          collapsed ? 'justify-center px-2' : 'justify-between px-4'
+        }`}
+      >
         <button
           type="button"
           onClick={() => handleNav('/dashboard')}
+          title={collapsed ? 'FlowPDF — Tableau de bord' : undefined}
           className="flex items-center gap-2.5 text-left rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <BrandLogo className="w-6 h-6 shrink-0" />
-          <span className="font-display text-[15px] font-bold tracking-[-0.02em] text-slate-900 whitespace-nowrap">
-            FlowPDF
-          </span>
+          {!collapsed && (
+            <span className="font-display text-[15px] font-bold tracking-[-0.02em] text-slate-900 whitespace-nowrap">
+              FlowPDF
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -212,17 +253,23 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
       {/* Navigation groups */}
       <nav className="flex-1 px-2.5 py-3 overflow-y-auto space-y-4" aria-label="Navigation principale">
         <div>
-          <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-            Espace de travail
-          </p>
-          <div className="space-y-0.5">{mainNavItems.map(renderNavLink)}</div>
+          {!collapsed && (
+            <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+              Espace de travail
+            </p>
+          )}
+          <div className="space-y-0.5">{mainNavItems.map((item) => renderNavLink(item, collapsed))}</div>
         </div>
 
         <div className="pt-3 border-t border-slate-200/80">
-          <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
-            Configuration
-          </p>
-          <div className="space-y-0.5">{settingsNavItems.map(renderNavLink)}</div>
+          {!collapsed && (
+            <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+              Configuration
+            </p>
+          )}
+          <div className="space-y-0.5">
+            {settingsNavItems.map((item) => renderNavLink(item, collapsed))}
+          </div>
         </div>
       </nav>
 
@@ -236,7 +283,11 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
             onMouseLeave={scheduleCloseSidebarProfile}
           >
             {sidebarProfileOpen && (
-              <div className="absolute bottom-full left-0 right-0 pb-1.5 z-50">
+              <div
+                className={`absolute bottom-full left-0 pb-1.5 z-50 ${
+                  collapsed ? 'w-52' : 'right-0'
+                }`}
+              >
                 <div
                   role="menu"
                   aria-label="Menu du profil"
@@ -289,15 +340,20 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
               aria-expanded={sidebarProfileOpen}
               aria-haspopup="menu"
               aria-label={`Profil de ${user.fullName}`}
-              className={`w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-left transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                sidebarProfileOpen ? 'bg-slate-100' : 'hover:bg-slate-100/80'
-              }`}
+              title={collapsed ? user.fullName : undefined}
+              className={`w-full flex items-center py-2 rounded-lg text-left transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                collapsed ? 'justify-center px-0' : 'gap-2.5 px-2'
+              } ${sidebarProfileOpen ? 'bg-slate-100' : 'hover:bg-slate-100/80'}`}
             >
               <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="sm" />
-              <span className="min-w-0 flex-1 text-[13px] font-medium text-slate-900 truncate leading-tight">
-                {user.fullName}
-              </span>
-              <ChevronsUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+              {!collapsed && (
+                <>
+                  <span className="min-w-0 flex-1 text-[13px] font-medium text-slate-900 truncate leading-tight">
+                    {user.fullName}
+                  </span>
+                  <ChevronsUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -309,7 +365,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* Desktop fixed sidebar */}
       <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
-        {renderSidebarContent(!mobileOpen)}
+        {renderSidebarContent(!mobileOpen, sidebarCollapsed)}
       </aside>
 
       {/* Mobile drawer */}
@@ -320,7 +376,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-50 h-full">{renderSidebarContent(true)}</div>
+          <div className="relative z-50 h-full">{renderSidebarContent(true, false)}</div>
         </div>
       )}
 
@@ -337,6 +393,21 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                 className="lg:hidden p-1.5 -ml-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <Menu className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleSidebar}
+                aria-label={sidebarCollapsed ? 'Déplier le menu latéral' : 'Replier le menu latéral'}
+                aria-expanded={!sidebarCollapsed}
+                title={sidebarCollapsed ? 'Déplier le menu latéral' : 'Replier le menu latéral'}
+                className="hidden lg:inline-flex p-1.5 -ml-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+              >
+                {sidebarCollapsed ? (
+                  <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+                )}
               </button>
 
               <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-xs min-w-0">
