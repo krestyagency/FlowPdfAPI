@@ -310,7 +310,12 @@ export function HistoryPage() {
                             )}
                           </td>
                           <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
-                            {gen.sourceType === 'template' ? 'Modèle' : 'HTML'} ·{' '}
+                            {gen.sourceType === 'template'
+                              ? 'Modèle'
+                              : gen.sourceType === 'url'
+                                ? 'URL'
+                                : 'HTML'}{' '}
+                            ·{' '}
                             <span className="font-mono text-slate-700">{gen.engine}</span>
                           </td>
                           <td className="py-2.5 px-4 text-right font-mono text-slate-600 tabular-nums whitespace-nowrap">

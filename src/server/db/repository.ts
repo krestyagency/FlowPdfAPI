@@ -60,7 +60,7 @@ export interface GenerationRecord {
   id: string;
   userId: string;
   templateId: string | null;
-  sourceType: 'template' | 'html';
+  sourceType: 'template' | 'html' | 'url';
   title: string;
   inputData: Record<string, unknown>;
   status: 'completed' | 'failed';
@@ -82,7 +82,7 @@ export interface GenerationListQuery {
   page?: number;
   limit?: number;
   status?: 'completed' | 'failed';
-  sourceType?: 'template' | 'html';
+  sourceType?: 'template' | 'html' | 'url';
   availability?: 'active' | 'expired';
   q?: string;
 }
@@ -181,7 +181,7 @@ export interface FlowPdfRepository {
   createGeneration(input: {
     userId: string;
     templateId: string | null;
-    sourceType: 'template' | 'html';
+    sourceType: 'template' | 'html' | 'url';
     title: string;
     inputData: Record<string, unknown>;
     status: 'completed' | 'failed';
@@ -530,7 +530,7 @@ class PostgresRepository implements FlowPdfRepository {
   private mapGenerationRow(g: typeof generations.$inferSelect): GenerationRecord {
     return {
       ...g,
-      sourceType: g.sourceType === 'html' ? 'html' : 'template',
+      sourceType: g.sourceType === 'url' ? 'url' : g.sourceType === 'html' ? 'html' : 'template',
       status: g.status === 'failed' ? 'failed' : 'completed',
       pageFormat: (['A4', 'Letter', 'Legal'].includes(g.pageFormat) ? g.pageFormat : 'A4') as
         | 'A4'
@@ -544,7 +544,7 @@ class PostgresRepository implements FlowPdfRepository {
   async createGeneration(input: {
     userId: string;
     templateId: string | null;
-    sourceType: 'template' | 'html';
+    sourceType: 'template' | 'html' | 'url';
     title: string;
     inputData: Record<string, unknown>;
     status: 'completed' | 'failed';
@@ -1102,7 +1102,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
   async createGeneration(input: {
     userId: string;
     templateId: string | null;
-    sourceType: 'template' | 'html';
+    sourceType: 'template' | 'html' | 'url';
     title: string;
     inputData: Record<string, unknown>;
     status: 'completed' | 'failed';

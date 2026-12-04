@@ -51,7 +51,7 @@ export interface PdfTemplate {
 export interface PdfGeneration {
   id: string;
   templateId: string | null;
-  sourceType: 'template' | 'html';
+  sourceType: 'template' | 'html' | 'url';
   title: string;
   status: 'completed' | 'failed';
   fileName: string;

@@ -289,7 +289,11 @@ export function DashboardPage() {
                           </p>
                         </td>
                         <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
-                          {gen.sourceType === 'template' ? 'Modèle' : 'HTML direct'}
+                          {gen.sourceType === 'template'
+                            ? 'Modèle'
+                            : gen.sourceType === 'url'
+                              ? 'URL'
+                              : 'HTML direct'}
                         </td>
                         <td className="py-2.5 px-4 text-right font-mono text-slate-600 tabular-nums whitespace-nowrap">
                           {formatBytes(gen.fileSizeBytes)}

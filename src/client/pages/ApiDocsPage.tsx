@@ -49,6 +49,8 @@ export function ApiDocsPage() {
 
   const curlRawBinary = `curl -X POST "${baseUrl}/api/v1/pdfs/generate" -H "Authorization: Bearer VOTRE_TOKEN" -H "Content-Type: application/json" -d '{"html":"<h1>Test HTML TO PDF</h1>","title":"Document PDF","pageFormat":"A4","output":"binary"}'`;
 
+  const curlUrlToPdf = `curl -X POST "${baseUrl}/api/v1/pdfs/generate" -H "Authorization: Bearer VOTRE_TOKEN" -H "Content-Type: application/json" -d '{"url":"https://example.com","title":"Document PDF","pageFormat":"A4","output":"binary"}'`;
+
   const n8nBodyJson = `{
   "html": {{ JSON.stringify($json.html) }},
   "title": "Document PDF",
@@ -81,7 +83,7 @@ export function ApiDocsPage() {
             </div>
             <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <span className="text-slate-500">Champ requis</span>
-              <code className="font-mono text-slate-900">html (chaîne HTML brute) ou templateId</code>
+              <code className="font-mono text-slate-900">html, url ou templateId</code>
             </div>
             <div className="pt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <span className="text-slate-500">Champs optionnels</span>
@@ -141,6 +143,13 @@ export function ApiDocsPage() {
           description="POST /api/v1/pdfs/generate"
         >
           <CodeSnippet code={curlRawBinary} />
+        </SectionCard>
+
+        <SectionCard
+          title="URL TO PDF"
+          description="POST /api/v1/pdfs/generate"
+        >
+          <CodeSnippet code={curlUrlToPdf} />
         </SectionCard>
 
         <SectionCard

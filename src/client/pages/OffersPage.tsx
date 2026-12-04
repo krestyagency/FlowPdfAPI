@@ -6,9 +6,9 @@ import { useRouter } from '../lib/router.tsx';
 
 const AVAILABLE_CAPABILITIES = [
   {
-    title: 'Génération PDF depuis HTML brut & CSS',
+    title: 'Génération PDF depuis HTML brut, CSS ou URL publique',
     description:
-      'Transformez n’importe quel document HTML5 et CSS personnalisé en PDF, sans structure imposée.',
+      'Transformez n’importe quel document HTML5/CSS ou une URL publique autorisée (protection SSRF incluse) en PDF.',
   },
   {
     title: 'Moteur rapide Puppeteer / Chromium',
@@ -49,9 +49,9 @@ const AVAILABLE_CAPABILITIES = [
 
 const UPCOMING_CAPABILITIES = [
   {
-    title: 'Conversion depuis Markdown et URL publique',
+    title: 'Conversion depuis Markdown',
     description:
-      'Générez un PDF à partir d’un texte Markdown ou d’une page web publique autorisée.',
+      'Générez un PDF directement à partir d’un texte Markdown mis en forme automatiquement.',
   },
   {
     title: 'En-têtes et numérotation avancée sur HTML brut',

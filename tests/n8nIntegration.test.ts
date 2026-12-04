@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import { createApp } from '../src/server/app.ts';
 import { LocalFallbackRepository, setRepositoryForTest } from '../src/server/db/repository.ts';
+import { setUrlFetcherForTest } from '../src/server/utils/urlLoader.ts';
 
 // 1x1 transparent PNG data URI for image test
 const SAMPLE_PNG_DATA_URI =
@@ -265,6 +266,73 @@ describe('Compatibilité workflow n8n -> FlowPDF (/api/auth/login + /api/v1/pdfs
       headers: { Authorization: `Bearer ${jwtToken}` },
     });
     assert.equal(delRes.status, 200);
+  });
+
+  it('Test 7 : génère un PDF binaire à partir d’une URL publique (URL TO PDF) et bloque les URLs internes (SSRF)', async () => {
+    setUrlFetcherForTest(async (targetUrl) => ({
+      html: `<html><head><title>Page Exemple</title></head><body><h1>Contenu depuis ${targetUrl}</h1><p>Conversion URL TO PDF réussie.</p></body></html>`,
+      finalUrl: targetUrl,
+      title: 'Page Exemple',
+    }));
+
+    try {
+      const urlRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          url: 'https://example.com',
+          title: 'Document PDF',
+          pageFormat: 'A4',
+          output: 'binary',
+        }),
+      });
+      assert.equal(urlRes.status, 201);
+      assert.equal(urlRes.headers.get('content-type'), 'application/pdf');
+      const genId = urlRes.headers.get('x-flowpdf-generation-id');
+      assert.ok(genId);
+
+      const pdfBuf = Buffer.from(await urlRes.arrayBuffer());
+      assert.ok(pdfBuf.length > 0);
+      assert.equal(pdfBuf.subarray(0, 5).toString('ascii'), '%PDF-');
+
+      const detailRes = await fetch(`${baseUrl}/api/v1/pdfs/${genId}`, {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      assert.equal(detailRes.status, 200);
+      const detailBody = (await detailRes.json()) as { generation: { sourceType: string } };
+      assert.equal(detailBody.generation.sourceType, 'url');
+
+      const delRes = await fetch(`${baseUrl}/api/v1/pdfs/${genId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${apiKey}` },
+      });
+      assert.equal(delRes.status, 200);
+
+      for (const blockedUrl of [
+        'http://127.0.0.1:3000/',
+        'http://169.254.169.254/latest/meta-data/',
+        'http://localhost:3000/',
+        'ftp://example.com/file.html',
+      ]) {
+        const ssrfRes = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            url: blockedUrl,
+            output: 'binary',
+          }),
+        });
+        assert.equal(ssrfRes.status, 400, `URL bloquée attendue (400) pour ${blockedUrl}`);
+      }
+    } finally {
+      setUrlFetcherForTest(null);
+    }
   });
 
   it('retourne les codes d’erreur attendus : 400 (HTML vide), 401 (JWT absent), 413 (corps > 2 Mo)', async () => {

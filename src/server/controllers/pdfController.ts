@@ -18,8 +18,10 @@ import {
   savePdfBuffer,
   testStorageAccess,
 } from '../utils/storage.ts';
+import { assertSafeUrlAsync } from '../utils/ssrfGuard.ts';
 import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
 import { computeUserTrialState } from '../utils/trial.ts';
+import { fetchPublicUrlHtml } from '../utils/urlLoader.ts';
 
 function slugifyFileName(title: string): string {
   const base = title
@@ -101,6 +103,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
   const body = req.body as {
     templateId?: string;
     html?: string;
+    url?: string;
     css?: string;
     headerHtml?: string;
     footerHtml?: string;
@@ -114,7 +117,8 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
 
   const startedAt = Date.now();
   let resolvedTemplateId: string | null = null;
-  let resolvedSourceType: 'template' | 'html' = 'html';
+  let resolvedSourceType: 'template' | 'html' | 'url' = 'html';
+  let resolvedSourceUrl: string | undefined;
   let resolvedTitle = body.title?.trim() || 'Document PDF';
   let resolvedPageFormat: 'A4' | 'Letter' | 'Legal' = body.pageFormat || 'A4';
   let resolvedOrientation: 'portrait' | 'landscape' = body.orientation || 'portrait';
@@ -148,7 +152,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     let sourceFooter = body.footerHtml || '';
     let margins = body.margins || { top: '18mm', right: '15mm', bottom: '18mm', left: '15mm' };
 
-    if (body.templateId && !body.html) {
+    if (body.templateId && !body.html && !body.url) {
       step = 'load_template';
       const tpl = await repo.findTemplateById(body.templateId);
       if (!tpl || tpl.userId !== user.id) {
@@ -166,10 +170,48 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       if (!body.title) {
         resolvedTitle = tpl.name;
       }
+    } else if (body.url && !body.html) {
+      step = 'validate_and_load_url';
+      resolvedSourceType = 'url';
+      try {
+        await assertSafeUrlAsync(body.url);
+      } catch (err) {
+        throw new AppError(
+          400,
+          err instanceof Error ? err.message : 'URL bloquée pour raison de sécurité',
+          'UNSAFE_CONTENT'
+        );
+      }
+
+      const willUsePuppeteer =
+        env.pdfEngine === 'puppeteer' || (env.pdfEngine === 'auto' && Boolean(detectChromiumPath()));
+
+      if (willUsePuppeteer) {
+        resolvedSourceUrl = body.url;
+        sourceHtml = '<div></div>';
+        if (!body.title) {
+          resolvedTitle = new URL(body.url).hostname || 'Document URL';
+        }
+      } else {
+        try {
+          const fetched = await fetchPublicUrlHtml(body.url);
+          sourceHtml = fetched.html;
+          if (!body.title) {
+            resolvedTitle = fetched.title || new URL(fetched.finalUrl).hostname || 'Document URL';
+          }
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Impossible de charger l’URL cible.';
+          if (msg.includes('SSRF') || msg.includes('interdite') || msg.includes('bloquée') || msg.includes('Protocole')) {
+            throw new AppError(400, msg, 'UNSAFE_CONTENT');
+          }
+          throw new AppError(400, msg, 'URL_FETCH_ERROR');
+        }
+      }
     }
 
     const hasExplicitData = Boolean(body.data && Object.keys(body.data).length > 0);
-    const skipInterpolation = resolvedSourceType === 'html' && !hasExplicitData;
+    const skipInterpolation =
+      (resolvedSourceType === 'html' || resolvedSourceType === 'url') && !hasExplicitData;
 
     step = 'prepare_and_sanitize_html';
     let prepared;
@@ -194,6 +236,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     const rendered = await renderPdfBuffer(
       {
         ...prepared,
+        ...(resolvedSourceUrl ? { sourceUrl: resolvedSourceUrl } : {}),
         title: resolvedTitle,
         pageFormat: resolvedPageFormat,
         orientation: resolvedOrientation,
@@ -210,13 +253,20 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     const fileName = slugifyFileName(resolvedTitle);
     const expiresAt = new Date(Date.now() + env.pdfTtlHours * 60 * 60 * 1000);
 
+    const persistedInputData =
+      body.data && Object.keys(body.data).length > 0
+        ? body.data
+        : resolvedSourceType === 'url' && body.url
+          ? { url: body.url }
+          : {};
+
     step = 'persist_generation_record';
     const generation = await repo.createGeneration({
       userId: user.id,
       templateId: resolvedTemplateId,
       sourceType: resolvedSourceType,
       title: resolvedTitle,
-      inputData: body.data || {},
+      inputData: persistedInputData,
       status: 'completed',
       fileName,
       storageKey: saved.storageKey,
@@ -450,7 +500,9 @@ export async function listGenerations(req: AuthenticatedRequest, res: Response, 
         ? req.query.status
         : undefined;
     const sourceType =
-      req.query.sourceType === 'template' || req.query.sourceType === 'html'
+      req.query.sourceType === 'template' ||
+      req.query.sourceType === 'html' ||
+      req.query.sourceType === 'url'
         ? req.query.sourceType
         : undefined;
     const availability =

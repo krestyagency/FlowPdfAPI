@@ -96,8 +96,16 @@ Le projet cible **Node.js 22 LTS** (ou version LTS ultérieure) via `package.jso
 
 Authentification par en-tête `Authorization: Bearer fpdf_live_VOTRE_TOKEN`. Seul le champ `html` est obligatoire.
 
+### HTML TO PDF
+
 ```bash
 curl -X POST "https://votre-domaine.fr/api/v1/pdfs/generate" -H "Authorization: Bearer VOTRE_TOKEN" -H "Content-Type: application/json" -d '{"html":"<h1>Test HTML TO PDF</h1>","title":"Document PDF","pageFormat":"A4","output":"binary"}'
+```
+
+### URL TO PDF
+
+```bash
+curl -X POST "https://votre-domaine.fr/api/v1/pdfs/generate" -H "Authorization: Bearer VOTRE_TOKEN" -H "Content-Type: application/json" -d '{"url":"https://example.com","title":"Document PDF","pageFormat":"A4","output":"binary"}'
 ```
 
 ### Configuration dans n8n (nœud HTTP Request)

@@ -50,6 +50,7 @@ export interface PdfRenderOptions {
   headerHtml?: string;
   footerHtml?: string;
   fullDocumentHtml: string;
+  sourceUrl?: string;
   title: string;
   pageFormat: 'A4' | 'Letter' | 'Legal';
   orientation: 'portrait' | 'landscape';
@@ -530,7 +531,15 @@ export async function renderWithPuppeteer(
 
     stage = 'set_content';
     onStage?.(stage);
-    await page.setContent(options.fullDocumentHtml, { waitUntil: 'load', timeout: 15_000 });
+    if (options.sourceUrl) {
+      await page.goto(options.sourceUrl, { waitUntil: 'load', timeout: 20_000 });
+      await assertSafeUrlAsync(page.url());
+      if (options.css) {
+        await page.addStyleTag({ content: options.css });
+      }
+    } else {
+      await page.setContent(options.fullDocumentHtml, { waitUntil: 'load', timeout: 15_000 });
+    }
 
     stage = 'page_pdf';
     onStage?.(stage);

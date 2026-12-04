@@ -63,6 +63,12 @@ export const generatePdfSchema = z
       .min(1, 'Le champ "html" ne peut pas être vide.')
       .max(524_288, 'Le HTML ne doit pas dépasser 512 Ko')
       .optional(),
+    url: z
+      .string()
+      .trim()
+      .url('URL invalide')
+      .max(2048, 'L’URL ne doit pas dépasser 2048 caractères')
+      .optional(),
     css: z.string().max(131_072, 'Le CSS ne doit pas dépasser 128 Ko').optional().default(''),
     headerHtml: z.string().max(32_768).optional().default(''),
     footerHtml: z.string().max(32_768).optional().default(''),
@@ -73,8 +79,8 @@ export const generatePdfSchema = z
     margins: marginsSchema.optional(),
     output: z.enum(['json', 'binary']).optional().default('json'),
   })
-  .refine((val) => Boolean(val.html || val.templateId), {
-    message: 'Le champ "html" est requis (ou fournissez un "templateId").',
+  .refine((val) => Boolean(val.html || val.templateId || val.url), {
+    message: 'Le champ "html", "url" ou "templateId" est requis.',
   });
 
 export const createApiKeySchema = z.object({
