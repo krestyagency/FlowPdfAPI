@@ -51,12 +51,7 @@ export function ApiDocsPage() {
 
   const curlUrlToPdf = `curl -X POST "${baseUrl}/api/v1/pdfs/generate" -H "Authorization: Bearer VOTRE_TOKEN" -H "Content-Type: application/json" -d '{"url":"https://example.com","title":"Document PDF","pageFormat":"A4","output":"binary"}'`;
 
-  const n8nBodyJson = `{
-  "html": {{ JSON.stringify($json.html) }},
-  "title": "Document PDF",
-  "pageFormat": "A4",
-  "output": "binary"
-}`;
+  const n8nBodyExpression = `{{ JSON.stringify({ html: $json.html, title: "Document PDF", pageFormat: "A4", output: "binary" }) }}`;
 
   const curlTemplate = `curl -X POST "${baseUrl}/api/v1/pdfs/generate" \\
   -H "Authorization: Bearer fpdf_live_VOTRE_TOKEN" \\
@@ -122,11 +117,20 @@ export function ApiDocsPage() {
               </div>
             </div>
 
-            <div>
-              <p className="text-xs font-medium text-slate-600 mb-2">
-                Body JSON dynamique (à coller dans <span className="font-mono">Body → JSON</span> après import du cURL <span className="font-mono">HTML TO PDF</span>)
-              </p>
-              <CodeSnippet code={n8nBodyJson} />
+            <div className="space-y-3">
+              <div>
+                <p className="text-xs font-medium text-slate-600 mb-2">
+                  1. Commande à coller dans <span className="font-mono">Import cURL</span> (n8n)
+                </p>
+                <CodeSnippet code={curlRawBinary} />
+              </div>
+
+              <div>
+                <p className="text-xs font-medium text-slate-600 mb-2">
+                  2. Expression à coller ensuite dans <span className="font-mono">Body → JSON</span> (mode <span className="font-mono">Expression</span>)
+                </p>
+                <CodeSnippet code={n8nBodyExpression} />
+              </div>
             </div>
           </div>
         </SectionCard>

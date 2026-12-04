@@ -115,14 +115,9 @@ curl -X POST "https://votre-domaine.fr/api/v1/pdfs/generate" -H "Authorization: 
 - **Headers** :
   - `Authorization` : `Bearer fpdf_live_VOTRE_TOKEN`
   - `Content-Type` : `application/json`
-- **Body (JSON)** :
-  ```json
-  {
-    "html": {{ JSON.stringify($json.html) }},
-    "title": "Document PDF",
-    "pageFormat": "A4",
-    "output": "binary"
-  }
+- **Body (JSON — mode Expression)** *(après avoir importé le cURL `HTML TO PDF`)* :
+  ```js
+  {{ JSON.stringify({ html: $json.html, title: "Document PDF", pageFormat: "A4", output: "binary" }) }}
   ```
-- Pour récupérer directement le fichier PDF dans n8n, activez **Options → Response → Response Format: File** lorsque `"output": "binary"`.
+- Pour récupérer directement le fichier PDF dans n8n (`binary.data`), activez **Options → Response → Response Format: File** et **Put Output in Field: `data`**.
 
