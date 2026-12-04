@@ -82,6 +82,14 @@ export const createApiKeySchema = z.object({
   expiresInDays: z.number().int().min(1).max(3650).nullable().optional(),
 });
 
+export const renameGenerationSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Le titre est requis.')
+    .max(160, 'Le titre ne doit pas dépasser 160 caractères.'),
+});
+
 export const adminUpdateUserSchema = z.object({
   roleName: z.enum(['admin', 'user']).optional(),
   isActive: z.boolean().optional(),

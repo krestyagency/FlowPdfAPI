@@ -88,3 +88,38 @@ export async function downloadProtectedFile(path: string, fallbackFileName: stri
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export async function fetchProtectedBlobUrl(path: string): Promise<{
+  objectUrl: string;
+  revoke: () => void;
+}> {
+  const headers = new Headers({ 'X-Requested-With': 'FlowPDF' });
+  if (inMemoryToken) {
+    headers.set('Authorization', `Bearer ${inMemoryToken}`);
+  }
+  const response = await fetch(path, {
+    method: 'GET',
+    headers,
+    credentials: 'include',
+  });
+
+  if (!response.ok) {
+    let errorMessage = `Aperçu impossible (${response.status})`;
+    let errorCode = 'PREVIEW_ERROR';
+    try {
+      const err = (await response.json()) as { error?: string; code?: string };
+      if (err.error) errorMessage = err.error;
+      if (err.code) errorCode = err.code;
+    } catch {
+      // ignore
+    }
+    throw new ApiClientError(response.status, errorMessage, errorCode);
+  }
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  return {
+    objectUrl,
+    revoke: () => URL.revokeObjectURL(objectUrl),
+  };
+}

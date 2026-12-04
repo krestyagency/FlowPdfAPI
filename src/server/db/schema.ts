@@ -78,11 +78,14 @@ export const generations = pgTable('generations', {
   storageKey: text('storage_key').notNull(),
   fileSizeBytes: integer('file_size_bytes').notNull().default(0),
   pageCount: integer('page_count').notNull().default(1),
+  pageFormat: text('page_format').notNull().default('A4'),
+  orientation: text('orientation').notNull().default('portrait'),
   engine: text('engine').notNull().default('pdfkit'),
   durationMs: integer('duration_ms').notNull().default(0),
   errorMessage: text('error_message'),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 export const apiKeys = pgTable('api_keys', {

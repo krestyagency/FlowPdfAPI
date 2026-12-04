@@ -31,6 +31,66 @@ function slugifyFileName(title: string): string {
   return `${base || 'document'}.pdf`;
 }
 
+function serializeGeneration(
+  g: Awaited<ReturnType<ReturnType<typeof getRepository>['findGenerationById']>> & object,
+  includeInputData = false
+) {
+  const isExpired = g.status !== 'completed' || !g.storageKey || g.expiresAt.getTime() < Date.now();
+  return {
+    id: g.id,
+    templateId: g.templateId,
+    sourceType: g.sourceType,
+    title: g.title,
+    status: g.status,
+    fileName: g.fileName,
+    fileSizeBytes: g.fileSizeBytes,
+    pageCount: g.pageCount,
+    pageFormat: g.pageFormat,
+    orientation: g.orientation,
+    engine: g.engine,
+    durationMs: g.durationMs,
+    errorMessage: g.errorMessage ?? null,
+    isExpired,
+    expiresAt: g.expiresAt,
+    createdAt: g.createdAt,
+    updatedAt: g.updatedAt,
+    ...(includeInputData ? { inputData: g.inputData } : {}),
+  };
+}
+
+async function loadOwnedPdfBuffer(id: string, userId: string) {
+  const repo = getRepository();
+  const gen = await repo.findGenerationById(id);
+  if (!gen || gen.userId !== userId) {
+    throw new AppError(404, 'Document introuvable.', 'GENERATION_NOT_FOUND');
+  }
+
+  if (gen.status !== 'completed') {
+    throw new AppError(
+      409,
+      'Ce document a échoué lors de sa génération et n’est pas téléchargeable.',
+      'GENERATION_FAILED'
+    );
+  }
+
+  if (!gen.storageKey || gen.expiresAt.getTime() < Date.now()) {
+    if (gen.storageKey) {
+      await deletePdfFile(gen.storageKey);
+      await repo.clearExpiredGenerationFiles([gen.id]);
+    }
+    throw new AppError(410, 'Ce fichier PDF temporaire a expiré et a été supprimé.', 'PDF_EXPIRED');
+  }
+
+  let buffer: Buffer;
+  try {
+    buffer = await readPdfBuffer(gen.storageKey);
+  } catch {
+    throw new AppError(410, 'Fichier PDF introuvable sur le stockage temporaire.', 'PDF_UNAVAILABLE');
+  }
+
+  return { gen, buffer };
+}
+
 export async function generatePdf(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const user = req.currentUser!;
   const repo = getRepository();
@@ -51,6 +111,13 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     output?: 'json' | 'binary';
   };
 
+  const startedAt = Date.now();
+  let resolvedTemplateId: string | null = null;
+  let resolvedSourceType: 'template' | 'html' = 'html';
+  let resolvedTitle = body.title?.trim() || 'Document PDF';
+  let resolvedPageFormat: 'A4' | 'Letter' | 'Legal' = body.pageFormat || 'A4';
+  let resolvedOrientation: 'portrait' | 'landscape' = body.orientation || 'portrait';
+
   try {
     step = 'check_monthly_quota';
     const monthlyUsed = await repo.countMonthlyGenerations(user.id);
@@ -66,12 +133,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     let sourceCss = body.css || '';
     let sourceHeader = body.headerHtml || '';
     let sourceFooter = body.footerHtml || '';
-    let pageFormat = body.pageFormat || 'A4';
-    let orientation = body.orientation || 'portrait';
     let margins = body.margins || { top: '18mm', right: '15mm', bottom: '18mm', left: '15mm' };
-    let title = body.title?.trim() || 'Document PDF';
-    let sourceType: 'template' | 'html' = 'html';
-    let templateId: string | null = null;
 
     if (body.templateId && !body.html) {
       step = 'load_template';
@@ -79,22 +141,22 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       if (!tpl || tpl.userId !== user.id) {
         throw new AppError(404, 'Modèle PDF introuvable.', 'TEMPLATE_NOT_FOUND');
       }
-      sourceType = 'template';
-      templateId = tpl.id;
+      resolvedSourceType = 'template';
+      resolvedTemplateId = tpl.id;
       sourceHtml = tpl.htmlContent;
       sourceCss = tpl.cssContent;
       sourceHeader = tpl.headerHtml;
       sourceFooter = tpl.footerHtml;
-      pageFormat = body.pageFormat || tpl.pageFormat;
-      orientation = body.orientation || tpl.orientation;
+      resolvedPageFormat = body.pageFormat || tpl.pageFormat;
+      resolvedOrientation = body.orientation || tpl.orientation;
       margins = body.margins || tpl.margins;
       if (!body.title) {
-        title = tpl.name;
+        resolvedTitle = tpl.name;
       }
     }
 
     const hasExplicitData = Boolean(body.data && Object.keys(body.data).length > 0);
-    const skipInterpolation = sourceType === 'html' && !hasExplicitData;
+    const skipInterpolation = resolvedSourceType === 'html' && !hasExplicitData;
 
     step = 'prepare_and_sanitize_html';
     let prepared;
@@ -119,9 +181,9 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     const rendered = await renderPdfBuffer(
       {
         ...prepared,
-        title,
-        pageFormat,
-        orientation,
+        title: resolvedTitle,
+        pageFormat: resolvedPageFormat,
+        orientation: resolvedOrientation,
         margins,
       },
       (stage) => {
@@ -132,21 +194,23 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     step = 'save_temp_pdf_file';
     const saved = await savePdfBuffer(rendered.buffer);
     savedStorageKey = saved.storageKey;
-    const fileName = slugifyFileName(title);
+    const fileName = slugifyFileName(resolvedTitle);
     const expiresAt = new Date(Date.now() + env.pdfTtlHours * 60 * 60 * 1000);
 
     step = 'persist_generation_record';
     const generation = await repo.createGeneration({
       userId: user.id,
-      templateId,
-      sourceType,
-      title,
+      templateId: resolvedTemplateId,
+      sourceType: resolvedSourceType,
+      title: resolvedTitle,
       inputData: body.data || {},
       status: 'completed',
       fileName,
       storageKey: saved.storageKey,
       fileSizeBytes: rendered.buffer.length,
       pageCount: rendered.pageCount,
+      pageFormat: resolvedPageFormat,
+      orientation: resolvedOrientation,
       engine: rendered.engine,
       durationMs: rendered.durationMs,
       expiresAt,
@@ -160,7 +224,7 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
       resourceId: generation.id,
       ipAddress: req.ip || null,
       metadata: {
-        sourceType,
+        sourceType: resolvedSourceType,
         engine: rendered.engine,
         fileSizeBytes: rendered.buffer.length,
         authMethod: req.authMethod,
@@ -190,21 +254,9 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     step = 'sign_share_token';
     const shareToken = await signDownloadToken(generation.id, user.id, '15m');
     return res.status(201).json({
-      generation: {
-        id: generation.id,
-        title: generation.title,
-        sourceType: generation.sourceType,
-        templateId: generation.templateId,
-        status: generation.status,
-        fileName: generation.fileName,
-        fileSizeBytes: generation.fileSizeBytes,
-        pageCount: generation.pageCount,
-        engine: generation.engine,
-        durationMs: generation.durationMs,
-        expiresAt: generation.expiresAt,
-        createdAt: generation.createdAt,
-      },
+      generation: serializeGeneration(generation),
       downloadUrl: `/api/v1/pdfs/${generation.id}/download`,
+      previewUrl: `/api/v1/pdfs/${generation.id}/preview`,
       temporaryShareUrl: `/api/v1/pdfs/shared/${shareToken}`,
       expiresAt: generation.expiresAt,
     });
@@ -216,6 +268,46 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     const statusCode = err instanceof AppError ? err.statusCode : 500;
     const safeError = extractSafeServerError(err);
     const pdfErr = err instanceof PdfRenderError ? err : null;
+
+    if (step === 'render_pdf' || step === 'save_temp_pdf_file') {
+      const safeMessage =
+        err instanceof AppError
+          ? err.message
+          : pdfErr?.message || 'Erreur technique lors de la génération du PDF.';
+      try {
+        const failedRecord = await repo.createGeneration({
+          userId: user.id,
+          templateId: resolvedTemplateId,
+          sourceType: resolvedSourceType,
+          title: resolvedTitle,
+          inputData: body.data || {},
+          status: 'failed',
+          fileName: slugifyFileName(resolvedTitle),
+          storageKey: '',
+          fileSizeBytes: 0,
+          pageCount: 0,
+          pageFormat: resolvedPageFormat,
+          orientation: resolvedOrientation,
+          engine: env.pdfEngine,
+          durationMs: Date.now() - startedAt,
+          errorMessage: safeMessage.slice(0, 500),
+          expiresAt: new Date(),
+        });
+        await repo.createAuditLog({
+          userId: user.id,
+          action: 'pdf.generate_failed',
+          resourceType: 'generation',
+          resourceId: failedRecord.id,
+          ipAddress: req.ip || null,
+          metadata: {
+            step,
+            engineStage: pdfErr?.stage ?? engineStage,
+          },
+        });
+      } catch {
+        // Never mask the original generation error if failure persistence fails
+      }
+    }
 
     if (statusCode >= 500) {
       logger.error('Échec sur POST /api/v1/pdfs/generate', {
@@ -338,23 +430,108 @@ export async function diagnosePdfPipeline(
 export async function listGenerations(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const repo = getRepository();
-    const items = await repo.listGenerationsByUser(req.currentUser!.id, 100);
-    const sanitized = items.map((g) => ({
-      id: g.id,
-      templateId: g.templateId,
-      sourceType: g.sourceType,
-      title: g.title,
-      status: g.status,
-      fileName: g.fileName,
-      fileSizeBytes: g.fileSizeBytes,
-      pageCount: g.pageCount,
-      engine: g.engine,
-      durationMs: g.durationMs,
-      isExpired: !g.storageKey || g.expiresAt.getTime() < Date.now(),
-      expiresAt: g.expiresAt,
-      createdAt: g.createdAt,
-    }));
-    res.json({ generations: sanitized });
+    const rawPage = Number(req.query.page);
+    const rawLimit = Number(req.query.limit);
+    const status =
+      req.query.status === 'completed' || req.query.status === 'failed'
+        ? req.query.status
+        : undefined;
+    const sourceType =
+      req.query.sourceType === 'template' || req.query.sourceType === 'html'
+        ? req.query.sourceType
+        : undefined;
+    const availability =
+      req.query.availability === 'active' || req.query.availability === 'expired'
+        ? req.query.availability
+        : undefined;
+    const q = typeof req.query.q === 'string' ? req.query.q : undefined;
+
+    const result = await repo.listGenerationsPaginated(req.currentUser!.id, {
+      page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
+      limit: Number.isFinite(rawLimit) && rawLimit > 0 ? rawLimit : 20,
+      status,
+      sourceType,
+      availability,
+      q,
+    });
+
+    res.json({
+      generations: result.items.map((g) => serializeGeneration(g)),
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        total: result.total,
+        totalPages: result.totalPages,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getGenerationDetail(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const repo = getRepository();
+    const gen = await repo.findGenerationById(String(req.params.id));
+    if (!gen || gen.userId !== req.currentUser!.id) {
+      throw new AppError(404, 'Document introuvable.', 'GENERATION_NOT_FOUND');
+    }
+    res.json({ generation: serializeGeneration(gen, true) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function renameGeneration(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const repo = getRepository();
+    const { title } = req.body as { title: string };
+    const cleanTitle = title.trim();
+    const fileName = slugifyFileName(cleanTitle);
+
+    const updated = await repo.updateGenerationTitle(String(req.params.id), req.currentUser!.id, {
+      title: cleanTitle,
+      fileName,
+    });
+    if (!updated) {
+      throw new AppError(404, 'Document introuvable.', 'GENERATION_NOT_FOUND');
+    }
+
+    await repo.createAuditLog({
+      userId: req.currentUser!.id,
+      action: 'pdf.rename',
+      resourceType: 'generation',
+      resourceId: updated.id,
+      ipAddress: req.ip || null,
+      metadata: { title: updated.title, fileName: updated.fileName },
+    });
+
+    res.json({ generation: serializeGeneration(updated) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function previewGeneration(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const { gen, buffer } = await loadOwnedPdfBuffer(String(req.params.id), req.currentUser!.id);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `inline; filename="${gen.fileName}"`);
+    res.setHeader('Content-Length', String(buffer.length));
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.send(buffer);
   } catch (err) {
     next(err);
   }
@@ -362,27 +539,7 @@ export async function listGenerations(req: AuthenticatedRequest, res: Response, 
 
 export async function downloadGeneration(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
-    const repo = getRepository();
-    const gen = await repo.findGenerationById(String(req.params.id));
-    if (!gen || gen.userId !== req.currentUser!.id) {
-      throw new AppError(404, 'Document introuvable.', 'GENERATION_NOT_FOUND');
-    }
-
-    if (!gen.storageKey || gen.expiresAt.getTime() < Date.now()) {
-      if (gen.storageKey) {
-        await deletePdfFile(gen.storageKey);
-        await repo.clearExpiredGenerationFiles([gen.id]);
-      }
-      throw new AppError(410, 'Ce fichier PDF temporaire a expiré et a été supprimé.', 'PDF_EXPIRED');
-    }
-
-    let buffer: Buffer;
-    try {
-      buffer = await readPdfBuffer(gen.storageKey);
-    } catch {
-      throw new AppError(410, 'Fichier PDF introuvable sur le stockage temporaire.', 'PDF_UNAVAILABLE');
-    }
-
+    const { gen, buffer } = await loadOwnedPdfBuffer(String(req.params.id), req.currentUser!.id);
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="${gen.fileName}"`);
     res.setHeader('Content-Length', String(buffer.length));

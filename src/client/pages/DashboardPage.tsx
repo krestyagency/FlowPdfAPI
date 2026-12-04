@@ -3,18 +3,20 @@ import {
   ArrowRight,
   BookOpen,
   Download,
+  Eye,
   FileCode2,
   FilePlus2,
   FileText,
   KeyRound,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
+import { PdfPreviewModal } from '../components/PdfPreviewModal.tsx';
 import { Button, EmptyState, SectionCard } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { apiRequest, downloadProtectedFile } from '../lib/api.ts';
 import { useRouter } from '../lib/router.tsx';
-import type { ApiKeyItem, PdfGeneration, PdfTemplate } from '../types.ts';
+import type { ApiKeyItem, PaginationMeta, PdfGeneration, PdfTemplate } from '../types.ts';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} o`;
@@ -29,8 +31,10 @@ export function DashboardPage() {
 
   const [templates, setTemplates] = useState<PdfTemplate[]>([]);
   const [generations, setGenerations] = useState<PdfGeneration[]>([]);
+  const [totalGenerations, setTotalGenerations] = useState(0);
   const [apiKeys, setApiKeys] = useState<ApiKeyItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [previewDoc, setPreviewDoc] = useState<PdfGeneration | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -38,12 +42,15 @@ export function DashboardPage() {
       try {
         const [tplRes, genRes, keyRes] = await Promise.all([
           apiRequest<{ templates: PdfTemplate[] }>('/api/templates'),
-          apiRequest<{ generations: PdfGeneration[] }>('/api/v1/pdfs'),
+          apiRequest<{ generations: PdfGeneration[]; pagination?: PaginationMeta }>(
+            '/api/v1/pdfs?limit=12'
+          ),
           apiRequest<{ apiKeys: ApiKeyItem[] }>('/api/keys'),
         ]);
         if (!active) return;
         setTemplates(tplRes.templates);
         setGenerations(genRes.generations);
+        setTotalGenerations(genRes.pagination?.total ?? genRes.generations.length);
         setApiKeys(keyRes.apiKeys);
         await refreshUser();
       } catch (err) {
@@ -89,7 +96,7 @@ export function DashboardPage() {
     },
     {
       label: 'Documents générés',
-      value: loading ? '—' : String(generations.length),
+      value: loading ? '—' : String(totalGenerations),
       actionLabel: 'Voir l’historique',
       path: '/history',
     },
@@ -252,17 +259,30 @@ export function DashboardPage() {
                           {gen.durationMs} ms
                         </td>
                         <td className="py-2.5 px-4 text-right whitespace-nowrap">
-                          {gen.isExpired ? (
+                          {gen.status === 'failed' ? (
+                            <span className="text-red-600 font-medium">Échec</span>
+                          ) : gen.isExpired ? (
                             <span className="text-slate-400">Expiré</span>
                           ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleDownload(gen)}
-                              className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700"
-                            >
-                              <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
-                              <span>Télécharger</span>
-                            </button>
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewDoc(gen)}
+                                title="Aperçu intégré"
+                                className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900"
+                              >
+                                <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                <span>Aperçu</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDownload(gen)}
+                                className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-700"
+                              >
+                                <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
+                                <span>Télécharger</span>
+                              </button>
+                            </div>
                           )}
                         </td>
                       </tr>
@@ -301,6 +321,17 @@ export function DashboardPage() {
           </SectionCard>
         </div>
       </div>
+
+      <PdfPreviewModal
+        document={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+        onRenamed={(updated) => {
+          setPreviewDoc(updated);
+          setGenerations((prev) =>
+            prev.map((item) => (item.id === updated.id ? updated : item))
+          );
+        }}
+      />
     </AppShell>
   );
 }

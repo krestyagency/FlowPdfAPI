@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Copy, Download, ExternalLink, FileCheck2, FileText, Play } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Copy, Download, Eye, ExternalLink, FileCheck2, FileText, Play } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
+import { GenerationStepper } from '../components/GenerationStepper.tsx';
+import { PdfPreviewModal } from '../components/PdfPreviewModal.tsx';
 import {
   AlertBanner,
   Button,
@@ -18,6 +20,7 @@ import type { PdfGeneration, PdfTemplate } from '../types.ts';
 interface GenerateResponse {
   generation: PdfGeneration;
   downloadUrl: string;
+  previewUrl?: string;
   temporaryShareUrl: string;
   expiresAt: string;
 }
@@ -34,7 +37,8 @@ export function GeneratePdfPage() {
   const { notify } = useToast();
   const { refreshUser } = useAuth();
 
-  const initialTemplateParam = new URLSearchParams(search).get('templateId');
+  const urlParams = new URLSearchParams(search);
+  const initialTemplateParam = urlParams.get('templateId');
 
   const [mode, setMode] = useState<'html' | 'template'>(
     initialTemplateParam ? 'template' : 'html'
@@ -52,6 +56,11 @@ export function GeneratePdfPage() {
 
   const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [stepperState, setStepperState] = useState<{
+    visible: boolean;
+    step: number;
+    status: 'running' | 'completed' | 'error';
+  }>({ visible: false, step: 0, status: 'running' });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [result, setResult] = useState<GenerateResponse | null>(null);
   const [binaryDownloadMeta, setBinaryDownloadMeta] = useState<{
@@ -59,9 +68,16 @@ export function GeneratePdfPage() {
     sizeBytes: number;
   } | null>(null);
 
+  const [inspectorTab, setInspectorTab] = useState<'preview' | 'payload'>('preview');
+  const [livePreviewHtml, setLivePreviewHtml] = useState('');
+  const [livePreviewError, setLivePreviewError] = useState<string | null>(null);
+  const [previewModalDoc, setPreviewModalDoc] = useState<PdfGeneration | null>(null);
+  const stepTimersRef = useRef<number[]>([]);
+
   useEffect(() => {
     const params = new URLSearchParams(search);
     const urlTplId = params.get('templateId');
+    const urlGenId = params.get('generationId');
 
     let active = true;
     (async () => {
@@ -82,6 +98,33 @@ export function GeneratePdfPage() {
             setOrientation(initial.orientation);
           }
         }
+
+        if (urlGenId) {
+          try {
+            const genRes = await apiRequest<{ generation: PdfGeneration }>(
+              `/api/v1/pdfs/${urlGenId}`
+            );
+            if (!active) return;
+            const g = genRes.generation;
+            setTitle(g.title);
+            if (g.pageFormat) setPageFormat(g.pageFormat);
+            if (g.orientation) setOrientation(g.orientation);
+            if (g.sourceType === 'template' && g.templateId) {
+              const matchingTpl = res.templates.find((t) => t.id === g.templateId);
+              if (matchingTpl) {
+                setMode('template');
+                setSelectedTemplateId(matchingTpl.id);
+                setJsonText(JSON.stringify(g.inputData || matchingTpl.sampleJson || {}, null, 2));
+              }
+            } else if (g.inputData && Object.keys(g.inputData).length > 0) {
+              setMode('html');
+              setIncludeJsonData(true);
+              setJsonText(JSON.stringify(g.inputData, null, 2));
+            }
+          } catch {
+            // Keep default form if referenced generation is no longer present
+          }
+        }
       } catch (err) {
         if (active) {
           notify(
@@ -99,6 +142,67 @@ export function GeneratePdfPage() {
       active = false;
     };
   }, [search, notify]);
+
+  // Debounced live HTML preview via server sanitizer for exact parity with PDF rendering
+  useEffect(() => {
+    const selectedTpl = templates.find((t) => t.id === selectedTemplateId);
+    const htmlSource = mode === 'html' ? rawHtml : selectedTpl?.htmlContent || '';
+    const cssSource = mode === 'html' ? rawCss : selectedTpl?.cssContent || '';
+    const headerSource = mode === 'template' ? selectedTpl?.headerHtml || '' : '';
+    const footerSource = mode === 'template' ? selectedTpl?.footerHtml || '' : '';
+
+    if (!htmlSource.trim()) {
+      setLivePreviewHtml('');
+      setLivePreviewError(null);
+      return;
+    }
+
+    let parsedData: Record<string, unknown> = {};
+    if (mode === 'template' || includeJsonData) {
+      try {
+        parsedData = jsonText.trim() ? JSON.parse(jsonText) : {};
+      } catch {
+        setLivePreviewError('JSON invalide : corrigez la syntaxe pour actualiser l’aperçu.');
+        return;
+      }
+    }
+
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await apiRequest<{ fullDocumentHtml: string }>('/api/templates/preview', {
+          method: 'POST',
+          body: JSON.stringify({
+            htmlContent: htmlSource,
+            cssContent: cssSource,
+            headerHtml: headerSource,
+            footerHtml: footerSource,
+            data: parsedData,
+          }),
+        });
+        setLivePreviewHtml(res.fullDocumentHtml);
+        setLivePreviewError(null);
+      } catch (err) {
+        setLivePreviewError(err instanceof Error ? err.message : 'Aperçu bloqué.');
+      }
+    }, 320);
+
+    return () => window.clearTimeout(timer);
+  }, [mode, rawHtml, rawCss, includeJsonData, jsonText, selectedTemplateId, templates]);
+
+  useEffect(() => {
+    return () => {
+      for (const id of stepTimersRef.current) {
+        window.clearTimeout(id);
+      }
+    };
+  }, []);
+
+  const clearStepTimers = () => {
+    for (const id of stepTimersRef.current) {
+      window.clearTimeout(id);
+    }
+    stepTimersRef.current = [];
+  };
 
   const handleSelectTemplate = (id: string) => {
     setSelectedTemplateId(id);
@@ -178,10 +282,18 @@ export function GeneratePdfPage() {
     const payload = buildPayload();
     if (!payload) return;
 
+    clearStepTimers();
     setGenerating(true);
     setErrorMsg(null);
     setResult(null);
     setBinaryDownloadMeta(null);
+    setStepperState({ visible: true, step: 0, status: 'running' });
+
+    stepTimersRef.current = [
+      window.setTimeout(() => setStepperState({ visible: true, step: 1, status: 'running' }), 180),
+      window.setTimeout(() => setStepperState({ visible: true, step: 2, status: 'running' }), 450),
+      window.setTimeout(() => setStepperState({ visible: true, step: 3, status: 'running' }), 1350),
+    ];
 
     try {
       if (outputMode === 'binary') {
@@ -225,6 +337,8 @@ export function GeneratePdfPage() {
         anchor.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
+        clearStepTimers();
+        setStepperState({ visible: true, step: 4, status: 'completed' });
         setBinaryDownloadMeta({ fileName, sizeBytes: blob.size });
         await refreshUser();
         notify('PDF binaire téléchargé', 'success', `${fileName} (${(blob.size / 1024).toFixed(1)} Ko)`);
@@ -235,6 +349,8 @@ export function GeneratePdfPage() {
         method: 'POST',
         body: JSON.stringify(payload),
       });
+      clearStepTimers();
+      setStepperState({ visible: true, step: 4, status: 'completed' });
       setResult(res);
       await refreshUser();
       notify(
@@ -243,6 +359,8 @@ export function GeneratePdfPage() {
         `${res.generation.fileName} (${res.generation.durationMs} ms)`
       );
     } catch (err) {
+      clearStepTimers();
+      setStepperState((prev) => ({ visible: true, step: Math.min(prev.step, 2), status: 'error' }));
       const msg = err instanceof ApiClientError ? err.message : 'Échec de génération PDF.';
       setErrorMsg(msg);
       notify('Erreur de génération', 'error', msg);
@@ -331,6 +449,10 @@ export function GeneratePdfPage() {
               <AlertBanner variant="error" onDismiss={() => setErrorMsg(null)}>
                 {errorMsg}
               </AlertBanner>
+            )}
+
+            {stepperState.visible && (
+              <GenerationStepper activeStep={stepperState.step} state={stepperState.status} />
             )}
 
             {mode === 'html' ? (
@@ -491,7 +613,7 @@ export function GeneratePdfPage() {
           </div>
         </SectionCard>
 
-        {/* Right output panel */}
+        {/* Right output + live preview panel */}
         <div className="lg:col-span-2 space-y-5">
           <SectionCard title="Résultat de génération">
             {binaryDownloadMeta ? (
@@ -504,7 +626,7 @@ export function GeneratePdfPage() {
               <EmptyState
                 icon={<FileText className="w-4 h-4" strokeWidth={1.75} />}
                 title="Prêt pour la génération"
-                description="Renseignez le contenu HTML ou sélectionnez un modèle puis lancez la génération."
+                description="Vérifiez l’aperçu HTML ci-dessous puis lancez la génération."
               />
             ) : (
               <div className="space-y-4">
@@ -512,6 +634,9 @@ export function GeneratePdfPage() {
                   <FileCheck2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" strokeWidth={1.75} />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-emerald-950 truncate">
+                      {result.generation.title}
+                    </p>
+                    <p className="text-[11px] text-emerald-800 mt-0.5 font-mono truncate">
                       {result.generation.fileName}
                     </p>
                     <p className="text-[11px] text-emerald-800 mt-0.5 font-mono tabular-nums">
@@ -523,7 +648,17 @@ export function GeneratePdfPage() {
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <Button variant="primary" size="md" onClick={handleDownload} className="w-full">
+                  <Button
+                    variant="primary"
+                    size="md"
+                    onClick={() => setPreviewModalDoc(result.generation)}
+                    className="w-full"
+                  >
+                    <Eye className="w-4 h-4" strokeWidth={1.75} />
+                    <span>Prévisualiser le PDF (intégré)</span>
+                  </Button>
+
+                  <Button variant="secondary" size="md" onClick={handleDownload} className="w-full">
                     <Download className="w-4 h-4" strokeWidth={1.75} />
                     <span>Télécharger le PDF</span>
                   </Button>
@@ -540,7 +675,7 @@ export function GeneratePdfPage() {
                     className="h-8 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700"
                   >
                     <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    <span>Prévisualiser dans le navigateur</span>
+                    <span>Ouvrir le lien dans un nouvel onglet</span>
                   </a>
                 </div>
 
@@ -554,13 +689,72 @@ export function GeneratePdfPage() {
             )}
           </SectionCard>
 
-          <SectionCard title="Aperçu de la requête JSON API">
-            <pre className="bg-slate-950 text-slate-100 p-3.5 rounded-lg font-mono text-xs overflow-x-auto max-h-56 leading-relaxed">
-              {JSON.stringify(previewPayload, null, 2)}
-            </pre>
+          <SectionCard
+            title={inspectorTab === 'preview' ? 'Aperçu HTML avant rendu' : 'Aperçu de la requête JSON'}
+            headerRight={
+              <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab('preview')}
+                  className={`h-7 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    inspectorTab === 'preview'
+                      ? 'bg-white text-slate-900 border border-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                  }`}
+                >
+                  Aperçu HTML
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInspectorTab('payload')}
+                  className={`h-7 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    inspectorTab === 'payload'
+                      ? 'bg-white text-slate-900 border border-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                  }`}
+                >
+                  Requête API
+                </button>
+              </div>
+            }
+          >
+            {inspectorTab === 'preview' ? (
+              <div className="space-y-2.5">
+                {livePreviewError && (
+                  <AlertBanner variant="warning">{livePreviewError}</AlertBanner>
+                )}
+                {livePreviewHtml ? (
+                  <iframe
+                    srcDoc={livePreviewHtml}
+                    sandbox=""
+                    title="Aperçu HTML avant génération PDF"
+                    className="w-full h-72 bg-white border border-slate-200 rounded-lg"
+                  />
+                ) : (
+                  <div className="h-44 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center text-xs text-slate-500">
+                    Saisissez du HTML ou sélectionnez un modèle pour afficher l’aperçu.
+                  </div>
+                )}
+              </div>
+            ) : (
+              <pre className="bg-slate-950 text-slate-100 p-3.5 rounded-lg font-mono text-xs overflow-x-auto max-h-72 leading-relaxed">
+                {JSON.stringify(previewPayload, null, 2)}
+              </pre>
+            )}
           </SectionCard>
         </div>
       </div>
+
+      <PdfPreviewModal
+        document={previewModalDoc}
+        onClose={() => setPreviewModalDoc(null)}
+        onRenamed={(updated) => {
+          setPreviewModalDoc(updated);
+          setResult((prev) =>
+            prev && prev.generation.id === updated.id ? { ...prev, generation: updated } : prev
+          );
+        }}
+      />
     </AppShell>
   );
 }

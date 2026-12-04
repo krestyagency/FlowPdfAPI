@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { and, count, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, lt, ne, or, type SQL } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from './index.ts';
 import { ensureMigrationsApplied } from './migrate.ts';
 import {
@@ -64,11 +64,31 @@ export interface GenerationRecord {
   storageKey: string;
   fileSizeBytes: number;
   pageCount: number;
+  pageFormat: 'A4' | 'Letter' | 'Legal';
+  orientation: 'portrait' | 'landscape';
   engine: string;
   durationMs: number;
   errorMessage: string | null;
   expiresAt: Date;
   createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface GenerationListQuery {
+  page?: number;
+  limit?: number;
+  status?: 'completed' | 'failed';
+  sourceType?: 'template' | 'html';
+  availability?: 'active' | 'expired';
+  q?: string;
+}
+
+export interface GenerationListResult {
+  items: GenerationRecord[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface ApiKeyRecord {
@@ -159,13 +179,24 @@ export interface FlowPdfRepository {
     storageKey: string;
     fileSizeBytes: number;
     pageCount: number;
+    pageFormat?: 'A4' | 'Letter' | 'Legal';
+    orientation?: 'portrait' | 'landscape';
     engine: string;
     durationMs: number;
     errorMessage?: string | null;
     expiresAt: Date;
   }): Promise<GenerationRecord>;
   listGenerationsByUser(userId: string, limit?: number): Promise<GenerationRecord[]>;
+  listGenerationsPaginated(
+    userId: string,
+    query?: GenerationListQuery
+  ): Promise<GenerationListResult>;
   findGenerationById(id: string): Promise<GenerationRecord | null>;
+  updateGenerationTitle(
+    id: string,
+    userId: string,
+    patch: { title: string; fileName: string }
+  ): Promise<GenerationRecord | null>;
   deleteGeneration(id: string, userId: string): Promise<GenerationRecord | null>;
   countMonthlyGenerations(userId: string): Promise<number>;
   findExpiredGenerations(now: Date): Promise<GenerationRecord[]>;
@@ -472,6 +503,12 @@ class PostgresRepository implements FlowPdfRepository {
       ...g,
       sourceType: g.sourceType === 'html' ? 'html' : 'template',
       status: g.status === 'failed' ? 'failed' : 'completed',
+      pageFormat: (['A4', 'Letter', 'Legal'].includes(g.pageFormat) ? g.pageFormat : 'A4') as
+        | 'A4'
+        | 'Letter'
+        | 'Legal',
+      orientation: g.orientation === 'landscape' ? 'landscape' : 'portrait',
+      updatedAt: g.updatedAt ?? g.createdAt,
     };
   }
 
@@ -486,6 +523,8 @@ class PostgresRepository implements FlowPdfRepository {
     storageKey: string;
     fileSizeBytes: number;
     pageCount: number;
+    pageFormat?: 'A4' | 'Letter' | 'Legal';
+    orientation?: 'portrait' | 'landscape';
     engine: string;
     durationMs: number;
     errorMessage?: string | null;
@@ -505,6 +544,8 @@ class PostgresRepository implements FlowPdfRepository {
         storageKey: input.storageKey,
         fileSizeBytes: input.fileSizeBytes,
         pageCount: input.pageCount,
+        pageFormat: input.pageFormat ?? 'A4',
+        orientation: input.orientation ?? 'portrait',
         engine: input.engine,
         durationMs: input.durationMs,
         errorMessage: input.errorMessage ?? null,
@@ -515,6 +556,7 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async listGenerationsByUser(userId: string, limit = 100): Promise<GenerationRecord[]> {
+    await ensureMigrationsApplied();
     const rows = await this.db
       .select()
       .from(generations)
@@ -524,7 +566,66 @@ class PostgresRepository implements FlowPdfRepository {
     return rows.map((r) => this.mapGenerationRow(r));
   }
 
+  async listGenerationsPaginated(
+    userId: string,
+    query: GenerationListQuery = {}
+  ): Promise<GenerationListResult> {
+    await ensureMigrationsApplied();
+    const page = Math.max(1, Math.floor(query.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Math.floor(query.limit ?? 20)));
+    const conditions: SQL[] = [eq(generations.userId, userId)];
+
+    if (query.status) {
+      conditions.push(eq(generations.status, query.status));
+    }
+    if (query.sourceType) {
+      conditions.push(eq(generations.sourceType, query.sourceType));
+    }
+    if (query.availability === 'active') {
+      const now = new Date();
+      conditions.push(eq(generations.status, 'completed'));
+      conditions.push(ne(generations.storageKey, ''));
+      conditions.push(gte(generations.expiresAt, now));
+    } else if (query.availability === 'expired') {
+      const now = new Date();
+      const expiredCond = or(eq(generations.storageKey, ''), lt(generations.expiresAt, now));
+      if (expiredCond) conditions.push(expiredCond);
+    }
+    if (query.q && query.q.trim()) {
+      const pattern = `%${query.q.trim()}%`;
+      const searchCond = or(ilike(generations.title, pattern), ilike(generations.fileName, pattern));
+      if (searchCond) conditions.push(searchCond);
+    }
+
+    const whereClause = and(...conditions);
+    const [countRow] = await this.db
+      .select({ value: count() })
+      .from(generations)
+      .where(whereClause);
+    const total = Number(countRow?.value ?? 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * limit;
+
+    const rows = await this.db
+      .select()
+      .from(generations)
+      .where(whereClause)
+      .orderBy(desc(generations.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    return {
+      items: rows.map((r) => this.mapGenerationRow(r)),
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+    };
+  }
+
   async findGenerationById(id: string): Promise<GenerationRecord | null> {
+    await ensureMigrationsApplied();
     const rows = await this.db
       .select()
       .from(generations)
@@ -533,7 +634,26 @@ class PostgresRepository implements FlowPdfRepository {
     return rows[0] ? this.mapGenerationRow(rows[0]) : null;
   }
 
+  async updateGenerationTitle(
+    id: string,
+    userId: string,
+    patch: { title: string; fileName: string }
+  ): Promise<GenerationRecord | null> {
+    await ensureMigrationsApplied();
+    const [updated] = await this.db
+      .update(generations)
+      .set({
+        title: patch.title,
+        fileName: patch.fileName,
+        updatedAt: new Date(),
+      })
+      .where(and(eq(generations.id, id), eq(generations.userId, userId)))
+      .returning();
+    return updated ? this.mapGenerationRow(updated) : null;
+  }
+
   async deleteGeneration(id: string, userId: string): Promise<GenerationRecord | null> {
+    await ensureMigrationsApplied();
     const deleted = await this.db
       .delete(generations)
       .where(and(eq(generations.id, id), eq(generations.userId, userId)))
@@ -549,7 +669,13 @@ class PostgresRepository implements FlowPdfRepository {
     const [row] = await this.db
       .select({ value: count() })
       .from(generations)
-      .where(and(eq(generations.userId, userId), gte(generations.createdAt, startOfMonth)));
+      .where(
+        and(
+          eq(generations.userId, userId),
+          eq(generations.status, 'completed'),
+          gte(generations.createdAt, startOfMonth)
+        )
+      );
     return Number(row?.value ?? 0);
   }
 
@@ -724,9 +850,15 @@ export class LocalFallbackRepository implements FlowPdfRepository {
         templates: (parsed.templates || []).map((t) =>
           this.reviveDates(t, ['createdAt', 'updatedAt'])
         ),
-        generations: (parsed.generations || []).map((g) =>
-          this.reviveDates(g, ['expiresAt', 'createdAt'])
-        ),
+        generations: (parsed.generations || []).map((g) => {
+          const revived = this.reviveDates(g, ['expiresAt', 'createdAt', 'updatedAt']);
+          return {
+            ...revived,
+            pageFormat: revived.pageFormat || 'A4',
+            orientation: revived.orientation || 'portrait',
+            updatedAt: revived.updatedAt || revived.createdAt,
+          };
+        }),
         apiKeys: (parsed.apiKeys || []).map((k) =>
           this.reviveDates(k, ['lastUsedAt', 'expiresAt', 'revokedAt', 'createdAt'])
         ),
@@ -921,12 +1053,15 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     storageKey: string;
     fileSizeBytes: number;
     pageCount: number;
+    pageFormat?: 'A4' | 'Letter' | 'Legal';
+    orientation?: 'portrait' | 'landscape';
     engine: string;
     durationMs: number;
     errorMessage?: string | null;
     expiresAt: Date;
   }): Promise<GenerationRecord> {
     await this.ensureLoaded();
+    const now = new Date();
     const gen: GenerationRecord = {
       id: crypto.randomUUID(),
       userId: input.userId,
@@ -939,11 +1074,14 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       storageKey: input.storageKey,
       fileSizeBytes: input.fileSizeBytes,
       pageCount: input.pageCount,
+      pageFormat: input.pageFormat ?? 'A4',
+      orientation: input.orientation ?? 'portrait',
       engine: input.engine,
       durationMs: input.durationMs,
       errorMessage: input.errorMessage ?? null,
       expiresAt: input.expiresAt,
-      createdAt: new Date(),
+      createdAt: now,
+      updatedAt: now,
     };
     this.data.generations.push(gen);
     await this.persist();
@@ -958,9 +1096,71 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       .slice(0, limit);
   }
 
+  async listGenerationsPaginated(
+    userId: string,
+    query: GenerationListQuery = {}
+  ): Promise<GenerationListResult> {
+    await this.ensureLoaded();
+    const page = Math.max(1, Math.floor(query.page ?? 1));
+    const limit = Math.min(100, Math.max(1, Math.floor(query.limit ?? 20)));
+    const nowMs = Date.now();
+    const searchLower = query.q?.trim().toLowerCase() || '';
+
+    const filtered = this.data.generations
+      .filter((g) => {
+        if (g.userId !== userId) return false;
+        if (query.status && g.status !== query.status) return false;
+        if (query.sourceType && g.sourceType !== query.sourceType) return false;
+        const isExpired = !g.storageKey || g.expiresAt.getTime() < nowMs;
+        if (query.availability === 'active' && (isExpired || g.status !== 'completed')) {
+          return false;
+        }
+        if (query.availability === 'expired' && !isExpired) {
+          return false;
+        }
+        if (
+          searchLower &&
+          !g.title.toLowerCase().includes(searchLower) &&
+          !g.fileName.toLowerCase().includes(searchLower)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * limit;
+
+    return {
+      items: filtered.slice(offset, offset + limit),
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+    };
+  }
+
   async findGenerationById(id: string): Promise<GenerationRecord | null> {
     await this.ensureLoaded();
     return this.data.generations.find((g) => g.id === id) ?? null;
+  }
+
+  async updateGenerationTitle(
+    id: string,
+    userId: string,
+    patch: { title: string; fileName: string }
+  ): Promise<GenerationRecord | null> {
+    await this.ensureLoaded();
+    const gen = this.data.generations.find((g) => g.id === id && g.userId === userId);
+    if (!gen) return null;
+    gen.title = patch.title;
+    gen.fileName = patch.fileName;
+    gen.updatedAt = new Date();
+    await this.persist();
+    return gen;
   }
 
   async deleteGeneration(id: string, userId: string): Promise<GenerationRecord | null> {
@@ -978,7 +1178,10 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     startOfMonth.setUTCDate(1);
     startOfMonth.setUTCHours(0, 0, 0, 0);
     return this.data.generations.filter(
-      (g) => g.userId === userId && g.createdAt.getTime() >= startOfMonth.getTime()
+      (g) =>
+        g.userId === userId &&
+        g.status === 'completed' &&
+        g.createdAt.getTime() >= startOfMonth.getTime()
     ).length;
   }
 

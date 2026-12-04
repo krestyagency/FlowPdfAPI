@@ -48,11 +48,23 @@ export interface PdfGeneration {
   fileName: string;
   fileSizeBytes: number;
   pageCount: number;
+  pageFormat?: 'A4' | 'Letter' | 'Legal';
+  orientation?: 'portrait' | 'landscape';
   engine: string;
   durationMs: number;
+  errorMessage?: string | null;
+  inputData?: Record<string, unknown>;
   isExpired?: boolean;
   expiresAt: string;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
 }
 
 export interface ApiKeyItem {

@@ -18,7 +18,10 @@ import {
   downloadGeneration,
   downloadSharedPdf,
   generatePdf,
+  getGenerationDetail,
   listGenerations,
+  previewGeneration,
+  renameGeneration,
 } from '../controllers/pdfController.ts';
 import {
   createTemplate,
@@ -38,6 +41,7 @@ import {
   generatePdfSchema,
   loginSchema,
   registerSchema,
+  renameGenerationSchema,
   templateSchema,
   updateProfileSchema,
 } from '../middleware/validate.ts';
@@ -116,6 +120,15 @@ export function createRouter(): Router {
   );
   router.get('/api/v1/pdfs', apiV1RateLimiter, requireAuth, listGenerations);
   router.get('/api/v1/pdfs/shared/:token', apiV1RateLimiter, downloadSharedPdf);
+  router.get('/api/v1/pdfs/:id', apiV1RateLimiter, requireAuth, getGenerationDetail);
+  router.patch(
+    '/api/v1/pdfs/:id',
+    apiV1RateLimiter,
+    requireAuth,
+    validateBody(renameGenerationSchema),
+    renameGeneration
+  );
+  router.get('/api/v1/pdfs/:id/preview', apiV1RateLimiter, requireAuth, previewGeneration);
   router.get('/api/v1/pdfs/:id/download', apiV1RateLimiter, requireAuth, downloadGeneration);
   router.post('/api/v1/pdfs/:id/share', apiV1RateLimiter, requireAuth, createShareLink);
   router.delete('/api/v1/pdfs/:id', apiV1RateLimiter, requireAuth, deleteGeneration);
