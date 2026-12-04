@@ -238,15 +238,13 @@ export function PricingPage() {
 
         {/* Comparison Table: Offre de base (6 $) vs Offre professionnelle (9 $) */}
         <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-base font-bold text-slate-900">
-                Comparatif détaillé : Offre de base vs Offre professionnelle
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Visualisez clairement les avantages inclus dans l’Offre professionnelle pour 3 $/mois de plus.
-              </p>
-            </div>
+          <div className="px-6 py-5 border-b border-slate-200 text-center">
+            <h2 className="font-display text-lg font-bold text-slate-900">
+              Comparatif détaillé : Offre de base vs Offre professionnelle
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Visualisez clairement les avantages inclus dans l’Offre professionnelle pour 3 $/mois de plus.
+            </p>
           </div>
 
           <div className="overflow-x-auto">

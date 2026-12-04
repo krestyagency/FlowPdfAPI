@@ -199,7 +199,7 @@ export function HomePage() {
 
       {/* Process overview: HTML -> PDF Generation -> Download */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="max-w-2xl">
+        <div className="max-w-2xl mx-auto text-center">
           <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-900 text-balance">
             Un workflow direct, de votre code HTML au document PDF final
           </h2>

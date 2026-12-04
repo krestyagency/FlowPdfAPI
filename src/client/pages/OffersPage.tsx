@@ -97,14 +97,14 @@ export function OffersPage() {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         {/* Available capabilities */}
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl font-bold text-slate-900">
+        <div className="space-y-6">
+          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
               01. Fonctionnalités disponibles maintenant
             </h2>
-            <span className="text-xs text-slate-500">
+            <p className="text-xs sm:text-sm text-slate-500">
               Incluses pendant l’essai gratuit de 7 jours
-            </span>
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -135,14 +135,14 @@ export function OffersPage() {
         </div>
 
         {/* Upcoming capabilities */}
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-xl font-bold text-slate-900">
+        <div className="space-y-6">
+          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
               02. Évolutions prévues
             </h2>
-            <span className="text-xs text-slate-500">
+            <p className="text-xs sm:text-sm text-slate-500">
               Déploiement progressif sans casser vos intégrations existantes
-            </span>
+            </p>
           </div>
 
           <div className="bg-white border border-slate-200 rounded-[10px] divide-y divide-slate-200">
