@@ -124,7 +124,9 @@ export function ApiDocsPage() {
               </div>
               <div>
                 <p className="text-slate-500">Response Format (n8n)</p>
-                <p className="font-mono font-semibold text-slate-900 mt-0.5">File (avec output: &quot;binary&quot;)</p>
+                <p className="font-mono font-semibold text-slate-900 mt-0.5">
+                  File · Put Output in Field: data (binary.data)
+                </p>
               </div>
             </div>
 
@@ -167,7 +169,9 @@ export function ApiDocsPage() {
                   ['401 Unauthorized', 'En-tête Authorization: Bearer manquant, invalide ou révoqué.'],
                   ['404 Not Found', 'Modèle ou document introuvable.'],
                   ['410 Gone', 'Fichier PDF temporaire expiré et purgé du stockage.'],
+                  ['413 Payload Too Large', 'Requête JSON supérieure à la limite de 2 Mo.'],
                   ['429 Too Many Requests', 'Limite de débit ou quota mensuel atteint (Retry-After).'],
+                  ['500 Internal Server Error', 'Erreur moteur Chromium / serveur lors de la génération PDF.'],
                 ].map(([code, desc]) => (
                   <tr key={code}>
                     <td className="py-2.5 px-5 font-mono font-semibold text-slate-900 whitespace-nowrap">

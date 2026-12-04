@@ -68,6 +68,18 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     });
   }
 
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    (('status' in err && (err as { status?: number }).status === 413) ||
+      ('type' in err && (err as { type?: string }).type === 'entity.too.large'))
+  ) {
+    return res.status(413).json({
+      error: 'Le document ou corps JSON dépasse la taille maximale autorisée (2 Mo).',
+      code: 'PAYLOAD_TOO_LARGE',
+    });
+  }
+
   if (err instanceof PdfRenderError) {
     return res.status(500).json({
       error: err.message,
