@@ -17,6 +17,7 @@ function serializeUser(user: UserRecord, monthlyUsed?: number) {
     email: user.email,
     fullName: user.fullName,
     company: user.company,
+    avatarUrl: user.avatarUrl || '',
     role: user.roleName,
     isActive: user.isActive,
     mustChangePassword: user.mustChangePassword,
@@ -260,6 +261,29 @@ export async function updateProfile(req: AuthenticatedRequest, res: Response, ne
     await repo.createAuditLog({
       userId: user.id,
       action: 'user.profile_updated',
+      resourceType: 'user',
+      resourceId: user.id,
+      ipAddress: req.ip || null,
+    });
+    res.json({ user: serializeUser(updated, monthlyUsed) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateAvatar(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const user = req.currentUser!;
+    const { avatarUrl } = req.body as { avatarUrl: string };
+    const repo = getRepository();
+    const updated = await repo.updateUser(user.id, { avatarUrl });
+    if (!updated) {
+      throw new AppError(404, 'Utilisateur introuvable.', 'NOT_FOUND');
+    }
+    const monthlyUsed = await repo.countMonthlyGenerations(updated.id);
+    await repo.createAuditLog({
+      userId: user.id,
+      action: avatarUrl ? 'user.avatar_updated' : 'user.avatar_removed',
       resourceType: 'user',
       resourceId: user.id,
       ipAddress: req.ip || null,

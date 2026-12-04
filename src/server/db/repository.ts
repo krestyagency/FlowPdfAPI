@@ -25,6 +25,7 @@ export interface UserRecord {
   passwordHash: string;
   fullName: string;
   company: string;
+  avatarUrl: string;
   roleId: number;
   roleName: RoleName;
   isActive: boolean;
@@ -127,6 +128,7 @@ export interface FlowPdfRepository {
     passwordHash: string;
     fullName: string;
     company?: string;
+    avatarUrl?: string;
     roleName: RoleName;
     monthlyQuota: number;
     mustChangePassword?: boolean;
@@ -139,6 +141,7 @@ export interface FlowPdfRepository {
     patch: Partial<{
       fullName: string;
       company: string;
+      avatarUrl: string;
       passwordHash: string;
       roleName: RoleName;
       isActive: boolean;
@@ -307,6 +310,7 @@ class PostgresRepository implements FlowPdfRepository {
       passwordHash: u.passwordHash,
       fullName: u.fullName,
       company: u.company,
+      avatarUrl: u.avatarUrl || '',
       roleId: u.roleId,
       roleName,
       isActive: u.isActive,
@@ -352,6 +356,7 @@ class PostgresRepository implements FlowPdfRepository {
     passwordHash: string;
     fullName: string;
     company?: string;
+    avatarUrl?: string;
     roleName: RoleName;
     monthlyQuota: number;
     mustChangePassword?: boolean;
@@ -369,6 +374,7 @@ class PostgresRepository implements FlowPdfRepository {
         passwordHash: input.passwordHash,
         fullName: input.fullName,
         company: input.company || '',
+        avatarUrl: input.avatarUrl || '',
         roleId,
         isActive: true,
         mustChangePassword: input.mustChangePassword ?? false,
@@ -386,6 +392,7 @@ class PostgresRepository implements FlowPdfRepository {
     patch: Partial<{
       fullName: string;
       company: string;
+      avatarUrl: string;
       passwordHash: string;
       roleName: RoleName;
       isActive: boolean;
@@ -401,6 +408,7 @@ class PostgresRepository implements FlowPdfRepository {
     };
     if (patch.fullName !== undefined) updateValues.fullName = patch.fullName;
     if (patch.company !== undefined) updateValues.company = patch.company;
+    if (patch.avatarUrl !== undefined) updateValues.avatarUrl = patch.avatarUrl;
     if (patch.passwordHash !== undefined) updateValues.passwordHash = patch.passwordHash;
     if (patch.isActive !== undefined) updateValues.isActive = patch.isActive;
     if (patch.mustChangePassword !== undefined) updateValues.mustChangePassword = patch.mustChangePassword;
@@ -885,6 +893,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
           const fallbackStart = revived.trialStartedAt || revived.createdAt || new Date();
           return {
             ...revived,
+            avatarUrl: revived.avatarUrl || '',
             trialStartedAt: fallbackStart,
             trialEndsAt:
               revived.trialEndsAt || new Date(fallbackStart.getTime() + 7 * 24 * 60 * 60 * 1000),
@@ -940,6 +949,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     passwordHash: string;
     fullName: string;
     company?: string;
+    avatarUrl?: string;
     roleName: RoleName;
     monthlyQuota: number;
     mustChangePassword?: boolean;
@@ -960,6 +970,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       passwordHash: input.passwordHash,
       fullName: input.fullName,
       company: input.company || '',
+      avatarUrl: input.avatarUrl || '',
       roleId: input.roleName === 'admin' ? 1 : 2,
       roleName: input.roleName,
       isActive: true,
@@ -981,6 +992,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     patch: Partial<{
       fullName: string;
       company: string;
+      avatarUrl: string;
       passwordHash: string;
       roleName: RoleName;
       isActive: boolean;
@@ -996,6 +1008,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     if (!user) return null;
     if (patch.fullName !== undefined) user.fullName = patch.fullName;
     if (patch.company !== undefined) user.company = patch.company;
+    if (patch.avatarUrl !== undefined) user.avatarUrl = patch.avatarUrl;
     if (patch.passwordHash !== undefined) user.passwordHash = patch.passwordHash;
     if (patch.roleName !== undefined) {
       user.roleName = patch.roleName;

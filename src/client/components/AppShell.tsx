@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BookOpen,
+  Camera,
   ChevronDown,
   ChevronRight,
+  ChevronsUpDown,
   FileCode2,
   FilePlus2,
   Globe,
@@ -17,8 +19,11 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
+import { useToast } from '../context/ToastContext.tsx';
 import { useRouter } from '../lib/router.tsx';
 import { BrandLogo } from './BrandLogo.tsx';
+import { ProfilePhotoModal } from './ProfilePhotoModal.tsx';
+import { UserAvatar } from './UserAvatar.tsx';
 import { Button } from './ui/Primitives.tsx';
 
 interface AppShellProps {
@@ -31,23 +36,18 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-function getInitials(fullName?: string): string {
-  if (!fullName) return 'FP';
-  return fullName
-    .trim()
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-}
-
 export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps) {
   const { user, authRequired, logout } = useAuth();
+  const { notify } = useToast();
   const { pathname, navigate } = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [sidebarProfileOpen, setSidebarProfileOpen] = useState(false);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
+
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const sidebarProfileRef = useRef<HTMLDivElement>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
 
   const mainNavItems = [
     { label: 'Tableau de bord', path: '/dashboard', icon: LayoutDashboard },
@@ -69,27 +69,83 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
     return pathname === path || pathname.startsWith(`${path}/`);
   };
 
+  const clearHoverTimer = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  const openSidebarProfile = () => {
+    clearHoverTimer();
+    setSidebarProfileOpen(true);
+  };
+
+  const scheduleCloseSidebarProfile = () => {
+    clearHoverTimer();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      setSidebarProfileOpen(false);
+    }, 140);
+  };
+
   const handleNav = (path: string) => {
+    clearHoverTimer();
     navigate(path);
     setMobileOpen(false);
     setUserMenuOpen(false);
+    setSidebarProfileOpen(false);
+  };
+
+  const handleOpenPhotoModal = () => {
+    clearHoverTimer();
+    setUserMenuOpen(false);
+    setSidebarProfileOpen(false);
+    setMobileOpen(false);
+    setPhotoModalOpen(true);
   };
 
   const handleLogout = async () => {
+    clearHoverTimer();
     setUserMenuOpen(false);
+    setSidebarProfileOpen(false);
+    setMobileOpen(false);
+    if (!authRequired) {
+      notify(
+        'Mode accès libre actif',
+        'info',
+        'Activez AUTH_REQUIRED=true pour activer la déconnexion par session.'
+      );
+      navigate('/');
+      return;
+    }
     await logout();
     navigate('/login');
   };
 
   useEffect(() => {
-    if (!userMenuOpen) return;
+    return () => clearHoverTimer();
+  }, []);
+
+  useEffect(() => {
+    if (!userMenuOpen && !sidebarProfileOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
+      }
+      if (
+        sidebarProfileOpen &&
+        sidebarProfileRef.current &&
+        !sidebarProfileRef.current.contains(target)
+      ) {
+        setSidebarProfileOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setUserMenuOpen(false);
+      if (e.key === 'Escape') {
+        setUserMenuOpen(false);
+        setSidebarProfileOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     window.addEventListener('keydown', handleKeyDown);
@@ -97,7 +153,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [userMenuOpen]);
+  }, [userMenuOpen, sidebarProfileOpen]);
 
   const renderNavLink = (item: { label: string; path: string; icon: typeof LayoutDashboard }) => {
     const Icon = item.icon;
@@ -129,7 +185,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
     );
   };
 
-  const sidebarContent = (
+  const renderSidebarContent = (attachRef: boolean) => (
     <div className="flex flex-col h-full bg-white border-r border-slate-200 w-60 select-none">
       {/* Brand header */}
       <div className="h-14 px-4 flex items-center justify-between border-b border-slate-200 shrink-0">
@@ -170,44 +226,80 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         </div>
       </nav>
 
-      {/* Bottom user profile */}
+      {/* Bottom user profile block — name only + hover popover */}
       {user && (
-        <div className="p-2.5 border-t border-slate-200 shrink-0 space-y-1">
-          <button
-            type="button"
-            onClick={() => handleNav('/settings')}
-            className="w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-left hover:bg-slate-100/80 transition-colors min-w-0"
+        <div className="p-2.5 border-t border-slate-200 shrink-0">
+          <div
+            ref={attachRef ? sidebarProfileRef : undefined}
+            className="relative"
+            onMouseEnter={openSidebarProfile}
+            onMouseLeave={scheduleCloseSidebarProfile}
           >
-            <div className="w-8 h-8 rounded-lg bg-slate-900 text-white font-display font-semibold text-xs flex items-center justify-center shrink-0">
-              {getInitials(user.fullName)}
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium text-slate-900 truncate leading-tight">
-                {user.fullName}
-              </p>
-              <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</p>
-            </div>
-          </button>
+            {sidebarProfileOpen && (
+              <div className="absolute bottom-full left-0 right-0 pb-1.5 z-50">
+                <div
+                  role="menu"
+                  aria-label="Menu du profil"
+                  className="bg-white border border-slate-200 rounded-[10px] py-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleNav('/settings')}
+                    className="w-full h-9 px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors"
+                  >
+                    <UserIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                    <span>Compte</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleOpenPhotoModal}
+                    className="w-full h-9 px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                    <span>Ma photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => handleNav('/')}
+                    className="w-full h-9 px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                    <span>Site public</span>
+                  </button>
+                  <div className="my-1 border-t border-slate-100" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="w-full h-9 px-3 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                    <span>Se déconnecter</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
-          <button
-            type="button"
-            onClick={() => handleNav('/')}
-            className="w-full h-8 flex items-center gap-2 px-2.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
-            <span>Site public</span>
-          </button>
-
-          {authRequired && (
             <button
               type="button"
-              onClick={handleLogout}
-              className="w-full h-8 flex items-center gap-2 px-2.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-lg transition-colors whitespace-nowrap"
+              onClick={() => setSidebarProfileOpen((prev) => !prev)}
+              aria-expanded={sidebarProfileOpen}
+              aria-haspopup="menu"
+              aria-label={`Profil de ${user.fullName}`}
+              className={`w-full flex items-center gap-2.5 px-2 py-2 rounded-lg text-left transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                sidebarProfileOpen ? 'bg-slate-100' : 'hover:bg-slate-100/80'
+              }`}
             >
-              <LogOut className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
-              <span>Se déconnecter</span>
+              <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="sm" />
+              <span className="min-w-0 flex-1 text-[13px] font-medium text-slate-900 truncate leading-tight">
+                {user.fullName}
+              </span>
+              <ChevronsUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
             </button>
-          )}
+          </div>
         </div>
       )}
     </div>
@@ -216,7 +308,9 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
       {/* Desktop fixed sidebar */}
-      <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">{sidebarContent}</aside>
+      <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
+        {renderSidebarContent(!mobileOpen)}
+      </aside>
 
       {/* Mobile drawer */}
       {mobileOpen && (
@@ -226,7 +320,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-50 h-full">{sidebarContent}</div>
+          <div className="relative z-50 h-full">{renderSidebarContent(true)}</div>
         </div>
       )}
 
@@ -253,7 +347,10 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                 >
                   FlowPDF
                 </button>
-                <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-slate-300 shrink-0" strokeWidth={1.75} />
+                <ChevronRight
+                  className="hidden sm:inline w-3.5 h-3.5 text-slate-300 shrink-0"
+                  strokeWidth={1.75}
+                />
                 <h1 className="font-display text-sm font-semibold text-slate-900 truncate">
                   {breadcrumb}
                 </h1>
@@ -289,9 +386,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                     aria-label="Menu utilisateur"
                     className="h-8 pl-1.5 pr-2 flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-colors"
                   >
-                    <span className="w-5 h-5 rounded bg-slate-900 text-white font-display text-[10px] font-semibold flex items-center justify-center shrink-0">
-                      {getInitials(user.fullName)}
-                    </span>
+                    <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="xs" />
                     <span className="hidden md:inline text-xs font-medium text-slate-700 max-w-[120px] truncate">
                       {user.fullName}
                     </span>
@@ -301,11 +396,12 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                   {userMenuOpen && (
                     <div
                       role="menu"
-                      className="absolute right-0 mt-1.5 w-56 bg-white border border-slate-200 rounded-[10px] py-1 shadow-[0_4px_12px_rgba(15,23,42,0.08)] z-50"
+                      className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-[10px] py-1 shadow-[0_4px_12px_rgba(15,23,42,0.08)] z-50"
                     >
                       <div className="px-3 py-2 border-b border-slate-100">
-                        <p className="text-xs font-semibold text-slate-900 truncate">{user.fullName}</p>
-                        <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</p>
+                        <p className="text-xs font-semibold text-slate-900 truncate">
+                          {user.fullName}
+                        </p>
                       </div>
                       <div className="py-1">
                         <button
@@ -315,16 +411,16 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                           className="w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2 transition-colors"
                         >
                           <UserIcon className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
-                          <span>Profil &amp; Paramètres</span>
+                          <span>Compte</span>
                         </button>
                         <button
                           type="button"
                           role="menuitem"
-                          onClick={() => handleNav('/api-docs')}
+                          onClick={handleOpenPhotoModal}
                           className="w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2 transition-colors"
                         >
-                          <BookOpen className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
-                          <span>Documentation API</span>
+                          <Camera className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                          <span>Ma photo</span>
                         </button>
                         <button
                           type="button"
@@ -336,19 +432,17 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                           <span>Site public</span>
                         </button>
                       </div>
-                      {authRequired && (
-                        <div className="pt-1 border-t border-slate-100">
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={handleLogout}
-                            className="w-full px-3 py-1.5 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
-                          >
-                            <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-                            <span>Se déconnecter</span>
-                          </button>
-                        </div>
-                      )}
+                      <div className="pt-1 border-t border-slate-100">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={handleLogout}
+                          className="w-full px-3 py-1.5 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
+                        >
+                          <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Se déconnecter</span>
+                        </button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -361,6 +455,8 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           {children}
         </main>
       </div>
+
+      <ProfilePhotoModal open={photoModalOpen} onClose={() => setPhotoModalOpen(false)} />
     </div>
   );
 }

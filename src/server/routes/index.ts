@@ -8,6 +8,7 @@ import {
   login,
   logout,
   register,
+  updateAvatar,
   updateProfile,
 } from '../controllers/authController.ts';
 import { getDbHealth, getHealth } from '../controllers/healthController.ts';
@@ -43,6 +44,7 @@ import {
   registerSchema,
   renameGenerationSchema,
   templateSchema,
+  updateAvatarSchema,
   updateProfileSchema,
 } from '../middleware/validate.ts';
 import { notFoundApiHandler, validateBody } from '../middleware/errorHandler.ts';
@@ -71,6 +73,7 @@ export function createRouter(): Router {
   router.post('/api/auth/logout', logout);
   router.get('/api/auth/me', requireAuth, getMe);
   router.patch('/api/auth/profile', requireAuth, validateBody(updateProfileSchema), updateProfile);
+  router.patch('/api/auth/avatar', requireAuth, validateBody(updateAvatarSchema), updateAvatar);
   router.post(
     '/api/auth/change-password',
     requireAuth,

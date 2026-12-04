@@ -13,6 +13,7 @@ export interface User {
   email: string;
   fullName: string;
   company: string;
+  avatarUrl?: string;
   role: UserRole;
   isActive: boolean;
   mustChangePassword?: boolean;

@@ -30,6 +30,7 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash').notNull(),
   fullName: text('full_name').notNull(),
   company: text('company').notNull().default(''),
+  avatarUrl: text('avatar_url').notNull().default(''),
   roleId: integer('role_id')
     .references(() => roles.id)
     .notNull(),

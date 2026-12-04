@@ -20,6 +20,19 @@ export const updateProfileSchema = z.object({
   company: z.string().trim().max(120).optional().default(''),
 });
 
+const SAFE_AVATAR_DATA_URL_REGEX =
+  /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export const updateAvatarSchema = z.object({
+  avatarUrl: z
+    .string()
+    .max(220_000, 'La photo est trop volumineuse (max. ~160 Ko après compression).')
+    .refine(
+      (val) => val === '' || SAFE_AVATAR_DATA_URL_REGEX.test(val),
+      'Format d’image non pris en charge. Utilisez PNG, JPG ou WebP.'
+    ),
+});
+
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Mot de passe actuel requis'),
   newPassword: z

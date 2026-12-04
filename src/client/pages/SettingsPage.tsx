@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  Camera,
   Copy,
   Eye,
   EyeOff,
@@ -10,6 +11,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
+import { ProfilePhotoModal } from '../components/ProfilePhotoModal.tsx';
+import { UserAvatar } from '../components/UserAvatar.tsx';
 import {
   AlertBanner,
   Button,
@@ -45,6 +48,7 @@ export function SettingsPage() {
   const [company, setCompany] = useState(user?.company || '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<FeedbackState | null>(null);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -242,6 +246,20 @@ export function SettingsPage() {
         {/* 1. Informations du compte */}
         <SectionCard title="Informations du compte">
           <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+              <div className="flex items-center gap-3 min-w-0">
+                <UserAvatar fullName={user?.fullName} avatarUrl={user?.avatarUrl} size="md" />
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900 truncate">{user?.fullName}</p>
+                  <p className="text-xs text-slate-500">Photo de profil affichée dans votre espace</p>
+                </div>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => setPhotoModalOpen(true)}>
+                <Camera className="w-3.5 h-3.5" strokeWidth={1.75} />
+                <span>{user?.avatarUrl ? 'Modifier ma photo' : 'Ajouter une photo'}</span>
+              </Button>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-slate-100 text-xs">
               <div className="min-w-0">
                 <p className="text-slate-500">Adresse e-mail</p>
@@ -560,6 +578,8 @@ export function SettingsPage() {
         onConfirm={confirmRevokeKey}
         onCancel={() => setKeyToRevoke(null)}
       />
+
+      <ProfilePhotoModal open={photoModalOpen} onClose={() => setPhotoModalOpen(false)} />
     </AppShell>
   );
 }
