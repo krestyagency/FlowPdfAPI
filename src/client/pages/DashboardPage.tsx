@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
 import { PdfPreviewModal } from '../components/PdfPreviewModal.tsx';
-import { Button, EmptyState, SectionCard } from '../components/ui/Primitives.tsx';
+import { AlertBanner, Button, EmptyState, SectionCard } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { apiRequest, downloadProtectedFile } from '../lib/api.ts';
@@ -144,6 +144,30 @@ export function DashboardPage() {
   return (
     <AppShell breadcrumb="Tableau de bord">
       <div className="space-y-5">
+        {/* Expired trial notice */}
+        {user?.trial?.isExpired && (
+          <AlertBanner variant="warning" title="Essai gratuit de 7 jours expiré">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>
+                Votre période d’essai s’est terminée le{' '}
+                <strong className="font-mono">
+                  {new Date(user.trial.endsAt).toLocaleDateString('fr-FR')}
+                </strong>
+                . Vos documents existants restent consultables, mais la création de nouveaux PDF est
+                bloquée.
+              </span>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/tarifs')}
+                className="shrink-0"
+              >
+                Voir les offres
+              </Button>
+            </div>
+          </AlertBanner>
+        )}
+
         {/* Compact summary & quota bar */}
         <div className="bg-white border border-slate-200 rounded-[10px] px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
@@ -152,7 +176,22 @@ export function DashboardPage() {
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
               {user?.company ? `${user.company} · ` : ''}
-              {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'} · Quota mensuel actif
+              {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'} ·{' '}
+              {user?.trial ? (
+                user.trial.isExpired ? (
+                  <span className="text-amber-700 font-medium">
+                    Essai expiré le {new Date(user.trial.endsAt).toLocaleDateString('fr-FR')}
+                  </span>
+                ) : (
+                  <span>
+                    Essai gratuit actif ({user.trial.daysRemaining} j restant
+                    {user.trial.daysRemaining > 1 ? 's' : ''} · fin le{' '}
+                    {new Date(user.trial.endsAt).toLocaleDateString('fr-FR')})
+                  </span>
+                )
+              ) : (
+                'Quota mensuel actif'
+              )}
             </p>
           </div>
 

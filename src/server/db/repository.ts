@@ -15,6 +15,7 @@ import {
 } from './schema.ts';
 import { STARTER_TEMPLATES } from './seedDefaults.ts';
 import { env } from '../config/env.ts';
+import { computeDefaultTrialWindow, type TrialStatus } from '../utils/trial.ts';
 
 export type RoleName = 'admin' | 'user';
 
@@ -29,6 +30,9 @@ export interface UserRecord {
   isActive: boolean;
   mustChangePassword: boolean;
   monthlyQuota: number;
+  trialStartedAt: Date;
+  trialEndsAt: Date;
+  trialStatus: TrialStatus;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -126,6 +130,9 @@ export interface FlowPdfRepository {
     roleName: RoleName;
     monthlyQuota: number;
     mustChangePassword?: boolean;
+    trialStartedAt?: Date;
+    trialEndsAt?: Date;
+    trialStatus?: TrialStatus;
   }): Promise<UserRecord>;
   updateUser(
     id: string,
@@ -137,6 +144,9 @@ export interface FlowPdfRepository {
       isActive: boolean;
       mustChangePassword: boolean;
       monthlyQuota: number;
+      trialStartedAt: Date;
+      trialEndsAt: Date;
+      trialStatus: TrialStatus;
     }>
   ): Promise<UserRecord | null>;
   listUsers(): Promise<UserRecord[]>;
@@ -289,6 +299,8 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   private mapUserRow(u: typeof users.$inferSelect, roleName: RoleName): UserRecord {
+    const trialStatus: TrialStatus =
+      u.trialStatus === 'expired' || u.trialStatus === 'exempt' ? u.trialStatus : 'active';
     return {
       id: u.id,
       email: u.email,
@@ -300,6 +312,10 @@ class PostgresRepository implements FlowPdfRepository {
       isActive: u.isActive,
       mustChangePassword: Boolean(u.mustChangePassword),
       monthlyQuota: u.monthlyQuota,
+      trialStartedAt: u.trialStartedAt ?? u.createdAt,
+      trialEndsAt:
+        u.trialEndsAt ?? new Date((u.createdAt ?? new Date()).getTime() + 7 * 24 * 60 * 60 * 1000),
+      trialStatus,
       createdAt: u.createdAt,
       updatedAt: u.updatedAt,
     };
@@ -339,9 +355,13 @@ class PostgresRepository implements FlowPdfRepository {
     roleName: RoleName;
     monthlyQuota: number;
     mustChangePassword?: boolean;
+    trialStartedAt?: Date;
+    trialEndsAt?: Date;
+    trialStatus?: TrialStatus;
   }): Promise<UserRecord> {
     const roleMap = await this.ensureRolesExist();
     const roleId = roleMap[input.roleName];
+    const defaults = computeDefaultTrialWindow();
     const [inserted] = await this.db
       .insert(users)
       .values({
@@ -353,6 +373,9 @@ class PostgresRepository implements FlowPdfRepository {
         isActive: true,
         mustChangePassword: input.mustChangePassword ?? false,
         monthlyQuota: input.monthlyQuota,
+        trialStartedAt: input.trialStartedAt ?? defaults.trialStartedAt,
+        trialEndsAt: input.trialEndsAt ?? defaults.trialEndsAt,
+        trialStatus: input.trialStatus ?? defaults.trialStatus,
       })
       .returning();
     return this.mapUserRow(inserted, input.roleName);
@@ -368,6 +391,9 @@ class PostgresRepository implements FlowPdfRepository {
       isActive: boolean;
       mustChangePassword: boolean;
       monthlyQuota: number;
+      trialStartedAt: Date;
+      trialEndsAt: Date;
+      trialStatus: TrialStatus;
     }>
   ): Promise<UserRecord | null> {
     const updateValues: Partial<typeof users.$inferInsert> = {
@@ -379,6 +405,9 @@ class PostgresRepository implements FlowPdfRepository {
     if (patch.isActive !== undefined) updateValues.isActive = patch.isActive;
     if (patch.mustChangePassword !== undefined) updateValues.mustChangePassword = patch.mustChangePassword;
     if (patch.monthlyQuota !== undefined) updateValues.monthlyQuota = patch.monthlyQuota;
+    if (patch.trialStartedAt !== undefined) updateValues.trialStartedAt = patch.trialStartedAt;
+    if (patch.trialEndsAt !== undefined) updateValues.trialEndsAt = patch.trialEndsAt;
+    if (patch.trialStatus !== undefined) updateValues.trialStatus = patch.trialStatus;
     if (patch.roleName !== undefined) {
       const roleMap = await this.ensureRolesExist();
       updateValues.roleId = roleMap[patch.roleName];
@@ -846,7 +875,22 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       const raw = await fs.readFile(this.storePath, 'utf8');
       const parsed = JSON.parse(raw) as LocalStoreData;
       this.data = {
-        users: (parsed.users || []).map((u) => this.reviveDates(u, ['createdAt', 'updatedAt'])),
+        users: (parsed.users || []).map((u) => {
+          const revived = this.reviveDates(u, [
+            'trialStartedAt',
+            'trialEndsAt',
+            'createdAt',
+            'updatedAt',
+          ]);
+          const fallbackStart = revived.trialStartedAt || revived.createdAt || new Date();
+          return {
+            ...revived,
+            trialStartedAt: fallbackStart,
+            trialEndsAt:
+              revived.trialEndsAt || new Date(fallbackStart.getTime() + 7 * 24 * 60 * 60 * 1000),
+            trialStatus: revived.trialStatus || 'active',
+          };
+        }),
         templates: (parsed.templates || []).map((t) =>
           this.reviveDates(t, ['createdAt', 'updatedAt'])
         ),
@@ -899,6 +943,9 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     roleName: RoleName;
     monthlyQuota: number;
     mustChangePassword?: boolean;
+    trialStartedAt?: Date;
+    trialEndsAt?: Date;
+    trialStatus?: TrialStatus;
   }): Promise<UserRecord> {
     await this.ensureLoaded();
     const lower = input.email.toLowerCase();
@@ -906,6 +953,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       throw new Error('Un compte existe déjà avec cette adresse e-mail.');
     }
     const now = new Date();
+    const defaults = computeDefaultTrialWindow(now);
     const user: UserRecord = {
       id: crypto.randomUUID(),
       email: lower,
@@ -917,6 +965,9 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       isActive: true,
       mustChangePassword: input.mustChangePassword ?? false,
       monthlyQuota: input.monthlyQuota,
+      trialStartedAt: input.trialStartedAt ?? defaults.trialStartedAt,
+      trialEndsAt: input.trialEndsAt ?? defaults.trialEndsAt,
+      trialStatus: input.trialStatus ?? defaults.trialStatus,
       createdAt: now,
       updatedAt: now,
     };
@@ -935,6 +986,9 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       isActive: boolean;
       mustChangePassword: boolean;
       monthlyQuota: number;
+      trialStartedAt: Date;
+      trialEndsAt: Date;
+      trialStatus: TrialStatus;
     }>
   ): Promise<UserRecord | null> {
     await this.ensureLoaded();
@@ -950,6 +1004,9 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     if (patch.isActive !== undefined) user.isActive = patch.isActive;
     if (patch.mustChangePassword !== undefined) user.mustChangePassword = patch.mustChangePassword;
     if (patch.monthlyQuota !== undefined) user.monthlyQuota = patch.monthlyQuota;
+    if (patch.trialStartedAt !== undefined) user.trialStartedAt = patch.trialStartedAt;
+    if (patch.trialEndsAt !== undefined) user.trialEndsAt = patch.trialEndsAt;
+    if (patch.trialStatus !== undefined) user.trialStatus = patch.trialStatus;
     user.updatedAt = new Date();
     await this.persist();
     return user;

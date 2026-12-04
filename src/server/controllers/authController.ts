@@ -9,6 +9,7 @@ import { extractSafeServerError } from '../utils/dbError.ts';
 import { signSessionToken } from '../utils/jwt.ts';
 import { logger } from '../utils/logger.ts';
 import { OPEN_ACCESS_PASSWORD_MARKER } from '../utils/openAccessUser.ts';
+import { computeUserTrialState } from '../utils/trial.ts';
 
 function serializeUser(user: UserRecord, monthlyUsed?: number) {
   return {
@@ -21,6 +22,7 @@ function serializeUser(user: UserRecord, monthlyUsed?: number) {
     mustChangePassword: user.mustChangePassword,
     monthlyQuota: user.monthlyQuota,
     ...(monthlyUsed !== undefined ? { monthlyUsed } : {}),
+    trial: computeUserTrialState(user),
     createdAt: user.createdAt,
   };
 }

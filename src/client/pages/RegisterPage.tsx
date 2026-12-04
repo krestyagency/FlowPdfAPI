@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Building2, Lock, Mail, User } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo.tsx';
+import { PublicLayout } from '../components/PublicLayout.tsx';
 import { AlertBanner, Button, INPUT_CLASS } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
@@ -28,7 +29,9 @@ export function RegisterPage() {
       notify(
         'Compte créé avec succès',
         'success',
-        user.role === 'admin' ? 'Vous disposez des droits administrateur.' : 'Modèles de démarrage ajoutés.'
+        user.role === 'admin'
+          ? 'Essai gratuit de 7 jours activé · Droits administrateur.'
+          : 'Essai gratuit de 7 jours activé · Modèles de démarrage ajoutés.'
       );
       navigate('/dashboard', true);
     } catch (err) {
@@ -40,8 +43,9 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-slate-200 rounded-[10px] overflow-hidden">
+    <PublicLayout>
+      <div className="py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
+        <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-slate-200 rounded-[10px] overflow-hidden">
         <div className="bg-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5">
@@ -57,16 +61,16 @@ export function RegisterPage() {
           </div>
 
           <div className="mt-10 pt-5 border-t border-slate-800 space-y-2 text-xs text-slate-300">
-            <p>01. Éditeur HTML/CSS avec variables JSON et aperçu en direct</p>
-            <p>02. Endpoint API REST sécurisé par clé d’API dédiée</p>
-            <p>03. Protection intégrée contre les scripts et URL internes</p>
+            <p>01. Essai gratuit de 7 jours sans carte bancaire</p>
+            <p>02. Éditeur HTML/CSS avec variables JSON et aperçu en direct</p>
+            <p>03. Endpoint API REST sécurisé et compatible n8n</p>
           </div>
         </div>
 
         <div className="p-8 sm:p-10 flex flex-col justify-center">
           <h2 className="font-display text-lg font-bold text-slate-900">Créer un compte FlowPDF</h2>
           <p className="text-xs text-slate-500 mt-1">
-            Renseignez vos informations pour accéder à la plateforme.
+            Démarrez votre essai gratuit de 7 jours, sans carte bancaire.
           </p>
 
           {hasUsers === false && (
@@ -185,7 +189,8 @@ export function RegisterPage() {
             </button>
           </p>
         </div>
+        </div>
       </div>
-    </div>
+    </PublicLayout>
   );
 }

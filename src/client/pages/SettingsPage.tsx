@@ -242,7 +242,7 @@ export function SettingsPage() {
         {/* 1. Informations du compte */}
         <SectionCard title="Informations du compte">
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-4 border-b border-slate-100 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-slate-100 text-xs">
               <div className="min-w-0">
                 <p className="text-slate-500">Adresse e-mail</p>
                 <p className="font-mono text-slate-900 font-medium mt-0.5 truncate">{user?.email}</p>
@@ -258,6 +258,24 @@ export function SettingsPage() {
                 <p className="font-mono tabular-nums text-slate-900 font-medium mt-0.5">
                   {user?.monthlyUsed ?? 0} / {user?.monthlyQuota ?? 250} PDF
                 </p>
+              </div>
+              <div>
+                <p className="text-slate-500">Essai gratuit (7 jours)</p>
+                {user?.trial ? (
+                  <p
+                    className={`font-medium mt-0.5 ${
+                      user.trial.isExpired ? 'text-amber-700' : 'text-slate-900'
+                    }`}
+                  >
+                    {user.trial.isExpired
+                      ? `Expiré le ${new Date(user.trial.endsAt).toLocaleDateString('fr-FR')}`
+                      : `${user.trial.daysRemaining} j restant(s) · fin le ${new Date(
+                          user.trial.endsAt
+                        ).toLocaleDateString('fr-FR')}`}
+                  </p>
+                ) : (
+                  <p className="text-slate-900 font-medium mt-0.5">Actif</p>
+                )}
               </div>
             </div>
 

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Lock, Mail } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo.tsx';
+import { PublicLayout } from '../components/PublicLayout.tsx';
 import { AlertBanner, Button, INPUT_CLASS } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
@@ -34,8 +35,9 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-slate-200 rounded-[10px] overflow-hidden">
+    <PublicLayout>
+      <div className="py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
+        <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-slate-200 rounded-[10px] overflow-hidden">
         <div className="bg-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5">
@@ -154,7 +156,8 @@ export function LoginPage() {
             </button>
           </p>
         </div>
+        </div>
       </div>
-    </div>
+    </PublicLayout>
   );
 }

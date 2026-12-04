@@ -2,6 +2,7 @@ import type { Response, NextFunction } from 'express';
 import { getRepository } from '../db/repository.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import { AppError } from '../middleware/errorHandler.ts';
+import { computeUserTrialState, type TrialStatus } from '../utils/trial.ts';
 
 export async function getAdminOverview(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
@@ -22,6 +23,7 @@ export async function getAdminOverview(_req: AuthenticatedRequest, res: Response
         role: u.roleName,
         isActive: u.isActive,
         monthlyQuota: u.monthlyQuota,
+        trial: computeUserTrialState(u),
         createdAt: u.createdAt,
       })),
       auditLogs: logs,
@@ -38,6 +40,8 @@ export async function adminUpdateUser(req: AuthenticatedRequest, res: Response, 
       roleName?: 'admin' | 'user';
       isActive?: boolean;
       monthlyQuota?: number;
+      trialStatus?: TrialStatus;
+      trialEndsAt?: string;
     };
 
     if (targetId === req.currentUser!.id && body.isActive === false) {
@@ -48,7 +52,13 @@ export async function adminUpdateUser(req: AuthenticatedRequest, res: Response, 
     }
 
     const repo = getRepository();
-    const updated = await repo.updateUser(targetId, body);
+    const updated = await repo.updateUser(targetId, {
+      ...(body.roleName !== undefined ? { roleName: body.roleName } : {}),
+      ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
+      ...(body.monthlyQuota !== undefined ? { monthlyQuota: body.monthlyQuota } : {}),
+      ...(body.trialStatus !== undefined ? { trialStatus: body.trialStatus } : {}),
+      ...(body.trialEndsAt !== undefined ? { trialEndsAt: new Date(body.trialEndsAt) } : {}),
+    });
     if (!updated) {
       throw new AppError(404, 'Utilisateur introuvable.', 'USER_NOT_FOUND');
     }
@@ -71,6 +81,7 @@ export async function adminUpdateUser(req: AuthenticatedRequest, res: Response, 
         role: updated.roleName,
         isActive: updated.isActive,
         monthlyQuota: updated.monthlyQuota,
+        trial: computeUserTrialState(updated),
         createdAt: updated.createdAt,
       },
     });

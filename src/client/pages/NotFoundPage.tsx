@@ -1,10 +1,14 @@
 import { ArrowLeft } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo.tsx';
 import { Button } from '../components/ui/Primitives.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
 import { useRouter } from '../lib/router.tsx';
 
 export function NotFoundPage() {
+  const { user } = useAuth();
   const { navigate } = useRouter();
+  const targetPath = user ? '/dashboard' : '/';
+  const targetLabel = user ? 'Revenir au tableau de bord' : 'Retour à l’accueil';
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
@@ -15,9 +19,9 @@ export function NotFoundPage() {
         La ressource ou la page demandée n’existe pas ou a été déplacée.
       </p>
       <div className="mt-5">
-        <Button variant="primary" size="md" onClick={() => navigate('/dashboard')}>
+        <Button variant="primary" size="md" onClick={() => navigate(targetPath)}>
           <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
-          <span>Revenir au tableau de bord</span>
+          <span>{targetLabel}</span>
         </Button>
       </div>
     </div>

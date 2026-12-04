@@ -36,6 +36,9 @@ export const users = pgTable('users', {
   isActive: boolean('is_active').notNull().default(true),
   mustChangePassword: boolean('must_change_password').notNull().default(false),
   monthlyQuota: integer('monthly_quota').notNull().default(250),
+  trialStartedAt: timestamp('trial_started_at', { withTimezone: true }).defaultNow().notNull(),
+  trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }).defaultNow().notNull(),
+  trialStatus: text('trial_status').notNull().default('active'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });

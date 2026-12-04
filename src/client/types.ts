@@ -1,5 +1,13 @@
 export type UserRole = 'admin' | 'user';
 
+export interface UserTrialState {
+  status: 'active' | 'expired' | 'exempt';
+  startedAt: string;
+  endsAt: string;
+  daysRemaining: number;
+  isExpired: boolean;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -10,6 +18,7 @@ export interface User {
   mustChangePassword?: boolean;
   monthlyQuota: number;
   monthlyUsed?: number;
+  trial?: UserTrialState;
   createdAt: string;
 }
 

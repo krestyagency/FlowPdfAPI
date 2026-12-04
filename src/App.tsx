@@ -8,8 +8,11 @@ import { ApiDocsPage } from './client/pages/ApiDocsPage.tsx';
 import { DashboardPage } from './client/pages/DashboardPage.tsx';
 import { GeneratePdfPage } from './client/pages/GeneratePdfPage.tsx';
 import { HistoryPage } from './client/pages/HistoryPage.tsx';
+import { HomePage } from './client/pages/HomePage.tsx';
 import { LoginPage } from './client/pages/LoginPage.tsx';
 import { NotFoundPage } from './client/pages/NotFoundPage.tsx';
+import { OffersPage } from './client/pages/OffersPage.tsx';
+import { PricingPage } from './client/pages/PricingPage.tsx';
 import { RegisterPage } from './client/pages/RegisterPage.tsx';
 import { ServerErrorPage } from './client/pages/ServerErrorPage.tsx';
 import { SettingsPage } from './client/pages/SettingsPage.tsx';
@@ -17,10 +20,14 @@ import { TemplateEditorPage } from './client/pages/TemplateEditorPage.tsx';
 import { TemplatesPage } from './client/pages/TemplatesPage.tsx';
 
 function AppRoutes() {
-  const { user, loading, hasUsers, authRequired } = useAuth();
+  const { user, loading, authRequired } = useAuth();
   const { pathname, navigate } = useRouter();
 
-  const isAuthPage = pathname === '/login' || pathname === '/register';
+  const isPublicLanding =
+    pathname === '/' || pathname === '/offres' || pathname === '/tarifs';
+  const isLoginRoute = pathname === '/login' || pathname === '/connexion';
+  const isRegisterRoute = pathname === '/register' || pathname === '/inscription';
+  const isAuthPage = isLoginRoute || isRegisterRoute;
 
   useEffect(() => {
     if (loading) return;
@@ -30,14 +37,18 @@ function AppRoutes() {
       }
       return;
     }
-    if (!user && !isAuthPage && pathname !== '/error-500') {
-      navigate(hasUsers === false ? '/register' : '/login', true);
-    } else if (user && user.mustChangePassword && pathname !== '/settings') {
+    if (!user && !isPublicLanding && !isAuthPage && pathname !== '/error-500') {
+      navigate('/login', true);
+    } else if (user && user.mustChangePassword && pathname !== '/settings' && !isPublicLanding) {
       navigate('/settings', true);
     } else if (user && isAuthPage && !user.mustChangePassword) {
       navigate('/dashboard', true);
     }
-  }, [loading, user, hasUsers, authRequired, isAuthPage, pathname, navigate]);
+  }, [loading, user, authRequired, isPublicLanding, isAuthPage, pathname, navigate]);
+
+  if (pathname === '/') return <HomePage />;
+  if (pathname === '/offres') return <OffersPage />;
+  if (pathname === '/tarifs') return <PricingPage />;
 
   if (loading) {
     return (
@@ -50,17 +61,17 @@ function AppRoutes() {
   if (pathname === '/error-500') return <ServerErrorPage />;
 
   if (authRequired) {
-    if (pathname === '/login') return <LoginPage />;
-    if (pathname === '/register') return <RegisterPage />;
+    if (isLoginRoute) return <LoginPage />;
+    if (isRegisterRoute) return <RegisterPage />;
 
     if (!user) {
-      return hasUsers === false ? <RegisterPage /> : <LoginPage />;
+      return <LoginPage />;
     }
   } else if (!user) {
     return <ServerErrorPage />;
   }
 
-  if (pathname === '/' || pathname === '/dashboard' || isAuthPage) return <DashboardPage />;
+  if (pathname === '/dashboard' || isAuthPage) return <DashboardPage />;
   if (pathname === '/templates') return <TemplatesPage />;
   if (pathname === '/templates/new') return <TemplateEditorPage />;
 

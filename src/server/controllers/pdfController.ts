@@ -19,6 +19,7 @@ import {
   testStorageAccess,
 } from '../utils/storage.ts';
 import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
+import { computeUserTrialState } from '../utils/trial.ts';
 
 function slugifyFileName(title: string): string {
   const base = title
@@ -119,6 +120,18 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
   let resolvedOrientation: 'portrait' | 'landscape' = body.orientation || 'portrait';
 
   try {
+    step = 'check_trial_status';
+    if (req.authMethod !== 'open_access') {
+      const trial = computeUserTrialState(user);
+      if (trial.isExpired) {
+        throw new AppError(
+          403,
+          'Votre essai gratuit de 7 jours est expiré. Choisissez une offre pour continuer à générer des PDF.',
+          'TRIAL_EXPIRED'
+        );
+      }
+    }
+
     step = 'check_monthly_quota';
     const monthlyUsed = await repo.countMonthlyGenerations(user.id);
     if (monthlyUsed >= user.monthlyQuota) {

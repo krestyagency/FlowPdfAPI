@@ -33,9 +33,10 @@ const DEFAULT_RAW_HTML = `<html>
 </html>`;
 
 export function GeneratePdfPage() {
-  const { search } = useRouter();
+  const { search, navigate } = useRouter();
   const { notify } = useToast();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const isTrialExpired = Boolean(user?.trial?.isExpired);
 
   const urlParams = new URLSearchParams(search);
   const initialTemplateParam = urlParams.get('templateId');
@@ -408,7 +409,7 @@ export function GeneratePdfPage() {
       primaryAction={{
         label: generating ? 'Génération...' : 'Lancer la génération',
         onClick: handleGenerate,
-        disabled: generating,
+        disabled: generating || isTrialExpired,
       }}
     >
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
@@ -445,6 +446,25 @@ export function GeneratePdfPage() {
           }
         >
           <div className="space-y-4">
+            {isTrialExpired && (
+              <AlertBanner variant="warning" title="Essai gratuit expiré">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <span>
+                    Votre essai gratuit de 7 jours est expiré. La génération de nouveaux PDF est
+                    suspendue.
+                  </span>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => navigate('/tarifs')}
+                    className="shrink-0"
+                  >
+                    Voir les tarifs
+                  </Button>
+                </div>
+              </AlertBanner>
+            )}
+
             {errorMsg && (
               <AlertBanner variant="error" onDismiss={() => setErrorMsg(null)}>
                 {errorMsg}
@@ -605,7 +625,12 @@ export function GeneratePdfPage() {
             )}
 
             <div className="pt-2 border-t border-slate-100 flex justify-end">
-              <Button variant="primary" size="md" disabled={generating} onClick={handleGenerate}>
+              <Button
+                variant="primary"
+                size="md"
+                disabled={generating || isTrialExpired}
+                onClick={handleGenerate}
+              >
                 <Play className="w-4 h-4" strokeWidth={1.75} />
                 <span>{generating ? 'Génération en cours...' : 'Générer le PDF'}</span>
               </Button>

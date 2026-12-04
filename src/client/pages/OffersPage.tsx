@@ -1,0 +1,193 @@
+import { ArrowRight, Check, Clock } from 'lucide-react';
+import { PublicLayout } from '../components/PublicLayout.tsx';
+import { Button } from '../components/ui/Primitives.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { useRouter } from '../lib/router.tsx';
+
+const AVAILABLE_CAPABILITIES = [
+  {
+    title: 'Génération PDF depuis HTML brut & CSS',
+    description:
+      'Transformez n’importe quel document HTML5 et CSS personnalisé en PDF, sans structure imposée.',
+  },
+  {
+    title: 'Moteur rapide Puppeteer / Chromium',
+    description:
+      'Rendu fidèle des mises en page modernes, tableaux, polices et CSS d’impression dans un conteneur isolé.',
+  },
+  {
+    title: 'Aperçu avant rendu, lecteur intégré et téléchargement',
+    description:
+      'Prévisualisez le HTML sécurisé en direct avant génération, ouvrez le PDF dans l’application, renommez-le ou partagez un lien temporaire.',
+  },
+  {
+    title: 'Historique détaillé des documents',
+    description:
+      'Recherchez, filtrez par statut ou disponibilité, consultez les métadonnées JSON et rejouez une génération existante.',
+  },
+  {
+    title: 'Modèles HTML réutilisables',
+    description:
+      'Centralisez vos modèles avec variables {{variable}}, conditions {{#if}} et boucles {{#each}}, plus trois modèles de démarrage.',
+  },
+  {
+    title: 'Formats PDF professionnels',
+    description:
+      'Prise en charge des formats A4, Letter et Legal, orientation portrait ou paysage, en-têtes, pieds de page et marges configurables.',
+  },
+  {
+    title: 'API REST v1 et intégration n8n',
+    description:
+      'Endpoint POST /api/v1/pdfs/generate avec sortie JSON + URL ou binaire application/pdf, documenté pour cURL et n8n.',
+  },
+  {
+    title: 'Sécurité et gestion des utilisateurs',
+    description:
+      'Clés API hachées, sessions JWT, rôles admin/utilisateur, protection SSRF/XSS, journaux d’audit et purge automatique des fichiers expirés.',
+  },
+];
+
+const UPCOMING_CAPABILITIES = [
+  {
+    title: 'Conversion depuis Markdown et URL publique',
+    description:
+      'Générez un PDF à partir d’un texte Markdown ou d’une page web publique autorisée.',
+  },
+  {
+    title: 'En-têtes et numérotation avancée sur HTML brut',
+    description:
+      'Options dédiées de pagination automatique et pieds de page paramétrables directement sur les requêtes HTML brutes.',
+  },
+  {
+    title: 'Webhooks et notifications asynchrones',
+    description:
+      'Recevez un événement signé HMAC sur votre serveur ou workflow lors de la fin ou de l’échec d’une génération.',
+  },
+  {
+    title: 'Compression, fusion et protection par mot de passe',
+    description:
+      'Optimisez le poids des fichiers, assemblez plusieurs PDF et chiffrez les documents sensibles.',
+  },
+  {
+    title: 'Gestion des abonnements et paiement en ligne',
+    description:
+      'Activation automatisée des offres payantes, facturation et changement de palier depuis votre espace.',
+  },
+];
+
+export function OffersPage() {
+  const { user } = useAuth();
+  const { navigate } = useRouter();
+  const primaryTarget = user ? '/dashboard' : '/register';
+
+  return (
+    <PublicLayout>
+      <section className="bg-white border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+          <p className="text-xs font-medium text-blue-700">Offres &amp; fonctionnalités</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-slate-900 mt-2 max-w-3xl text-balance">
+            Des capacités concrètes disponibles dès aujourd’hui, une feuille de route transparente
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 mt-3 max-w-2xl leading-relaxed">
+            FlowPDF distingue clairement les fonctionnalités actives dès votre inscription des
+            évolutions en cours de préparation.
+          </p>
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+        {/* Available capabilities */}
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-bold text-slate-900">
+              01. Fonctionnalités disponibles maintenant
+            </h2>
+            <span className="text-xs text-slate-500">
+              Incluses pendant l’essai gratuit de 7 jours
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {AVAILABLE_CAPABILITIES.map((item) => (
+              <div
+                key={item.title}
+                className="bg-white border border-slate-200 rounded-[10px] p-5 flex items-start gap-3.5"
+              >
+                <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-4 h-4" strokeWidth={2} />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-sm font-semibold text-slate-900">
+                      {item.title}
+                    </h3>
+                    <span className="text-[11px] font-medium text-emerald-700">
+                      · Disponible
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Upcoming capabilities */}
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-xl font-bold text-slate-900">
+              02. Évolutions prévues
+            </h2>
+            <span className="text-xs text-slate-500">
+              Déploiement progressif sans casser vos intégrations existantes
+            </span>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-[10px] divide-y divide-slate-200">
+            {UPCOMING_CAPABILITIES.map((item) => (
+              <div
+                key={item.title}
+                className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <h3 className="font-display text-sm font-semibold text-slate-900">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.description}</p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
+                  <Clock className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                  <span>Bientôt disponible</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Bottom CTA */}
+        <div className="bg-white border border-slate-200 rounded-[10px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-slate-900">
+              Prêt à essayer FlowPDF sur vos propres documents ?
+            </h2>
+            <p className="text-xs text-slate-600 mt-1">
+              Créez votre compte pour activer immédiatement 7 jours d’essai gratuit sans carte
+              bancaire.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <Button variant="secondary" size="md" onClick={() => navigate('/tarifs')}>
+              Voir les tarifs
+            </Button>
+            <Button variant="primary" size="md" onClick={() => navigate(primaryTarget)}>
+              <span>Commencer gratuitement</span>
+              <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+            </Button>
+          </div>
+        </div>
+      </section>
+    </PublicLayout>
+  );
+}

@@ -94,4 +94,6 @@ export const adminUpdateUserSchema = z.object({
   roleName: z.enum(['admin', 'user']).optional(),
   isActive: z.boolean().optional(),
   monthlyQuota: z.number().int().min(1).max(100_000).optional(),
+  trialStatus: z.enum(['active', 'expired', 'exempt']).optional(),
+  trialEndsAt: z.string().datetime().optional(),
 });

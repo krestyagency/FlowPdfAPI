@@ -5,6 +5,7 @@ import {
   ChevronRight,
   FileCode2,
   FilePlus2,
+  Globe,
   History,
   LayoutDashboard,
   LogOut,
@@ -64,7 +65,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
   ];
 
   const isActive = (path: string) => {
-    if (path === '/dashboard') return pathname === '/' || pathname === '/dashboard';
+    if (path === '/dashboard') return pathname === '/dashboard';
     return pathname === path || pathname.startsWith(`${path}/`);
   };
 
@@ -186,6 +187,15 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
               </p>
               <p className="text-[11px] text-slate-500 truncate mt-0.5">{user.email}</p>
             </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNav('/')}
+            className="w-full h-8 flex items-center gap-2 px-2.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 rounded-lg transition-colors whitespace-nowrap"
+          >
+            <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+            <span>Site public</span>
           </button>
 
           {authRequired && (
@@ -315,6 +325,15 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                         >
                           <BookOpen className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
                           <span>Documentation API</span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => handleNav('/')}
+                          className="w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2 transition-colors"
+                        >
+                          <Globe className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                          <span>Site public</span>
                         </button>
                       </div>
                       {authRequired && (
