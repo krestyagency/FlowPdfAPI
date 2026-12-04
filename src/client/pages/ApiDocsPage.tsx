@@ -47,17 +47,7 @@ export function ApiDocsPage() {
     "output": "json"
   }'`;
 
-  const curlRawBinary = `curl -X POST "${baseUrl}/api/v1/pdfs/generate" \\
-  -H "Authorization: Bearer fpdf_live_VOTRE_TOKEN" \\
-  -H "Content-Type: application/json" \\
-  -d '{
-    "html": "<h1>Document généré</h1><p>Contenu dynamique HTML</p>",
-    "css": "body { font-family: Arial, sans-serif; }",
-    "pageFormat": "A4",
-    "title": "Document PDF",
-    "output": "binary"
-  }' \\
-  --output document.pdf`;
+  const curlRawBinary = `curl -X POST "${baseUrl}/api/v1/pdfs/generate" -H "Authorization: Bearer VOTRE_TOKEN" -H "Content-Type: application/json" -d '{"html":"<h1>Test HTML TO PDF</h1>","title":"Document PDF","pageFormat":"A4","output":"binary"}'`;
 
   const n8nBodyJson = `{
   "html": {{ JSON.stringify($json.html) }},
@@ -130,7 +120,12 @@ export function ApiDocsPage() {
               </div>
             </div>
 
-            <CodeSnippet code={n8nBodyJson} />
+            <div>
+              <p className="text-xs font-medium text-slate-600 mb-2">
+                Body JSON dynamique (à coller dans <span className="font-mono">Body → JSON</span> après import du cURL <span className="font-mono">HTML TO PDF</span>)
+              </p>
+              <CodeSnippet code={n8nBodyJson} />
+            </div>
           </div>
         </SectionCard>
 
