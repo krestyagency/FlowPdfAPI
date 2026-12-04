@@ -14,6 +14,7 @@ describe('Compatibilité workflow n8n -> FlowPDF (/api/auth/login + /api/v1/pdfs
   let prevAuthRequired: string | undefined;
   let suiteRepo: LocalFallbackRepository;
   let jwtToken = '';
+  let apiKey = '';
 
   before(async () => {
     prevAuthRequired = process.env.AUTH_REQUIRED;
@@ -52,6 +53,19 @@ describe('Compatibilité workflow n8n -> FlowPDF (/api/auth/login + /api/v1/pdfs
     const loginBody = (await loginRes.json()) as { token: string };
     assert.ok(loginBody.token);
     jwtToken = loginBody.token;
+
+    const keyRes = await fetch(`${baseUrl}/api/keys`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwtToken}`,
+      },
+      body: JSON.stringify({ name: 'Clé n8n exact cURL' }),
+    });
+    assert.equal(keyRes.status, 201);
+    const keyBody = (await keyRes.json()) as { rawKey: string };
+    assert.ok(keyBody.rawKey.startsWith('fpdf_live_'));
+    apiKey = keyBody.rawKey;
   });
 
   after(async () => {
@@ -87,21 +101,38 @@ describe('Compatibilité workflow n8n -> FlowPDF (/api/auth/login + /api/v1/pdfs
     assert.equal(delRes.status, 200);
   }
 
-  it('Test 1 : génère un PDF binaire à partir d’un HTML simple', async () => {
-    const res = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+  it('Test 1 : génère un PDF binaire à partir du HTML simple exact (cURL Bearer API Key et JWT)', async () => {
+    const simpleHtml = '<h1>Test HTML TO PDF</h1>\n<p>Document généré avec FlowPDF.</p>';
+
+    // Exact reproduction of FlowPDF README / ApiDocsPage cURL using API key Bearer
+    const resApiKey = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
       method: 'POST',
       headers: {
+        Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${jwtToken}`,
       },
       body: JSON.stringify({
-        html: '<h1>Test FlowPDF</h1><p>Document généré depuis n8n.</p>',
-        title: 'test-n8n-simple',
+        html: simpleHtml,
         pageFormat: 'A4',
         output: 'binary',
       }),
     });
-    await assertBinaryPdfResponse(res, 'test-n8n-simple.pdf');
+    await assertBinaryPdfResponse(resApiKey, 'document-pdf.pdf');
+
+    // Same request using JWT Bearer token from /api/auth/login
+    const resJwt = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${jwtToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        html: simpleHtml,
+        pageFormat: 'A4',
+        output: 'binary',
+      }),
+    });
+    await assertBinaryPdfResponse(resJwt, 'document-pdf.pdf');
   });
 
   it('Test 2 : génère un PDF binaire à partir d’un HTML de devis réaliste ($json.html_devis)', async () => {
@@ -192,6 +223,48 @@ describe('Compatibilité workflow n8n -> FlowPDF (/api/auth/login + /api/v1/pdfs
       }),
     });
     await assertBinaryPdfResponse(res, 'test-image-n8n.pdf');
+  });
+
+  it('Test 6 : génère un PDF multi-pages à partir d’un HTML long avec sauts de page', async () => {
+    const sections = Array.from({ length: 45 }, (_, idx) => {
+      return `<h2>Section ${idx + 1}</h2><p>Ligne détaillée de devis numéro ${idx + 1} avec description complète de la prestation automatisée pour vérifier la pagination multi-pages dans FlowPDF.</p>`;
+    }).join('\n');
+    const multiPageHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8" /></head><body><h1>Devis multi-pages</h1>${sections}</body></html>`;
+
+    const res = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwtToken}`,
+      },
+      body: JSON.stringify({
+        html: multiPageHtml,
+        title: 'test-multipage-n8n',
+        pageFormat: 'A4',
+        output: 'binary',
+      }),
+    });
+    assert.equal(res.status, 201);
+    assert.equal(res.headers.get('content-type'), 'application/pdf');
+    const genId = res.headers.get('x-flowpdf-generation-id');
+    assert.ok(genId);
+
+    const buf = Buffer.from(await res.arrayBuffer());
+    assert.ok(buf.length > 0);
+    assert.equal(buf.subarray(0, 5).toString('ascii'), '%PDF-');
+
+    const detailRes = await fetch(`${baseUrl}/api/v1/pdfs/${genId}`, {
+      headers: { Authorization: `Bearer ${jwtToken}` },
+    });
+    assert.equal(detailRes.status, 200);
+    const detailBody = (await detailRes.json()) as { generation: { pageCount: number } };
+    assert.ok(detailBody.generation.pageCount >= 2, `Attendu >= 2 pages, reçu ${detailBody.generation.pageCount}`);
+
+    const delRes = await fetch(`${baseUrl}/api/v1/pdfs/${genId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${jwtToken}` },
+    });
+    assert.equal(delRes.status, 200);
   });
 
   it('retourne les codes d’erreur attendus : 400 (HTML vide), 401 (JWT absent), 413 (corps > 2 Mo)', async () => {
