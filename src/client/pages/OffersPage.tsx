@@ -28,7 +28,7 @@ const AVAILABLE_CAPABILITIES = [
   {
     title: 'Modèles HTML réutilisables',
     description:
-      'Centralisez vos modèles avec variables {{variable}}, conditions {{#if}} et boucles {{#each}}, plus trois modèles de démarrage.',
+      'Centralisez vos modèles avec variables {{variable}}, conditions {{#if}} et boucles {{#each}}, plus 6 modèles professionnels prêts à l’emploi.',
   },
   {
     title: 'Formats PDF professionnels',

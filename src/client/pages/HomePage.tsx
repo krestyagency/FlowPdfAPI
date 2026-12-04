@@ -283,7 +283,7 @@ export function HomePage() {
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" strokeWidth={2} />
-                <span>3 modèles de démarrage prêts à l’emploi</span>
+                <span>6 modèles professionnels prêts à l’emploi</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" strokeWidth={2} />
