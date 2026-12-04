@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
+  Ban,
   Camera,
   Copy,
   Eye,
@@ -66,6 +67,7 @@ export function SettingsPage() {
   const [revealedKeyIds, setRevealedKeyIds] = useState<Record<string, boolean>>({});
   const [keyToRegenerate, setKeyToRegenerate] = useState<ApiKeyItem | null>(null);
   const [keyToRevoke, setKeyToRevoke] = useState<ApiKeyItem | null>(null);
+  const [keyToDelete, setKeyToDelete] = useState<ApiKeyItem | null>(null);
   const [keyActionBusy, setKeyActionBusy] = useState(false);
 
   useEffect(() => {
@@ -229,6 +231,35 @@ export function SettingsPage() {
       const msg = err instanceof Error ? err.message : 'Révocation impossible.';
       setKeysFeedback({ variant: 'error', message: msg });
       notify('Révocation impossible', 'error', msg);
+    } finally {
+      setKeyActionBusy(false);
+    }
+  };
+
+  const confirmDeleteKey = async () => {
+    if (!keyToDelete) return;
+    setKeyActionBusy(true);
+    setKeysFeedback(null);
+    try {
+      await apiRequest(`/api/keys/${keyToDelete.id}/permanent`, { method: 'DELETE' });
+      setSessionRawKeys((prev) => {
+        const next = { ...prev };
+        delete next[keyToDelete.id];
+        return next;
+      });
+      setRevealedKeyIds((prev) => {
+        const next = { ...prev };
+        delete next[keyToDelete.id];
+        return next;
+      });
+      setKeysFeedback({ variant: 'info', message: `Clé « ${keyToDelete.name} » supprimée.` });
+      setKeyToDelete(null);
+      await loadKeys();
+      notify('Clé API supprimée', 'success');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Suppression impossible.';
+      setKeysFeedback({ variant: 'error', message: msg });
+      notify('Suppression impossible', 'error', msg);
     } finally {
       setKeyActionBusy(false);
     }
@@ -487,7 +518,18 @@ export function SettingsPage() {
                       </div>
                     </div>
 
-                    {!k.revokedAt && (
+                    {k.revokedAt ? (
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <Button
+                          variant="danger-outline"
+                          size="sm"
+                          onClick={() => setKeyToDelete(k)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <span>Supprimer</span>
+                        </Button>
+                      </div>
+                    ) : (
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         {rawKey && (
                           <Button
@@ -523,7 +565,7 @@ export function SettingsPage() {
                           size="sm"
                           onClick={() => setKeyToRevoke(k)}
                         >
-                          <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          <Ban className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>Révoquer</span>
                         </Button>
                       </div>
@@ -577,6 +619,17 @@ export function SettingsPage() {
         busy={keyActionBusy}
         onConfirm={confirmRevokeKey}
         onCancel={() => setKeyToRevoke(null)}
+      />
+
+      <ConfirmModal
+        open={Boolean(keyToDelete)}
+        title="Supprimer définitivement cette clé API ?"
+        description={`La clé révoquée « ${keyToDelete?.name ?? ''} » sera supprimée définitivement de votre liste. Cette action est irréversible.`}
+        confirmLabel="Supprimer définitivement"
+        variant="danger"
+        busy={keyActionBusy}
+        onConfirm={confirmDeleteKey}
+        onCancel={() => setKeyToDelete(null)}
       />
 
       <ProfilePhotoModal open={photoModalOpen} onClose={() => setPhotoModalOpen(false)} />

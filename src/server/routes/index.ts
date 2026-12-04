@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { getAdminOverview, adminUpdateUser } from '../controllers/adminController.ts';
-import { createApiKey, listApiKeys, revokeApiKey } from '../controllers/apiKeyController.ts';
+import { createApiKey, deleteApiKey, listApiKeys, revokeApiKey } from '../controllers/apiKeyController.ts';
 import {
   changePassword,
   getMe,
@@ -93,6 +93,7 @@ export function createRouter(): Router {
   router.get('/api/keys', requireAuth, listApiKeys);
   router.post('/api/keys', requireAuth, validateBody(createApiKeySchema), createApiKey);
   router.delete('/api/keys/:id', requireAuth, revokeApiKey);
+  router.delete('/api/keys/:id/permanent', requireAuth, deleteApiKey);
 
   // Admin routes
   router.get('/api/admin/overview', requireAuth, requireAdmin, getAdminOverview);

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { and, count, desc, eq, gte, ilike, lt, ne, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, isNotNull, lt, ne, or, type SQL } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from './index.ts';
 import { ensureMigrationsApplied } from './migrate.ts';
 import {
@@ -226,6 +226,7 @@ export interface FlowPdfRepository {
   findActiveApiKeyByHash(keyHash: string): Promise<ApiKeyRecord | null>;
   touchApiKey(id: string): Promise<void>;
   revokeApiKey(id: string, userId: string): Promise<boolean>;
+  deleteApiKey(id: string, userId: string): Promise<'deleted' | 'not_found' | 'not_revoked'>;
 
   createAuditLog(input: {
     userId: string | null;
@@ -790,6 +791,25 @@ class PostgresRepository implements FlowPdfRepository {
     return updated.length > 0;
   }
 
+  async deleteApiKey(
+    id: string,
+    userId: string
+  ): Promise<'deleted' | 'not_found' | 'not_revoked'> {
+    const rows = await this.db
+      .select({ id: apiKeys.id, revokedAt: apiKeys.revokedAt })
+      .from(apiKeys)
+      .where(and(eq(apiKeys.id, id), eq(apiKeys.userId, userId)))
+      .limit(1);
+    const existing = rows[0];
+    if (!existing) return 'not_found';
+    if (!existing.revokedAt) return 'not_revoked';
+    const deleted = await this.db
+      .delete(apiKeys)
+      .where(and(eq(apiKeys.id, id), eq(apiKeys.userId, userId), isNotNull(apiKeys.revokedAt)))
+      .returning({ id: apiKeys.id });
+    return deleted.length > 0 ? 'deleted' : 'not_found';
+  }
+
   async createAuditLog(input: {
     userId: string | null;
     action: string;
@@ -1328,6 +1348,19 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     key.revokedAt = new Date();
     await this.persist();
     return true;
+  }
+
+  async deleteApiKey(
+    id: string,
+    userId: string
+  ): Promise<'deleted' | 'not_found' | 'not_revoked'> {
+    await this.ensureLoaded();
+    const index = this.data.apiKeys.findIndex((k) => k.id === id && k.userId === userId);
+    if (index === -1) return 'not_found';
+    if (!this.data.apiKeys[index].revokedAt) return 'not_revoked';
+    this.data.apiKeys.splice(index, 1);
+    await this.persist();
+    return 'deleted';
   }
 
   async createAuditLog(input: {

@@ -68,6 +68,8 @@ export async function createApiKey(req: AuthenticatedRequest, res: Response, nex
   }
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function revokeApiKey(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const repo = getRepository();
@@ -81,6 +83,39 @@ export async function revokeApiKey(req: AuthenticatedRequest, res: Response, nex
       action: 'api_key.revoke',
       resourceType: 'api_key',
       resourceId: String(req.params.id),
+      ipAddress: req.ip || null,
+    });
+
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteApiKey(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  try {
+    const keyId = String(req.params.id);
+    if (!UUID_REGEX.test(keyId)) {
+      throw new AppError(404, 'Clé API introuvable.', 'API_KEY_NOT_FOUND');
+    }
+    const repo = getRepository();
+    const outcome = await repo.deleteApiKey(keyId, req.currentUser!.id);
+    if (outcome === 'not_found') {
+      throw new AppError(404, 'Clé API introuvable.', 'API_KEY_NOT_FOUND');
+    }
+    if (outcome === 'not_revoked') {
+      throw new AppError(
+        400,
+        'Révoquez cette clé API avant de la supprimer définitivement.',
+        'API_KEY_NOT_REVOKED'
+      );
+    }
+
+    await repo.createAuditLog({
+      userId: req.currentUser!.id,
+      action: 'api_key.delete',
+      resourceType: 'api_key',
+      resourceId: keyId,
       ipAddress: req.ip || null,
     });
 
