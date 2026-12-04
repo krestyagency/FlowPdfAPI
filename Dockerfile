@@ -1,5 +1,5 @@
 # Étape 1 : Build du frontend React/Vite
-FROM node:22-alpine AS builder
+FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 
 COPY package*.json ./
@@ -8,23 +8,18 @@ RUN if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-f
 COPY . .
 RUN npm run build
 
-# Étape 2 : Image de production légère avec Chromium pour Puppeteer
-FROM node:22-alpine AS runner
+# Étape 2 : Image de production Debian avec Chromium pour Puppeteer (sans Snap)
+FROM node:22-bookworm-slim AS runner
 WORKDIR /app
 
-# Installation de Chromium et polices système pour un rendu PDF fidèle
-RUN apk add --no-cache \
+# Installation de Chromium Debian officiel (sans Snap) et polices système
+RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
-    dbus \
-    fontconfig \
-    nss \
-    freetype \
-    harfbuzz \
+    fonts-liberation \
+    fonts-noto-color-emoji \
     ca-certificates \
-    ttf-freefont \
-    font-noto \
-    font-noto-emoji \
-    su-exec
+    gosu \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV NODE_ENV=production
 ENV PORT=3000
@@ -46,11 +41,11 @@ COPY --from=builder /app/migrations ./migrations
 COPY --from=builder /app/drizzle.config.ts ./drizzle.config.ts
 COPY --from=builder /app/tsconfig.json ./tsconfig.json
 
-RUN mkdir -p /app/storage/pdfs && chown -R node:node /app
+RUN mkdir -p /app/storage/pdfs /tmp/.chromium && chown -R node:node /app /tmp/.chromium
 
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-CMD ["sh", "-c", "mkdir -p /app/storage/pdfs && chown -R node:node /app/storage && exec su-exec node node server.ts"]
+CMD ["sh", "-c", "mkdir -p /app/storage/pdfs /tmp/.chromium && chown -R node:node /app/storage /tmp/.chromium && exec gosu node node server.ts"]

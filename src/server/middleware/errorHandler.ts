@@ -3,6 +3,7 @@ import type { ZodType } from 'zod';
 import { env } from '../config/env.ts';
 import { extractSafeServerError } from '../utils/dbError.ts';
 import { logger } from '../utils/logger.ts';
+import { PdfRenderError } from '../utils/pdfEngine.ts';
 
 export class AppError extends Error {
   statusCode: number;
@@ -64,6 +65,14 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     return res.status(400).json({
       error: 'Corps JSON malformé',
       code: 'INVALID_JSON',
+    });
+  }
+
+  if (err instanceof PdfRenderError) {
+    return res.status(500).json({
+      error: err.message,
+      code: 'PDF_RENDER_ERROR',
+      stage: err.stage,
     });
   }
 

@@ -65,9 +65,9 @@ export interface PdfRenderResult {
 
 const CHROMIUM_BIN_NAMES = [
   'chromium',
-  'chromium-browser',
   'google-chrome',
   'google-chrome-stable',
+  'chromium-browser',
 ];
 
 function isExecutableFile(candidate: string): boolean {
@@ -81,17 +81,52 @@ function isExecutableFile(candidate: string): boolean {
   }
 }
 
+export function isSnapWrapper(candidate: string): boolean {
+  try {
+    const realTarget = fsSync.realpathSync(candidate);
+    if (realTarget.includes('/snap/') || path.basename(realTarget) === 'snap') {
+      return true;
+    }
+    const stat = fsSync.statSync(candidate);
+    if (stat.isFile() && stat.size > 0 && stat.size < 8192) {
+      const content = fsSync.readFileSync(candidate, 'utf8');
+      if (content.startsWith('#!') && /\bsnap\b/i.test(content)) {
+        return true;
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function isUsableChromiumBinary(candidate: string): boolean {
+  return isExecutableFile(candidate) && !isSnapWrapper(candidate);
+}
+
 export function detectChromiumPath(): string | null {
-  const staticCandidates = [
-    env.puppeteerExecutablePath,
+  const configured = env.puppeteerExecutablePath || process.env.PUPPETEER_EXECUTABLE_PATH?.trim() || '';
+  if (configured) {
+    if (isUsableChromiumBinary(configured)) {
+      return configured;
+    }
+    if (isExecutableFile(configured) && isSnapWrapper(configured)) {
+      logger.warn('PUPPETEER_EXECUTABLE_PATH pointe vers un wrapper Snap ignoré', {
+        configuredPath: configured,
+      });
+    } else {
+      return null;
+    }
+  }
+
+  const preferredStaticCandidates = [
     '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
     '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable',
-  ].filter(Boolean);
+  ];
 
-  for (const candidate of staticCandidates) {
-    if (isExecutableFile(candidate)) {
+  for (const candidate of preferredStaticCandidates) {
+    if (isUsableChromiumBinary(candidate)) {
       return candidate;
     }
   }
@@ -100,10 +135,14 @@ export function detectChromiumPath(): string | null {
   for (const dir of pathDirs) {
     for (const bin of CHROMIUM_BIN_NAMES) {
       const candidate = path.join(dir, bin);
-      if (isExecutableFile(candidate)) {
+      if (isUsableChromiumBinary(candidate)) {
         return candidate;
       }
     }
+  }
+
+  if (isUsableChromiumBinary('/usr/bin/chromium-browser')) {
+    return '/usr/bin/chromium-browser';
   }
 
   return null;
@@ -407,13 +446,16 @@ export async function renderWithPuppeteer(
   let page: Page | null = null;
   let stderrTail = '';
 
+  const resolvedExecutablePath =
+    executablePath || process.env.PUPPETEER_EXECUTABLE_PATH || '/usr/bin/chromium';
+
   try {
     userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'flowpdf-chrome-'));
 
     stage = 'puppeteer_launch';
     onStage?.(stage);
     browser = await puppeteer.launch({
-      executablePath,
+      executablePath: resolvedExecutablePath,
       headless: true,
       userDataDir,
       env: {
@@ -511,10 +553,10 @@ export async function renderWithPuppeteer(
     return { buffer, pageCount };
   } catch (err) {
     if (err instanceof PdfRenderError) throw err;
-    const message = err instanceof Error ? err.message : String(err);
+    const message = sanitizeErrorText(err instanceof Error ? err.message : String(err));
     throw new PdfRenderError(`Échec Puppeteer à l’étape "${stage}" : ${message}`, {
       stage,
-      chromiumPath: executablePath,
+      chromiumPath: resolvedExecutablePath,
       chromiumStderr: stderrTail ? sanitizeErrorText(stderrTail) : null,
       cause: err,
     });

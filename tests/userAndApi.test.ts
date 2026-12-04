@@ -489,5 +489,38 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
       setRepositoryForTest(suiteRepo);
     }
   });
+
+  it('retourne une erreur PDF_RENDER_ERROR claire sur POST /api/v1/pdfs/generate si Chromium échoue', async () => {
+    const { env } = await import('../src/server/config/env.ts');
+    const prevEngine = env.pdfEngine;
+    const prevExec = env.puppeteerExecutablePath;
+    env.pdfEngine = 'puppeteer';
+    env.puppeteerExecutablePath = '/chemin/inexistant/chromium';
+
+    const origConsoleError = console.error;
+    console.error = () => {};
+    try {
+      const res = await fetch(`${baseUrl}/api/v1/pdfs/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          html: '<h1>Test PDF</h1>',
+          output: 'binary',
+        }),
+      });
+      assert.equal(res.status, 500);
+      const body = (await res.json()) as { error: string; code: string; stage: string };
+      assert.equal(body.code, 'PDF_RENDER_ERROR');
+      assert.equal(body.stage, 'chromium_detect');
+      assert.ok(body.error.includes('Chromium'));
+    } finally {
+      console.error = origConsoleError;
+      env.pdfEngine = prevEngine;
+      env.puppeteerExecutablePath = prevExec;
+    }
+  });
 });
 

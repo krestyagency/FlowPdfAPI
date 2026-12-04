@@ -119,4 +119,50 @@ describe('Génération PDF et cycle de vie du stockage temporaire', () => {
       env.puppeteerExecutablePath = prevExec;
     }
   });
+
+  it('ignore un wrapper Snap (/usr/bin/chromium-browser) lors de la détection Chromium', async () => {
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { env } = await import('../src/server/config/env.ts');
+    const { detectChromiumPath, isSnapWrapper } = await import('../src/server/utils/pdfEngine.ts');
+
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'flowpdf-snap-test-'));
+    const fakeSnapWrapper = path.join(tmpDir, 'chromium-browser');
+    const fakeRealChromium = path.join(tmpDir, 'chromium');
+
+    await fs.writeFile(
+      fakeSnapWrapper,
+      '#!/bin/sh\necho "Command requires the chromium snap to be installed"\nexec /snap/bin/chromium "$@"\n',
+      { mode: 0o755 }
+    );
+    // Simulate a non-Snap binary (> 8 KB ELF-like payload)
+    await fs.writeFile(fakeRealChromium, Buffer.concat([Buffer.from('\x7fELF'), Buffer.alloc(9000)]), {
+      mode: 0o755,
+    });
+
+    const prevExec = env.puppeteerExecutablePath;
+    const prevEnvExec = process.env.PUPPETEER_EXECUTABLE_PATH;
+    const prevPath = process.env.PATH;
+
+    try {
+      assert.equal(isSnapWrapper(fakeSnapWrapper), true);
+      assert.equal(isSnapWrapper(fakeRealChromium), false);
+
+      env.puppeteerExecutablePath = fakeSnapWrapper;
+      process.env.PUPPETEER_EXECUTABLE_PATH = fakeSnapWrapper;
+      process.env.PATH = tmpDir;
+
+      const detected = detectChromiumPath();
+      assert.notEqual(detected, fakeSnapWrapper);
+      if (detected) {
+        assert.equal(isSnapWrapper(detected), false);
+      }
+    } finally {
+      env.puppeteerExecutablePath = prevExec;
+      if (prevEnvExec === undefined) delete process.env.PUPPETEER_EXECUTABLE_PATH;
+      else process.env.PUPPETEER_EXECUTABLE_PATH = prevEnvExec;
+      process.env.PATH = prevPath;
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+  });
 });
