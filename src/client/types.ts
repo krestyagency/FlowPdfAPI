@@ -49,6 +49,21 @@ export interface PdfTemplate {
   updatedAt: string;
 }
 
+export interface CatalogTemplate {
+  slug: string;
+  name: string;
+  description: string;
+  category: string;
+  htmlContent: string;
+  cssContent: string;
+  headerHtml: string;
+  footerHtml: string;
+  sampleJson: Record<string, unknown>;
+  pageFormat: 'A4' | 'Letter' | 'Legal';
+  orientation: 'portrait' | 'landscape';
+  margins: TemplateMargins;
+}
+
 export interface PdfGeneration {
   id: string;
   templateId: string | null;

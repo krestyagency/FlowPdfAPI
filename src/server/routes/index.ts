@@ -29,6 +29,8 @@ import {
   deleteTemplate,
   duplicateTemplate,
   getTemplate,
+  importCatalogTemplate,
+  listCatalogTemplates,
   listTemplates,
   previewTemplate,
   updateTemplate,
@@ -83,6 +85,8 @@ export function createRouter(): Router {
 
   // Dashboard / App routes (JWT or Cookie or API Key)
   router.get('/api/templates', requireAuth, listTemplates);
+  router.get('/api/templates/catalog', requireAuth, listCatalogTemplates);
+  router.post('/api/templates/catalog/:slug/import', requireAuth, importCatalogTemplate);
   router.post('/api/templates', requireAuth, validateBody(templateSchema), createTemplate);
   router.post('/api/templates/preview', requireAuth, previewTemplate);
   router.get('/api/templates/:id', requireAuth, getTemplate);

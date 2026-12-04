@@ -1,5 +1,6 @@
 import type { Response, NextFunction } from 'express';
 import { getRepository } from '../db/repository.ts';
+import { STARTER_TEMPLATES } from '../db/seedDefaults.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
@@ -183,5 +184,60 @@ export async function previewTemplate(req: AuthenticatedRequest, res: Response, 
         ? err
         : new AppError(400, err instanceof Error ? err.message : 'Erreur d’aperçu', 'PREVIEW_ERROR')
     );
+  }
+}
+
+export async function listCatalogTemplates(
+  _req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    res.json({ catalog: STARTER_TEMPLATES });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function importCatalogTemplate(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const slug = String(req.params.slug);
+    const seed = STARTER_TEMPLATES.find((t) => t.slug === slug);
+    if (!seed) {
+      throw new AppError(404, 'Modèle de bibliothèque introuvable.', 'CATALOG_TEMPLATE_NOT_FOUND');
+    }
+
+    const repo = getRepository();
+    const created = await repo.createTemplate({
+      userId: req.currentUser!.id,
+      name: seed.name,
+      description: seed.description,
+      category: seed.category,
+      htmlContent: seed.htmlContent,
+      cssContent: seed.cssContent,
+      headerHtml: seed.headerHtml,
+      footerHtml: seed.footerHtml,
+      sampleJson: seed.sampleJson,
+      pageFormat: seed.pageFormat,
+      orientation: seed.orientation,
+      margins: seed.margins,
+    });
+
+    await repo.createAuditLog({
+      userId: req.currentUser!.id,
+      action: 'template.import_catalog',
+      resourceType: 'template',
+      resourceId: created.id,
+      ipAddress: req.ip || null,
+      metadata: { slug: seed.slug, name: created.name },
+    });
+
+    res.status(201).json({ template: created });
+  } catch (err) {
+    next(err);
   }
 }
