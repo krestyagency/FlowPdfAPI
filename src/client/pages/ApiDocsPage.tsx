@@ -142,7 +142,7 @@ export function ApiDocsPage() {
         </SectionCard>
 
         <SectionCard
-          title="Téléchargement binaire direct (application/pdf)"
+          title="HTML TO PDF"
           description="POST /api/v1/pdfs/generate"
         >
           <CodeSnippet code={curlRawBinary} />
