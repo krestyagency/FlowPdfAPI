@@ -327,10 +327,11 @@ export function TemplatesPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredMine.map((tpl) => (
+              {filteredMine.map((tpl, idx) => (
                 <article
                   key={tpl.id}
-                  className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#A8C9C9] transition-colors"
+                  style={{ animationDelay: `${Math.min(idx, 5) * 45}ms` }}
+                  className="flow-enter flow-card bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col justify-between"
                 >
                   <div>
                     <TemplateThumbnail
@@ -419,12 +420,13 @@ export function TemplatesPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredCatalog.map((tpl) => {
+            {filteredCatalog.map((tpl, idx) => {
               const busy = importingSlug === tpl.slug;
               return (
                 <article
                   key={tpl.slug}
-                  className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#A8C9C9] transition-colors"
+                  style={{ animationDelay: `${Math.min(idx, 5) * 45}ms` }}
+                  className="flow-enter flow-card bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col justify-between"
                 >
                   <div>
                     <TemplateThumbnail
@@ -493,14 +495,14 @@ export function TemplatesPage() {
       {/* Full Preview Modal */}
       {previewTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
+          className="flow-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="tpl-preview-title"
           onClick={() => setPreviewTarget(null)}
         >
           <div
-            className="w-full max-w-4xl bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col max-h-[90vh] shadow-[0_16px_40px_rgba(7,33,38,0.22)]"
+            className="flow-modal-in w-full max-w-4xl bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col max-h-[90vh] shadow-[0_16px_40px_rgba(7,33,38,0.22)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-5 py-3.5 border-b border-[#DCE7E7] flex items-center justify-between gap-4">

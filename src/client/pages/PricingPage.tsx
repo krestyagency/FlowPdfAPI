@@ -143,17 +143,17 @@ export function PricingPage() {
   return (
     <PublicLayout>
       <section className="bg-white border-b border-[#DCE7E7]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 text-center flow-enter">
           <p className="text-xs font-semibold text-[#0F766E]">Tarifs transparents</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl text-balance">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl mx-auto text-balance">
             Des offres simples à partir de 6 $/mois, précédées de 7 jours d’essai gratuit
           </h1>
-          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl mx-auto leading-relaxed">
             Commencez gratuitement pendant 7 jours sans carte bancaire, puis choisissez le palier
             adapté à votre volume de documents PDF.
           </p>
 
-          <div className="mt-6 max-w-3xl">
+          <div className="mt-6 max-w-3xl mx-auto text-left">
             <AlertBanner variant="info" title="Essai gratuit actif · Paiement en ligne bientôt disponible">
               Aucun moyen de paiement n’est demandé aujourd’hui : votre compte bénéficie
               immédiatement de 7 jours d’essai gratuit avant l’activation de la facturation en ligne.
@@ -163,144 +163,157 @@ export function PricingPage() {
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-        {/* 4 Plan Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-          {PLANS.map((plan) => (
-            <div
-              key={plan.id}
-              className={`rounded-2xl p-6 flex flex-col justify-between gap-6 ${
-                plan.highlighted
-                  ? 'bg-[#0B3137] text-white border-2 border-[#0B3137] shadow-[0_14px_32px_rgba(7,33,38,0.16)]'
-                  : 'bg-white text-[#0D2B30] border border-[#DCE7E7]'
-              }`}
-            >
-              <div className="space-y-4">
-                <div className="space-y-1">
-                  <p
-                    className={`text-xs font-medium ${
-                      plan.highlighted ? 'text-[#7FE3CB]' : 'text-[#59777C]'
-                    }`}
-                  >
-                    {plan.statusLabel}
-                  </p>
-                  <h2
-                    className={`font-display text-lg font-bold ${
-                      plan.highlighted ? 'text-white' : 'text-[#0D2B30]'
-                    }`}
-                  >
-                    {plan.name}
-                  </h2>
-                </div>
+        <div className="space-y-8">
+          <div className="max-w-2xl mx-auto text-center space-y-1.5 flow-enter">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
+              Des formules adaptées à votre volume
+            </h2>
+            <p className="text-xs sm:text-sm text-[#59777C]">
+              Passez de l’essai gratuit de 7 jours à l’Offre de base à 6 $/mois ou à l’Offre
+              professionnelle à 9 $/mois.
+            </p>
+          </div>
 
-                <div
-                  className={`pb-4 border-b ${
-                    plan.highlighted ? 'border-white/15' : 'border-[#EAF1F1]'
-                  }`}
-                >
-                  <div className="flex items-baseline gap-1.5">
-                    <span
-                      className={`font-display text-3xl font-bold tabular-nums ${
+          {/* 4 Plan Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+            {PLANS.map((plan, idx) => (
+              <div
+                key={plan.id}
+                style={{ animationDelay: `${idx * 65}ms` }}
+                className={`flow-enter rounded-2xl p-6 flex flex-col justify-between gap-6 ${
+                  plan.highlighted
+                    ? 'flow-card-dark bg-[#0B3137] text-white border-2 border-[#0B3137] shadow-[0_14px_32px_rgba(7,33,38,0.16)]'
+                    : 'flow-card bg-white text-[#0D2B30] border border-[#DCE7E7]'
+                }`}
+              >
+                <div className="space-y-4">
+                  <div className="space-y-1">
+                    <p
+                      className={`text-xs font-medium ${
+                        plan.highlighted ? 'text-[#7FE3CB]' : 'text-[#59777C]'
+                      }`}
+                    >
+                      {plan.statusLabel}
+                    </p>
+                    <h3
+                      className={`font-display text-lg font-bold ${
                         plan.highlighted ? 'text-white' : 'text-[#0D2B30]'
                       }`}
                     >
-                      {plan.priceDisplay}
-                    </span>
-                    {plan.pricePeriod && (
+                      {plan.name}
+                    </h3>
+                  </div>
+
+                  <div
+                    className={`pb-4 border-b ${
+                      plan.highlighted ? 'border-white/15' : 'border-[#EAF1F1]'
+                    }`}
+                  >
+                    <div className="flex items-baseline gap-1.5">
                       <span
-                        className={`text-xs font-medium ${
-                          plan.highlighted ? 'text-[#9CC4C8]' : 'text-[#59777C]'
+                        className={`font-display text-3xl font-bold tabular-nums ${
+                          plan.highlighted ? 'text-white' : 'text-[#0D2B30]'
                         }`}
                       >
-                        {plan.pricePeriod}
+                        {plan.priceDisplay}
                       </span>
-                    )}
-                  </div>
-                  <p
-                    className={`text-xs mt-1 ${
-                      plan.highlighted ? 'text-[#9CC4C8]' : 'text-[#59777C]'
-                    }`}
-                  >
-                    {plan.subLabel}
-                  </p>
-                </div>
-
-                <p
-                  className={`text-xs leading-relaxed ${
-                    plan.highlighted ? 'text-[#D2ECEA]' : 'text-[#4B6B70]'
-                  }`}
-                >
-                  {plan.description}
-                </p>
-
-                <div className="space-y-2.5">
-                  {plan.advantageHeader && (
+                      {plan.pricePeriod && (
+                        <span
+                          className={`text-xs font-medium ${
+                            plan.highlighted ? 'text-[#9CC4C8]' : 'text-[#59777C]'
+                          }`}
+                        >
+                          {plan.pricePeriod}
+                        </span>
+                      )}
+                    </div>
                     <p
-                      className={`text-[11px] font-semibold ${
-                        plan.highlighted ? 'text-[#7FE3CB]' : 'text-[#0D2B30]'
+                      className={`text-xs mt-1 ${
+                        plan.highlighted ? 'text-[#9CC4C8]' : 'text-[#59777C]'
                       }`}
                     >
-                      {plan.advantageHeader}
+                      {plan.subLabel}
                     </p>
-                  )}
-                  <ul
-                    className={`space-y-2 text-xs ${
-                      plan.highlighted ? 'text-[#EAF7F5]' : 'text-[#274B51]'
+                  </div>
+
+                  <p
+                    className={`text-xs leading-relaxed ${
+                      plan.highlighted ? 'text-[#D2ECEA]' : 'text-[#4B6B70]'
                     }`}
                   >
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <Check
-                          className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
-                            plan.highlighted ? 'text-[#34D399]' : 'text-[#0F766E]'
-                          }`}
-                          strokeWidth={2.2}
-                        />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
+                    {plan.description}
+                  </p>
+
+                  <div className="space-y-2.5">
+                    {plan.advantageHeader && (
+                      <p
+                        className={`text-[11px] font-semibold ${
+                          plan.highlighted ? 'text-[#7FE3CB]' : 'text-[#0D2B30]'
+                        }`}
+                      >
+                        {plan.advantageHeader}
+                      </p>
+                    )}
+                    <ul
+                      className={`space-y-2 text-xs ${
+                        plan.highlighted ? 'text-[#EAF7F5]' : 'text-[#274B51]'
+                      }`}
+                    >
+                      {plan.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2">
+                          <Check
+                            className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                              plan.highlighted ? 'text-[#34D399]' : 'text-[#0F766E]'
+                            }`}
+                            strokeWidth={2.2}
+                          />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  {plan.actionType === 'trial' ? (
+                    plan.highlighted ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate(trialTarget)}
+                        className="w-full h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap"
+                      >
+                        <span>{plan.ctaLabel}</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      </button>
+                    ) : (
+                      <Button
+                        variant={plan.id === 'trial' ? 'primary' : 'secondary'}
+                        size="md"
+                        onClick={() => navigate(trialTarget)}
+                        className="w-full"
+                      >
+                        <span>{plan.ctaLabel}</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                      </Button>
+                    )
+                  ) : (
+                    <Button variant="secondary" size="md" disabled className="w-full">
+                      <span>Sur devis — Bientôt</span>
+                    </Button>
+                  )}
                 </div>
               </div>
-
-              <div className="pt-2">
-                {plan.actionType === 'trial' ? (
-                  plan.highlighted ? (
-                    <button
-                      type="button"
-                      onClick={() => navigate(trialTarget)}
-                      className="w-full h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
-                    >
-                      <span>{plan.ctaLabel}</span>
-                      <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                    </button>
-                  ) : (
-                    <Button
-                      variant={plan.id === 'trial' ? 'primary' : 'secondary'}
-                      size="md"
-                      onClick={() => navigate(trialTarget)}
-                      className="w-full"
-                    >
-                      <span>{plan.ctaLabel}</span>
-                      <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                    </Button>
-                  )
-                ) : (
-                  <Button variant="secondary" size="md" disabled className="w-full">
-                    <span>Sur devis — Bientôt</span>
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         {/* Comparison Table: Offre de base (6 $) vs Offre professionnelle (9 $) */}
-        <div className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden">
+        <div className="flow-enter flow-enter-delay-2 bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden">
           <div className="px-6 py-5 border-b border-[#DCE7E7] text-center">
             <h2 className="font-display text-lg font-bold text-[#0D2B30]">
               Comparatif détaillé : Offre de base vs Offre professionnelle
             </h2>
-            <p className="text-xs text-[#59777C] mt-1">
+            <p className="text-xs text-[#59777C] mt-1 max-w-xl mx-auto">
               Visualisez clairement les avantages inclus dans l’Offre professionnelle pour 3 $/mois de plus.
             </p>
           </div>

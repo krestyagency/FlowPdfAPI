@@ -89,8 +89,8 @@ function MiniSparkBars({ values, accent }: { values: number[]; accent: 'emerald'
         return (
           <span
             key={idx}
-            style={{ height: `${pct}%` }}
-            className={`w-1.5 rounded-t-sm transition-all ${
+            style={{ height: `${pct}%`, animationDelay: `${idx * 45}ms` }}
+            className={`flow-bar-rise w-1.5 rounded-t-sm transition-all duration-500 ease-out ${
               v === 0 ? 'bg-[#E3ECEC]' : isHighlight ? fillClass : mutedClass
             }`}
           />
@@ -126,6 +126,7 @@ function SemiGauge({ percent, warning }: { percent: number; warning: boolean }) 
         strokeLinecap="round"
         strokeDasharray={circumference}
         strokeDashoffset={offset}
+        className="transition-[stroke-dashoffset,stroke] duration-700 ease-out"
       />
     </svg>
   );
@@ -166,6 +167,7 @@ function RingProgress({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
+          className="transition-[stroke-dashoffset] duration-700 ease-out"
         />
       </svg>
       <span
@@ -509,7 +511,7 @@ export function DashboardPage() {
         {/* Top KPI Row (4 cards with sparklines & tinted icon tiles) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           {/* KPI 1: Documents générés */}
-          <div className="bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
+          <div className="flow-enter flow-card bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="w-7 h-7 rounded-lg bg-[#E2F5EE] text-[#0F766E] flex items-center justify-center shrink-0">
@@ -528,7 +530,7 @@ export function DashboardPage() {
           </div>
 
           {/* KPI 2: Taux de réussite */}
-          <div className="bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
+          <div className="flow-enter flow-enter-delay-1 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="w-7 h-7 rounded-lg bg-[#E4F2F6] text-[#0D4A52] flex items-center justify-center shrink-0">
@@ -552,7 +554,7 @@ export function DashboardPage() {
           </div>
 
           {/* KPI 3: Modèles enregistrés */}
-          <div className="bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
+          <div className="flow-enter flow-enter-delay-2 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="w-7 h-7 rounded-lg bg-[#E2F5EE] text-[#059669] flex items-center justify-center shrink-0">
@@ -576,7 +578,7 @@ export function DashboardPage() {
           </div>
 
           {/* KPI 4: Clés API actives */}
-          <div className="bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
+          <div className="flow-enter flow-enter-delay-3 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-4 sm:p-5 flex items-end justify-between gap-3">
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-center gap-2">
                 <span
@@ -614,9 +616,9 @@ export function DashboardPage() {
         </div>
 
         {/* Middle Visual Analytics Bento (Gauge + Donut + 7-day Trend Area) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch flow-enter flow-enter-delay-1">
           {/* Card 1: Monthly Quota Semi-Circular Gauge */}
-          <div className="lg:col-span-3 bg-white border border-[#DCE7E7] rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div className="lg:col-span-3 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-5 flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-semibold text-[#0D2B30]">Quota mensuel</h3>
               <span className="text-[11px] font-mono text-[#59777C] tabular-nums">
@@ -646,7 +648,7 @@ export function DashboardPage() {
           </div>
 
           {/* Card 2: Source Distribution Donut */}
-          <div className="lg:col-span-4 bg-white border border-[#DCE7E7] rounded-2xl p-5 flex flex-col justify-between gap-4">
+          <div className="lg:col-span-4 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-5 flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-semibold text-[#0D2B30]">
                 Répartition par source
@@ -678,6 +680,7 @@ export function DashboardPage() {
                       strokeWidth="16"
                       strokeDasharray={seg.dashArray}
                       strokeDashoffset={seg.dashOffset}
+                      className="transition-[stroke-dasharray,stroke-dashoffset] duration-700 ease-out"
                     />
                   ))}
                 </svg>
@@ -720,7 +723,7 @@ export function DashboardPage() {
           </div>
 
           {/* Card 3: 7-Day Activity Area Chart */}
-          <div className="lg:col-span-5 bg-white border border-[#DCE7E7] rounded-2xl p-5 flex flex-col justify-between gap-3">
+          <div className="lg:col-span-5 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-5 flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-sm font-semibold text-[#0D2B30]">
@@ -825,10 +828,10 @@ export function DashboardPage() {
         </div>
 
         {/* Bottom Highlight Row (AeuxGlobal bottom motif: 2 stacked metric banners + rich petrol CTA card) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch flow-enter flow-enter-delay-2">
           <div className="lg:col-span-6 grid grid-cols-1 gap-4">
             {/* Dark Petrol Performance Banner */}
-            <div className="bg-[#0B3137] text-white rounded-2xl px-5 py-4 flex items-center gap-4">
+            <div className="flow-card-dark bg-[#0B3137] text-white rounded-2xl px-5 py-4 flex items-center gap-4">
               <RingProgress
                 percent={
                   avgDuration === null ? 0 : Math.max(12, Math.min(100, Math.round(100 - avgDuration / 40)))
@@ -850,14 +853,14 @@ export function DashboardPage() {
                 type="button"
                 onClick={() => navigate('/history')}
                 aria-label="Consulter l'historique détaillé"
-                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors shrink-0"
+                className="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 shrink-0"
               >
                 <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
               </button>
             </div>
 
             {/* Soft Mint Availability Banner */}
-            <div className="bg-[#E5F2EE] border border-[#CBE2DC] text-[#0D2B30] rounded-2xl px-5 py-4 flex items-center gap-4">
+            <div className="flow-card bg-[#E5F2EE] border border-[#CBE2DC] text-[#0D2B30] rounded-2xl px-5 py-4 flex items-center gap-4">
               <RingProgress
                 percent={availabilityPct}
                 valueLabel={completedDocs.length === 0 ? '—' : `${availabilityPct}%`}
@@ -876,7 +879,7 @@ export function DashboardPage() {
                 type="button"
                 onClick={() => navigate('/history')}
                 aria-label="Voir les fichiers disponibles"
-                className="p-2 rounded-xl bg-white hover:bg-[#F3F8F8] text-[#0D4A52] border border-[#CBE2DC] transition-colors shrink-0"
+                className="p-2 rounded-xl bg-white hover:bg-[#F3F8F8] active:scale-95 text-[#0D4A52] border border-[#CBE2DC] transition-all duration-200 shrink-0"
               >
                 <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
               </button>
@@ -884,7 +887,7 @@ export function DashboardPage() {
           </div>
 
           {/* Rich Emerald-Petrol Action Banner */}
-          <div className="lg:col-span-6 bg-gradient-to-br from-[#0B3137] via-[#0E4A50] to-[#126B5D] text-white rounded-2xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
+          <div className="lg:col-span-6 flow-card-dark bg-gradient-to-br from-[#0B3137] via-[#0E4A50] to-[#126B5D] text-white rounded-2xl p-6 flex flex-col justify-between gap-5 relative overflow-hidden">
             <div className="flex items-start justify-between gap-4 relative z-10">
               <div className="space-y-2 max-w-md">
                 <p className="text-xs font-medium text-[#7FE3CB]">API REST &amp; Automatisation n8n</p>
@@ -900,7 +903,7 @@ export function DashboardPage() {
                 type="button"
                 onClick={() => navigate('/api-docs')}
                 aria-label="Ouvrir la documentation API"
-                className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors shrink-0"
+                className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 shrink-0"
               >
                 <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
               </button>
@@ -910,7 +913,7 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => navigate('/generate')}
-                className="h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-xs font-semibold inline-flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap"
               >
                 <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.9} />
                 <span>Générer un PDF</span>
@@ -918,7 +921,7 @@ export function DashboardPage() {
               <button
                 type="button"
                 onClick={() => navigate('/api-docs')}
-                className="h-9 px-4 rounded-xl bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="h-9 px-4 rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.98] border border-white/20 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
                 <span>Documentation cURL &amp; n8n</span>
@@ -928,7 +931,7 @@ export function DashboardPage() {
         </div>
 
         {/* Operational Workspace Row: Recent Generations Table + Formats & Quick Actions */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start flow-enter flow-enter-delay-3">
           <SectionCard
             title="Générations récentes"
             className="lg:col-span-2"
@@ -1060,7 +1063,7 @@ export function DashboardPage() {
                     </div>
                     <div className="h-2 bg-[#E8F1F1] rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-[#0F766E] rounded-full transition-all"
+                        className="h-full bg-[#0F766E] rounded-full transition-[width] duration-700 ease-out"
                         style={{ width: `${item.widthPct}%` }}
                       />
                     </div>

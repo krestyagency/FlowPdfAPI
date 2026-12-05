@@ -122,7 +122,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#DCE7E7] bg-white px-4 py-4 space-y-3">
+          <div className="flow-enter md:hidden border-t border-[#DCE7E7] bg-white px-4 py-4 space-y-3">
             <nav aria-label="Navigation mobile" className="flex flex-col space-y-1">
               {navLinks.map((link) => {
                 const active = isLinkActive(link.path);
@@ -168,7 +168,9 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         )}
       </header>
 
-      <main className="flex-1">{children}</main>
+      <main key={pathname} className="flex-1 flow-enter">
+        {children}
+      </main>
 
       <footer className="bg-white border-t border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">

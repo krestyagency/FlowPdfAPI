@@ -117,7 +117,7 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B3137]/45 backdrop-blur-[1px]"
+      className="flow-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B3137]/45 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pdf-preview-modal-title"
@@ -126,7 +126,7 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
       }}
     >
       <div
-        className="w-full max-w-5xl bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] shadow-[0_20px_50px_rgba(11,49,55,0.22)]"
+        className="flow-modal-in w-full max-w-5xl bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] shadow-[0_20px_50px_rgba(11,49,55,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-[#E3ECEC] flex flex-wrap items-center justify-between gap-3">

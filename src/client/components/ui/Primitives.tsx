@@ -45,7 +45,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center font-medium transition-all duration-200 ease-out active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:pointer-events-none ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
       {children}
@@ -96,7 +96,7 @@ export function SectionCard({
 
   return (
     <section
-      className={`bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden ${className}`}
+      className={`bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden transition-[border-color,box-shadow] duration-200 ${className}`}
     >
       {hasHeader && (
         <div className="px-5 py-4 border-b border-[#EAF1F1] flex flex-wrap items-center justify-between gap-3">
@@ -161,7 +161,7 @@ export function AlertBanner({
   return (
     <div
       role={variant === 'error' || variant === 'warning' ? 'alert' : 'status'}
-      className={`flex items-start gap-2.5 px-3.5 py-2.5 border rounded-xl text-xs ${ALERT_STYLES[variant]} ${className}`}
+      className={`flow-enter flex items-start gap-2.5 px-3.5 py-2.5 border rounded-xl text-xs ${ALERT_STYLES[variant]} ${className}`}
     >
       <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${iconColor}`} strokeWidth={1.75} />
       <div className="flex-1 min-w-0 leading-relaxed">
@@ -240,7 +240,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
+      className="flow-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
@@ -249,7 +249,7 @@ export function ConfirmModal({
       }}
     >
       <div
-        className="w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
+        className="flow-modal-in w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">

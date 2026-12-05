@@ -446,7 +446,7 @@ export function HistoryPage() {
       {/* Modale de renommage */}
       {renameDoc && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
+          className="flow-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="rename-modal-title"
@@ -455,7 +455,7 @@ export function HistoryPage() {
           }}
         >
           <div
-            className="w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
+            className="flow-modal-in w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
@@ -504,14 +504,14 @@ export function HistoryPage() {
       {/* Modale de détail & diagnostic */}
       {detailDoc && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
+          className="flow-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="detail-modal-title"
           onClick={() => setDetailDoc(null)}
         >
           <div
-            className="w-full max-w-lg bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-auto shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
+            className="flow-modal-in w-full max-w-lg bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 max-h-[85vh] overflow-auto shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3">

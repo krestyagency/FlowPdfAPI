@@ -215,7 +215,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           aria-current={active ? 'page' : undefined}
           title={item.label}
           aria-label={item.label}
-          className={`relative h-10 flex items-center justify-center transition-colors whitespace-nowrap ${
+          className={`relative h-10 flex items-center justify-center transition-all duration-200 whitespace-nowrap ${
             active
               ? 'z-10 w-full pr-3 bg-[#F1F6F6] text-[#0B3137] rounded-l-full rounded-r-none'
               : 'w-12 mr-3 text-[#B5D2D6] hover:bg-white/10 hover:text-white rounded-xl'
@@ -223,7 +223,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         >
           {concaveCutouts}
           <Icon
-            className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#0F766E]' : 'text-[#89B5BA]'}`}
+            className={`w-[18px] h-[18px] shrink-0 transition-transform duration-200 ${active ? 'text-[#0F766E]' : 'text-[#89B5BA]'}`}
             strokeWidth={1.85}
           />
         </button>
@@ -236,7 +236,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         type="button"
         onClick={() => handleNav(item.path)}
         aria-current={active ? 'page' : undefined}
-        className={`relative flex items-center gap-3 pl-3.5 h-10 text-[13px] transition-colors whitespace-nowrap ${
+        className={`relative flex items-center gap-3 pl-3.5 h-10 text-[13px] transition-all duration-200 whitespace-nowrap group ${
           active
             ? isDesktop
               ? 'z-10 w-full bg-[#F1F6F6] text-[#0B3137] font-semibold rounded-l-full rounded-r-none pr-4'
@@ -246,7 +246,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
       >
         {concaveCutouts}
         <Icon
-          className={`w-4 h-4 shrink-0 ${active ? 'text-[#0F766E]' : 'text-[#84B1B6]'}`}
+          className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-105 ${active ? 'text-[#0F766E]' : 'text-[#84B1B6]'}`}
           strokeWidth={active ? 2 : 1.75}
         />
         <span className="truncate">{item.label}</span>
@@ -256,7 +256,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
 
   const renderSidebarContent = (attachRef: boolean, collapsed: boolean, isDesktop: boolean) => (
     <div
-      className={`flex flex-col h-full bg-[#0B3137] text-white select-none ${
+      className={`flex flex-col h-full bg-[#0B3137] text-white select-none transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         collapsed ? 'w-[72px]' : 'w-60'
       }`}
     >
@@ -335,7 +335,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                 <div
                   role="menu"
                   aria-label="Menu du profil"
-                  className="bg-white border border-[#DCE7E7] rounded-2xl py-1.5 shadow-[0_12px_32px_rgba(4,20,24,0.28)]"
+                  className="flow-modal-in bg-white border border-[#DCE7E7] rounded-2xl py-1.5 shadow-[0_12px_32px_rgba(4,20,24,0.28)]"
                 >
                   <button
                     type="button"
@@ -416,11 +416,11 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-[#051B1E]/55"
+            className="flow-backdrop-in fixed inset-0 bg-[#051B1E]/55"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-50 h-full">{renderSidebarContent(true, false, false)}</div>
+          <div className="relative z-50 h-full flow-enter">{renderSidebarContent(true, false, false)}</div>
         </div>
       )}
 
@@ -511,7 +511,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                     {userMenuOpen && (
                       <div
                         role="menu"
-                        className="absolute right-0 mt-1.5 w-52 bg-white border border-[#DCE7E7] rounded-2xl py-1.5 shadow-[0_8px_24px_rgba(7,33,38,0.12)] z-50"
+                        className="flow-modal-in absolute right-0 mt-1.5 w-52 bg-white border border-[#DCE7E7] rounded-2xl py-1.5 shadow-[0_8px_24px_rgba(7,33,38,0.12)] z-50"
                       >
                         <div className="px-3.5 py-2 border-b border-[#EAF1F1]">
                           <p className="text-xs font-semibold text-[#0D2B30] truncate">
@@ -566,7 +566,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
             </div>
           </header>
 
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+          <main key={pathname} className="flow-enter flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
             {children}
           </main>
       </div>

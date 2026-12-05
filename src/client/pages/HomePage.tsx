@@ -91,7 +91,7 @@ export function HomePage() {
       {/* Hero section (left-aligned per user preference) */}
       <section className="bg-white border-b border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 space-y-6 flow-enter">
             <p className="text-xs font-semibold text-[#0F766E]">
               Plateforme HTML vers PDF · Interface web et API REST
             </p>
@@ -119,8 +119,8 @@ export function HomePage() {
           </div>
 
           {/* Live interface demonstration */}
-          <div className="lg:col-span-6">
-            <div className="bg-[#0B3137] p-2.5 rounded-2xl shadow-[0_14px_38px_rgba(7,33,38,0.16)]">
+          <div className="lg:col-span-6 flow-enter flow-enter-delay-1">
+            <div className="bg-[#0B3137] p-2.5 rounded-2xl shadow-[0_14px_38px_rgba(7,33,38,0.16)] flow-card-dark">
               <div className="bg-[#F1F6F6] rounded-[14px] overflow-hidden border border-white/10">
                 <div className="px-4 py-3 bg-white border-b border-[#DCE7E7] flex items-center justify-between gap-3">
                   <div className="text-xs font-semibold text-[#0D2B30] truncate">
@@ -132,9 +132,9 @@ export function HomePage() {
                         key={key}
                         type="button"
                         onClick={() => setActiveSample(key)}
-                        className={`h-7 px-2.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                        className={`h-7 px-2.5 text-xs font-medium rounded-lg transition-all duration-200 whitespace-nowrap ${
                           activeSample === key
-                            ? 'bg-white text-[#0B3137] border border-[#D4E2E2]'
+                            ? 'bg-white text-[#0B3137] border border-[#D4E2E2] shadow-xs'
                             : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
                         }`}
                       >
@@ -144,7 +144,10 @@ export function HomePage() {
                   </div>
                 </div>
 
-                <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-stretch">
+                <div
+                  key={activeSample}
+                  className="flow-enter p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-stretch"
+                >
                   {/* HTML Source Pane */}
                   <div className="bg-[#082429] text-[#E6F3F2] rounded-xl p-3.5 flex flex-col justify-between">
                     <div>
@@ -201,7 +204,7 @@ export function HomePage() {
 
       {/* Process overview: centered section heading */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="max-w-2xl mx-auto text-center">
+        <div className="max-w-2xl mx-auto text-center flow-enter">
           <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
             Un workflow direct, de votre code HTML au document PDF final
           </h2>
@@ -211,11 +214,11 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="mt-8 bg-white border border-[#DCE7E7] rounded-2xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#DCE7E7] overflow-hidden">
-          <div className="p-6 space-y-2.5">
+        <div className="mt-8 bg-white border border-[#DCE7E7] rounded-2xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#DCE7E7] overflow-hidden flow-enter flow-enter-delay-1">
+          <div className="p-6 space-y-2.5 transition-colors duration-200 hover:bg-[#F8FBFB] group">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-[#0F766E]">01. HTML</span>
-              <span className="w-8 h-8 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center">
+              <span className="w-8 h-8 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                 <FileCode2 className="w-4 h-4" strokeWidth={1.75} />
               </span>
             </div>
@@ -228,12 +231,12 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="p-6 space-y-2.5">
+          <div className="p-6 space-y-2.5 transition-colors duration-200 hover:bg-[#F8FBFB] group">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-[#0F766E]">
                 02. Génération PDF
               </span>
-              <span className="w-8 h-8 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center">
+              <span className="w-8 h-8 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                 <FileCheck2 className="w-4 h-4" strokeWidth={1.75} />
               </span>
             </div>
@@ -246,12 +249,12 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="p-6 space-y-2.5">
+          <div className="p-6 space-y-2.5 transition-colors duration-200 hover:bg-[#F8FBFB] group">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-[#0F766E]">
                 03. Téléchargement
               </span>
-              <span className="w-8 h-8 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center">
+              <span className="w-8 h-8 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
                 <Download className="w-4 h-4" strokeWidth={1.75} />
               </span>
             </div>
@@ -268,15 +271,25 @@ export function HomePage() {
 
       {/* Core capabilities */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+        <div className="max-w-2xl mx-auto text-center mb-8 flow-enter">
+          <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
+            Une architecture pensée pour vos équipes et vos automatisations
+          </h2>
+          <p className="text-sm text-[#4B6B70] mt-2 leading-relaxed">
+            Retrouvez au même endroit la souplesse d’un éditeur HTML/CSS, la sécurité serveur et la
+            traçabilité de chaque document.
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div className="lg:col-span-7 bg-white border border-[#DCE7E7] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-7 bg-white border border-[#DCE7E7] rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-6 flow-card flow-enter">
             <div className="space-y-3">
               <div className="w-9 h-9 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center">
                 <Code2 className="w-4 h-4" strokeWidth={1.75} />
               </div>
-              <h2 className="font-display text-lg font-semibold text-[#0D2B30]">
+              <h3 className="font-display text-lg font-semibold text-[#0D2B30]">
                 Conçu pour les équipes techniques et l’automatisation
-              </h2>
+              </h3>
               <p className="text-sm text-[#4B6B70] leading-relaxed">
                 Générez vos factures, devis, rapports et attestations depuis l’interface web ou
                 connectez vos workflows n8n et backends Node.js, Python ou PHP grâce aux clés API
@@ -305,7 +318,7 @@ export function HomePage() {
           </div>
 
           <div className="lg:col-span-5 grid grid-cols-1 gap-5">
-            <div className="bg-white border border-[#DCE7E7] rounded-2xl p-6 space-y-2">
+            <div className="bg-white border border-[#DCE7E7] rounded-2xl p-6 space-y-2 flow-card flow-enter flow-enter-delay-1">
               <div className="flex items-center gap-2.5 text-[#0D2B30] font-display text-sm font-semibold">
                 <span className="w-7 h-7 rounded-lg bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
@@ -318,7 +331,7 @@ export function HomePage() {
               </p>
             </div>
 
-            <div className="bg-[#E5F2EE] border border-[#CBE2DC] rounded-2xl p-6 space-y-2">
+            <div className="bg-[#E5F2EE] border border-[#CBE2DC] rounded-2xl p-6 space-y-2 flow-card flow-enter flow-enter-delay-2">
               <div className="flex items-center gap-2.5 text-[#0D2B30] font-display text-sm font-semibold">
                 <span className="w-7 h-7 rounded-lg bg-white text-[#0D4A52] flex items-center justify-center shrink-0">
                   <History className="w-4 h-4" strokeWidth={1.75} />
@@ -336,7 +349,7 @@ export function HomePage() {
 
       {/* 7-day Free Trial explanation & Final CTA */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
-        <div className="bg-gradient-to-br from-[#0B3137] via-[#0E4A50] to-[#126B5D] text-white rounded-2xl p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+        <div className="flow-card-dark flow-enter bg-gradient-to-br from-[#0B3137] via-[#0E4A50] to-[#126B5D] text-white rounded-2xl p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-2.5 max-w-2xl">
             <p className="text-xs font-semibold text-[#7FE3CB]">Essai gratuit de 7 jours</p>
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-balance">
@@ -353,7 +366,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => navigate(primaryTarget)}
-              className="h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-sm font-semibold inline-flex items-center gap-2 transition-all duration-200 whitespace-nowrap"
             >
               <span>Commencer gratuitement</span>
               <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
@@ -361,7 +374,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => navigate('/tarifs')}
-              className="h-9 px-4 text-sm font-medium text-white border border-white/25 rounded-xl hover:bg-white/12 transition-colors whitespace-nowrap"
+              className="h-9 px-4 text-sm font-medium text-white border border-white/25 rounded-xl hover:bg-white/12 active:scale-[0.98] transition-all duration-200 whitespace-nowrap"
             >
               Voir les tarifs
             </button>

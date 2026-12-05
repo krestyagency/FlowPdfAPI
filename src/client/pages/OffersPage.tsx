@@ -83,12 +83,12 @@ export function OffersPage() {
   return (
     <PublicLayout>
       <section className="bg-white border-b border-[#DCE7E7]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 text-center flow-enter">
           <p className="text-xs font-semibold text-[#0F766E]">Offres &amp; fonctionnalités</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl text-balance">
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl mx-auto text-balance">
             Des capacités concrètes disponibles dès aujourd’hui, une feuille de route transparente
           </h1>
-          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl mx-auto leading-relaxed">
             FlowPDF distingue clairement les fonctionnalités actives dès votre inscription des
             évolutions en cours de préparation.
           </p>
@@ -98,7 +98,7 @@ export function OffersPage() {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         {/* Available capabilities */}
         <div className="space-y-6">
-          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+          <div className="max-w-2xl mx-auto text-center space-y-1.5 flow-enter">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
               01. Fonctionnalités disponibles maintenant
             </h2>
@@ -108,12 +108,13 @@ export function OffersPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {AVAILABLE_CAPABILITIES.map((item) => (
+            {AVAILABLE_CAPABILITIES.map((item, idx) => (
               <div
                 key={item.title}
-                className="bg-white border border-[#DCE7E7] rounded-2xl p-5 flex items-start gap-3.5"
+                style={{ animationDelay: `${Math.min(idx, 5) * 45}ms` }}
+                className="flow-enter flow-card bg-white border border-[#DCE7E7] rounded-2xl p-5 flex items-start gap-3.5 group"
               >
-                <div className="w-8 h-8 rounded-xl bg-[#E2F5EE] text-[#0F766E] flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-8 h-8 rounded-xl bg-[#E2F5EE] text-[#0F766E] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-200 group-hover:scale-105">
                   <Check className="w-4 h-4" strokeWidth={2.1} />
                 </div>
                 <div className="min-w-0">
@@ -136,7 +137,7 @@ export function OffersPage() {
 
         {/* Upcoming capabilities */}
         <div className="space-y-6">
-          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+          <div className="max-w-2xl mx-auto text-center space-y-1.5 flow-enter">
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
               02. Évolutions prévues
             </h2>
@@ -145,11 +146,11 @@ export function OffersPage() {
             </p>
           </div>
 
-          <div className="bg-white border border-[#DCE7E7] rounded-2xl divide-y divide-[#EAF1F1] overflow-hidden">
+          <div className="flow-enter flow-enter-delay-1 bg-white border border-[#DCE7E7] rounded-2xl divide-y divide-[#EAF1F1] overflow-hidden">
             {UPCOMING_CAPABILITIES.map((item) => (
               <div
                 key={item.title}
-                className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-200 hover:bg-[#F7FAFA]"
               >
                 <div className="min-w-0">
                   <h3 className="font-display text-sm font-semibold text-[#0D2B30]">
@@ -167,21 +168,21 @@ export function OffersPage() {
         </div>
 
         {/* Bottom CTA */}
-        <div className="bg-[#0B3137] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-          <div>
-            <h2 className="font-display text-lg font-semibold text-white">
+        <div className="flow-card-dark flow-enter bg-[#0B3137] text-white rounded-2xl p-6 sm:p-8 text-center space-y-5">
+          <div className="max-w-2xl mx-auto">
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-white">
               Prêt à essayer FlowPDF sur vos propres documents ?
             </h2>
-            <p className="text-xs text-[#B6D8DB] mt-1">
+            <p className="text-xs sm:text-sm text-[#B6D8DB] mt-1.5 leading-relaxed">
               Créez votre compte pour activer immédiatement 7 jours d’essai gratuit sans carte
               bancaire.
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => navigate('/tarifs')}
-              className="h-9 px-4 rounded-xl border border-white/25 text-white hover:bg-white/10 text-sm font-medium transition-colors whitespace-nowrap"
+              className="h-9 px-4 rounded-xl border border-white/25 text-white hover:bg-white/10 active:scale-[0.98] text-sm font-medium transition-all duration-200 whitespace-nowrap"
             >
               Voir les tarifs
             </button>

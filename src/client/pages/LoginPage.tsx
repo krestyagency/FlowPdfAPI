@@ -37,7 +37,7 @@ export function LoginPage() {
   return (
     <PublicLayout>
       <div className="py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
-        <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden shadow-[0_12px_32px_rgba(7,33,38,0.08)]">
+        <div className="flow-modal-in max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden shadow-[0_12px_32px_rgba(7,33,38,0.08)]">
           <div className="bg-[#0B3137] text-white p-8 sm:p-10 flex flex-col justify-between">
             <div>
               <div className="flex items-center gap-2.5">

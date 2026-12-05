@@ -130,7 +130,7 @@ export function ProfilePhotoModal({ open, onClose }: ProfilePhotoModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B3137]/40 backdrop-blur-[1px]"
+      className="flow-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B3137]/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-photo-modal-title"
@@ -139,7 +139,7 @@ export function ProfilePhotoModal({ open, onClose }: ProfilePhotoModalProps) {
       }}
     >
       <div
-        className="w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_20px_48px_rgba(11,49,55,0.18)]"
+        className="flow-modal-in w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_20px_48px_rgba(11,49,55,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
