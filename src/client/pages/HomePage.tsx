@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { Button } from '../components/ui/Primitives.tsx';
+import { RevealText } from '../components/ui/RevealText.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useRouter } from '../lib/router.tsx';
 
@@ -91,31 +92,41 @@ export function HomePage() {
       {/* Hero section (left-aligned per user preference) */}
       <section className="bg-white border-b border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6 flow-enter">
-            <p className="text-xs font-semibold text-[#0F766E]">
-              Plateforme HTML vers PDF · Interface web et API REST
-            </p>
-            <h1 className="font-display text-[clamp(2rem,4vw,3.15rem)] font-bold tracking-[-0.03em] leading-[1.1] text-[#0D2B30] text-balance">
-              Créez des PDF professionnels à partir de votre HTML
-            </h1>
-            <p className="text-base text-[#4B6B70] leading-relaxed max-w-xl">
-              Concevez vos modèles HTML/CSS avec variables dynamiques, prévisualisez le rendu en
-              direct et générez vos documents PDF via l’interface ou l’API REST Puppeteer/Chromium.
-            </p>
+          <div className="lg:col-span-6 space-y-6">
+            <RevealText immediate delay={0}>
+              <p className="text-xs font-semibold text-[#0F766E]">
+                Plateforme HTML vers PDF · Interface web et API REST
+              </p>
+            </RevealText>
+            <RevealText immediate delay={80}>
+              <h1 className="font-display text-[clamp(2rem,4vw,3.15rem)] font-bold tracking-[-0.03em] leading-[1.1] text-[#0D2B30] text-balance">
+                Créez des PDF professionnels à partir de votre HTML
+              </h1>
+            </RevealText>
+            <RevealText immediate delay={160}>
+              <p className="text-base text-[#4B6B70] leading-relaxed max-w-xl">
+                Concevez vos modèles HTML/CSS avec variables dynamiques, prévisualisez le rendu en
+                direct et générez vos documents PDF via l’interface ou l’API REST Puppeteer/Chromium.
+              </p>
+            </RevealText>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Button variant="primary" size="md" onClick={() => navigate(primaryTarget)}>
-                <span>Commencer gratuitement</span>
-                <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-              </Button>
-              <Button variant="secondary" size="md" onClick={() => navigate('/offres')}>
-                <span>Voir les offres</span>
-              </Button>
-            </div>
+            <RevealText immediate delay={230}>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button variant="primary" size="md" onClick={() => navigate(primaryTarget)}>
+                  <span>Commencer gratuitement</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                </Button>
+                <Button variant="secondary" size="md" onClick={() => navigate('/offres')}>
+                  <span>Voir les offres</span>
+                </Button>
+              </div>
+            </RevealText>
 
-            <p className="text-xs text-[#59777C] pt-1">
-              Essai gratuit de 7 jours · Sans carte bancaire · Prêt pour n8n et cURL
-            </p>
+            <RevealText immediate delay={290}>
+              <p className="text-xs text-[#59777C] pt-1">
+                Essai gratuit de 7 jours · Sans carte bancaire · Prêt pour n8n et cURL
+              </p>
+            </RevealText>
           </div>
 
           {/* Live interface demonstration */}
@@ -204,14 +215,18 @@ export function HomePage() {
 
       {/* Process overview: centered section heading */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="max-w-2xl mx-auto text-center flow-enter">
-          <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
-            Un workflow direct, de votre code HTML au document PDF final
-          </h2>
-          <p className="text-sm text-[#4B6B70] mt-2 leading-relaxed">
-            Que vous travailliez depuis le tableau de bord ou depuis un scénario automatisé, chaque
-            génération suit un pipeline prévisible et sécurisé.
-          </p>
+        <div className="max-w-2xl mx-auto text-center">
+          <RevealText>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
+              Un workflow direct, de votre code HTML au document PDF final
+            </h2>
+          </RevealText>
+          <RevealText delay={90}>
+            <p className="text-sm text-[#4B6B70] mt-2 leading-relaxed">
+              Que vous travailliez depuis le tableau de bord ou depuis un scénario automatisé, chaque
+              génération suit un pipeline prévisible et sécurisé.
+            </p>
+          </RevealText>
         </div>
 
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -271,14 +286,18 @@ export function HomePage() {
 
       {/* Core capabilities */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
-        <div className="max-w-2xl mx-auto text-center mb-8 flow-enter">
-          <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
-            Une architecture pensée pour vos équipes et vos automatisations
-          </h2>
-          <p className="text-sm text-[#4B6B70] mt-2 leading-relaxed">
-            Retrouvez au même endroit la souplesse d’un éditeur HTML/CSS, la sécurité serveur et la
-            traçabilité de chaque document.
-          </p>
+        <div className="max-w-2xl mx-auto text-center mb-8">
+          <RevealText>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
+              Une architecture pensée pour vos équipes et vos automatisations
+            </h2>
+          </RevealText>
+          <RevealText delay={90}>
+            <p className="text-sm text-[#4B6B70] mt-2 leading-relaxed">
+              Retrouvez au même endroit la souplesse d’un éditeur HTML/CSS, la sécurité serveur et la
+              traçabilité de chaque document.
+            </p>
+          </RevealText>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -351,15 +370,21 @@ export function HomePage() {
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <div className="flow-card-dark flow-enter bg-gradient-to-br from-[#0B3137] via-[#0E4A50] to-[#126B5D] text-white rounded-2xl p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-2.5 max-w-2xl">
-            <p className="text-xs font-semibold text-[#7FE3CB]">Essai gratuit de 7 jours</p>
-            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-balance">
-              Testez FlowPDF librement pendant 7 jours, sans carte bancaire
-            </h2>
-            <p className="text-sm text-[#C7E7E4] leading-relaxed">
-              Dès la création de votre compte, votre période d’essai de 7 jours démarre
-              automatiquement avec accès au générateur HTML, aux modèles dynamiques, à l’historique
-              et aux clés API. Aucun moyen de paiement n’est demandé.
-            </p>
+            <RevealText>
+              <p className="text-xs font-semibold text-[#7FE3CB]">Essai gratuit de 7 jours</p>
+            </RevealText>
+            <RevealText delay={80}>
+              <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-balance">
+                Testez FlowPDF librement pendant 7 jours, sans carte bancaire
+              </h2>
+            </RevealText>
+            <RevealText delay={160}>
+              <p className="text-sm text-[#C7E7E4] leading-relaxed">
+                Dès la création de votre compte, votre période d’essai de 7 jours démarre
+                automatiquement avec accès au générateur HTML, aux modèles dynamiques, à l’historique
+                et aux clés API. Aucun moyen de paiement n’est demandé.
+              </p>
+            </RevealText>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">

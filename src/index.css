@@ -100,6 +100,23 @@
   }
 }
 
+@keyframes flowTextReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(2.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.flow-text-reveal {
+  animation: flowTextReveal 0.56s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 .flow-enter {
   animation: flowFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }

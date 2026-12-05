@@ -1,6 +1,7 @@
 import { ArrowRight, Check, Clock } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { Button } from '../components/ui/Primitives.tsx';
+import { RevealText } from '../components/ui/RevealText.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useRouter } from '../lib/router.tsx';
 
@@ -83,28 +84,38 @@ export function OffersPage() {
   return (
     <PublicLayout>
       <section className="bg-white border-b border-[#DCE7E7]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 text-center flow-enter">
-          <p className="text-xs font-semibold text-[#0F766E]">Offres &amp; fonctionnalités</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl mx-auto text-balance">
-            Des capacités concrètes disponibles dès aujourd’hui, une feuille de route transparente
-          </h1>
-          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl mx-auto leading-relaxed">
-            FlowPDF distingue clairement les fonctionnalités actives dès votre inscription des
-            évolutions en cours de préparation.
-          </p>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 text-center">
+          <RevealText immediate delay={0}>
+            <p className="text-xs font-semibold text-[#0F766E]">Offres &amp; fonctionnalités</p>
+          </RevealText>
+          <RevealText immediate delay={80}>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl mx-auto text-balance">
+              Des capacités concrètes disponibles dès aujourd’hui, une feuille de route transparente
+            </h1>
+          </RevealText>
+          <RevealText immediate delay={160}>
+            <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl mx-auto leading-relaxed">
+              FlowPDF distingue clairement les fonctionnalités actives dès votre inscription des
+              évolutions en cours de préparation.
+            </p>
+          </RevealText>
         </div>
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         {/* Available capabilities */}
         <div className="space-y-6">
-          <div className="max-w-2xl mx-auto text-center space-y-1.5 flow-enter">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
-              01. Fonctionnalités disponibles maintenant
-            </h2>
-            <p className="text-xs sm:text-sm text-[#59777C]">
-              Incluses pendant l’essai gratuit de 7 jours
-            </p>
+          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+            <RevealText>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
+                01. Fonctionnalités disponibles maintenant
+              </h2>
+            </RevealText>
+            <RevealText delay={90}>
+              <p className="text-xs sm:text-sm text-[#59777C]">
+                Incluses pendant l’essai gratuit de 7 jours
+              </p>
+            </RevealText>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -137,13 +148,17 @@ export function OffersPage() {
 
         {/* Upcoming capabilities */}
         <div className="space-y-6">
-          <div className="max-w-2xl mx-auto text-center space-y-1.5 flow-enter">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
-              02. Évolutions prévues
-            </h2>
-            <p className="text-xs sm:text-sm text-[#59777C]">
-              Déploiement progressif sans casser vos intégrations existantes
-            </p>
+          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+            <RevealText>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
+                02. Évolutions prévues
+              </h2>
+            </RevealText>
+            <RevealText delay={90}>
+              <p className="text-xs sm:text-sm text-[#59777C]">
+                Déploiement progressif sans casser vos intégrations existantes
+              </p>
+            </RevealText>
           </div>
 
           <div className="flow-enter flow-enter-delay-1 bg-white border border-[#DCE7E7] rounded-2xl divide-y divide-[#EAF1F1] overflow-hidden">
@@ -170,13 +185,17 @@ export function OffersPage() {
         {/* Bottom CTA */}
         <div className="flow-card-dark flow-enter bg-[#0B3137] text-white rounded-2xl p-6 sm:p-8 text-center space-y-5">
           <div className="max-w-2xl mx-auto">
-            <h2 className="font-display text-lg sm:text-xl font-semibold text-white">
-              Prêt à essayer FlowPDF sur vos propres documents ?
-            </h2>
-            <p className="text-xs sm:text-sm text-[#B6D8DB] mt-1.5 leading-relaxed">
-              Créez votre compte pour activer immédiatement 7 jours d’essai gratuit sans carte
-              bancaire.
-            </p>
+            <RevealText>
+              <h2 className="font-display text-lg sm:text-xl font-semibold text-white">
+                Prêt à essayer FlowPDF sur vos propres documents ?
+              </h2>
+            </RevealText>
+            <RevealText delay={90}>
+              <p className="text-xs sm:text-sm text-[#B6D8DB] mt-1.5 leading-relaxed">
+                Créez votre compte pour activer immédiatement 7 jours d’essai gratuit sans carte
+                bancaire.
+              </p>
+            </RevealText>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button

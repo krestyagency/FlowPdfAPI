@@ -1,7 +1,10 @@
-import { ArrowRight, Check, Minus } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowRight, Check, Copy, Minus, X } from 'lucide-react';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { AlertBanner, Button } from '../components/ui/Primitives.tsx';
+import { RevealText } from '../components/ui/RevealText.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
+import { useToast } from '../context/ToastContext.tsx';
 import { useRouter } from '../lib/router.tsx';
 
 interface PlanCard {
@@ -16,7 +19,7 @@ interface PlanCard {
   features: string[];
   highlighted?: boolean;
   ctaLabel: string;
-  actionType: 'trial' | 'quote';
+  actionType: 'trial' | 'subscribe' | 'quote';
 }
 
 const PLANS: PlanCard[] = [
@@ -35,7 +38,7 @@ const PLANS: PlanCard[] = [
       '6 modèles professionnels prêts à l’emploi',
       'Clé API REST compatible cURL et n8n',
     ],
-    ctaLabel: 'Commencer gratuitement',
+    ctaLabel: 'Démarrer l’essai gratuit',
     actionType: 'trial',
   },
   {
@@ -56,8 +59,8 @@ const PLANS: PlanCard[] = [
       'Historique des générations & liens de partage 24 h',
       'Support standard par e-mail',
     ],
-    ctaLabel: 'Démarrer l’essai 7 jours',
-    actionType: 'trial',
+    ctaLabel: 'Prendre cette offre',
+    actionType: 'subscribe',
   },
   {
     id: 'pro',
@@ -78,8 +81,8 @@ const PLANS: PlanCard[] = [
       'Support prioritaire & aide à l’intégration n8n',
     ],
     highlighted: true,
-    ctaLabel: 'Démarrer l’essai 7 jours',
-    actionType: 'trial',
+    ctaLabel: 'Prendre cette offre',
+    actionType: 'subscribe',
   },
   {
     id: 'enterprise',
@@ -96,7 +99,7 @@ const PLANS: PlanCard[] = [
       'Administration multi-utilisateurs & rôles',
       'Accompagnement technique & SLA dédié',
     ],
-    ctaLabel: 'Nous contacter',
+    ctaLabel: 'Demander un devis',
     actionType: 'quote',
   },
 ];
@@ -122,8 +125,37 @@ const COMPARISON_ROWS: ComparisonRow[] = [
 
 export function PricingPage() {
   const { user } = useAuth();
+  const { notify } = useToast();
   const { navigate } = useRouter();
+  const [selectedOfferModal, setSelectedOfferModal] = useState<PlanCard | null>(null);
   const trialTarget = user ? '/dashboard' : '/register';
+
+  const handlePlanAction = (plan: PlanCard) => {
+    if (plan.actionType === 'trial') {
+      navigate(trialTarget);
+      return;
+    }
+
+    if (plan.actionType === 'subscribe') {
+      if (!user) {
+        navigate(`/register?plan=${plan.id}`);
+        return;
+      }
+      setSelectedOfferModal(plan);
+      return;
+    }
+
+    setSelectedOfferModal(plan);
+  };
+
+  const handleCopyContact = async () => {
+    try {
+      await navigator.clipboard.writeText('contact@flowpdf.app');
+      notify('Adresse e-mail copiée', 'success', 'contact@flowpdf.app');
+    } catch {
+      notify('Adresse de contact', 'info', 'contact@flowpdf.app');
+    }
+  };
 
   const renderComparisonCell = (value: string | boolean, highlight?: boolean) => {
     if (typeof value === 'boolean') {
@@ -143,35 +175,47 @@ export function PricingPage() {
   return (
     <PublicLayout>
       <section className="bg-white border-b border-[#DCE7E7]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 text-center flow-enter">
-          <p className="text-xs font-semibold text-[#0F766E]">Tarifs transparents</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl mx-auto text-balance">
-            Des offres simples à partir de 6 $/mois, précédées de 7 jours d’essai gratuit
-          </h1>
-          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl mx-auto leading-relaxed">
-            Commencez gratuitement pendant 7 jours sans carte bancaire, puis choisissez le palier
-            adapté à votre volume de documents PDF.
-          </p>
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14 text-center">
+          <RevealText immediate delay={0}>
+            <p className="text-xs font-semibold text-[#0F766E]">Tarifs transparents</p>
+          </RevealText>
+          <RevealText immediate delay={80}>
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl mx-auto text-balance">
+              Des offres simples à partir de 6 $/mois, précédées de 7 jours d’essai gratuit
+            </h1>
+          </RevealText>
+          <RevealText immediate delay={160}>
+            <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl mx-auto leading-relaxed">
+              Commencez gratuitement pendant 7 jours sans carte bancaire, puis choisissez le palier
+              adapté à votre volume de documents PDF.
+            </p>
+          </RevealText>
 
-          <div className="mt-6 max-w-3xl mx-auto text-left">
-            <AlertBanner variant="info" title="Essai gratuit actif · Paiement en ligne bientôt disponible">
-              Aucun moyen de paiement n’est demandé aujourd’hui : votre compte bénéficie
-              immédiatement de 7 jours d’essai gratuit avant l’activation de la facturation en ligne.
-            </AlertBanner>
-          </div>
+          <RevealText immediate delay={230}>
+            <div className="mt-6 max-w-3xl mx-auto text-left">
+              <AlertBanner variant="info" title="Essai gratuit actif · Paiement en ligne bientôt disponible">
+                Aucun moyen de paiement n’est demandé aujourd’hui : votre compte bénéficie
+                immédiatement de 7 jours d’essai gratuit avant l’activation de la facturation en ligne.
+              </AlertBanner>
+            </div>
+          </RevealText>
         </div>
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         <div className="space-y-8">
-          <div className="max-w-2xl mx-auto text-center space-y-1.5 flow-enter">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
-              Des formules adaptées à votre volume
-            </h2>
-            <p className="text-xs sm:text-sm text-[#59777C]">
-              Passez de l’essai gratuit de 7 jours à l’Offre de base à 6 $/mois ou à l’Offre
-              professionnelle à 9 $/mois.
-            </p>
+          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+            <RevealText>
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
+                Des formules adaptées à votre volume
+              </h2>
+            </RevealText>
+            <RevealText delay={90}>
+              <p className="text-xs sm:text-sm text-[#59777C]">
+                Passez de l’essai gratuit de 7 jours à l’Offre de base à 6 $/mois ou à l’Offre
+                professionnelle à 9 $/mois.
+              </p>
+            </RevealText>
           </div>
 
           {/* 4 Plan Cards */}
@@ -275,30 +319,24 @@ export function PricingPage() {
                 </div>
 
                 <div className="pt-2">
-                  {plan.actionType === 'trial' ? (
-                    plan.highlighted ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate(trialTarget)}
-                        className="w-full h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap"
-                      >
-                        <span>{plan.ctaLabel}</span>
-                        <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                      </button>
-                    ) : (
-                      <Button
-                        variant={plan.id === 'trial' ? 'primary' : 'secondary'}
-                        size="md"
-                        onClick={() => navigate(trialTarget)}
-                        className="w-full"
-                      >
-                        <span>{plan.ctaLabel}</span>
-                        <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                      </Button>
-                    )
+                  {plan.highlighted ? (
+                    <button
+                      type="button"
+                      onClick={() => handlePlanAction(plan)}
+                      className="w-full h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap"
+                    >
+                      <span>{plan.ctaLabel}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    </button>
                   ) : (
-                    <Button variant="secondary" size="md" disabled className="w-full">
-                      <span>Sur devis — Bientôt</span>
+                    <Button
+                      variant={plan.id === 'trial' ? 'primary' : 'secondary'}
+                      size="md"
+                      onClick={() => handlePlanAction(plan)}
+                      className="w-full"
+                    >
+                      <span>{plan.ctaLabel}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                     </Button>
                   )}
                 </div>
@@ -310,12 +348,16 @@ export function PricingPage() {
         {/* Comparison Table: Offre de base (6 $) vs Offre professionnelle (9 $) */}
         <div className="flow-enter flow-enter-delay-2 bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden">
           <div className="px-6 py-5 border-b border-[#DCE7E7] text-center">
-            <h2 className="font-display text-lg font-bold text-[#0D2B30]">
-              Comparatif détaillé : Offre de base vs Offre professionnelle
-            </h2>
-            <p className="text-xs text-[#59777C] mt-1 max-w-xl mx-auto">
-              Visualisez clairement les avantages inclus dans l’Offre professionnelle pour 3 $/mois de plus.
-            </p>
+            <RevealText>
+              <h2 className="font-display text-lg font-bold text-[#0D2B30]">
+                Comparatif détaillé : Offre de base vs Offre professionnelle
+              </h2>
+            </RevealText>
+            <RevealText delay={90}>
+              <p className="text-xs text-[#59777C] mt-1 max-w-xl mx-auto">
+                Visualisez clairement les avantages inclus dans l’Offre professionnelle pour 3 $/mois de plus.
+              </p>
+            </RevealText>
           </div>
 
           <div className="overflow-x-auto">
@@ -348,6 +390,91 @@ export function PricingPage() {
           </div>
         </div>
       </section>
+
+      {selectedOfferModal && (
+        <div
+          className="flow-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="offer-modal-title"
+          onClick={() => setSelectedOfferModal(null)}
+        >
+          <div
+            className="flow-modal-in w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-6 space-y-4 shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold text-[#0F766E]">
+                  {selectedOfferModal.actionType === 'quote'
+                    ? 'Offre sur mesure'
+                    : 'Sélection de votre offre'}
+                </p>
+                <h3 id="offer-modal-title" className="font-display text-base font-bold text-[#0D2B30] mt-0.5">
+                  {selectedOfferModal.name} · {selectedOfferModal.priceDisplay}
+                  {selectedOfferModal.pricePeriod ? ` ${selectedOfferModal.pricePeriod}` : ''}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOfferModal(null)}
+                aria-label="Fermer"
+                className="p-1 -m-1 text-[#6B888D] hover:text-[#0D2B30] rounded transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {selectedOfferModal.actionType === 'quote' ? (
+              <div className="space-y-3 text-xs text-[#4B6B70] leading-relaxed">
+                <p>
+                  Pour déployer l’<strong className="text-[#0D2B30]">Offre entreprise</strong> avec
+                  quotas personnalisés, instance dédiée et SLA, contactez directement notre équipe :
+                </p>
+                <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#F3F8F8] border border-[#DCE7E7]">
+                  <span className="font-mono text-xs font-medium text-[#0B3137]">
+                    contact@flowpdf.app
+                  </span>
+                  <Button variant="secondary" size="sm" onClick={handleCopyContact}>
+                    <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    <span>Copier</span>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3 text-xs text-[#4B6B70] leading-relaxed">
+                <p>
+                  Vous avez choisi l’<strong className="text-[#0D2B30]">{selectedOfferModal.name}</strong>{' '}
+                  à <strong className="text-[#0D2B30]">{selectedOfferModal.priceDisplay}/mois</strong>.
+                </p>
+                <AlertBanner variant="info" title="Paiement en ligne bientôt disponible">
+                  La facturation par carte bancaire est en cours d’activation. En attendant, votre
+                  compte reste pleinement actif sur votre espace FlowPDF.
+                </AlertBanner>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EAF1F1]">
+              <Button variant="secondary" size="sm" onClick={() => setSelectedOfferModal(null)}>
+                Fermer
+              </Button>
+              {user && selectedOfferModal.actionType === 'subscribe' && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedOfferModal(null);
+                    navigate('/dashboard');
+                  }}
+                >
+                  <span>Aller au tableau de bord</span>
+                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </PublicLayout>
   );
 }

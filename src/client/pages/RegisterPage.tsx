@@ -11,7 +11,15 @@ import { useRouter } from '../lib/router.tsx';
 export function RegisterPage() {
   const { register, hasUsers } = useAuth();
   const { notify } = useToast();
-  const { navigate } = useRouter();
+  const { navigate, search } = useRouter();
+
+  const selectedPlanId = new URLSearchParams(search).get('plan');
+  const selectedPlanInfo =
+    selectedPlanId === 'starter'
+      ? { name: 'Offre de base', price: '6 $/mois' }
+      : selectedPlanId === 'pro'
+        ? { name: 'Offre professionnelle', price: '9 $/mois' }
+        : null;
 
   const [fullName, setFullName] = useState('');
   const [company, setCompany] = useState('');
@@ -29,9 +37,11 @@ export function RegisterPage() {
       notify(
         'Compte créé avec succès',
         'success',
-        user.role === 'admin'
-          ? 'Essai gratuit de 7 jours activé · Droits administrateur.'
-          : 'Essai gratuit de 7 jours activé · Modèles de démarrage ajoutés.'
+        selectedPlanInfo
+          ? `${selectedPlanInfo.name} sélectionnée · Accès immédiat à votre espace.`
+          : user.role === 'admin'
+            ? 'Essai gratuit de 7 jours activé · Droits administrateur.'
+            : 'Essai gratuit de 7 jours activé · Modèles de démarrage ajoutés.'
       );
       navigate('/dashboard', true);
     } catch (err) {
@@ -68,10 +78,21 @@ export function RegisterPage() {
           </div>
 
           <div className="p-8 sm:p-10 flex flex-col justify-center">
-            <h2 className="font-display text-lg font-bold text-[#0D2B30]">Créer un compte FlowPDF</h2>
+            <h2 className="font-display text-lg font-bold text-[#0D2B30]">
+              {selectedPlanInfo ? `Souscrire à l’${selectedPlanInfo.name}` : 'Créer un compte FlowPDF'}
+            </h2>
             <p className="text-xs text-[#59777C] mt-1">
-              Démarrez votre essai gratuit de 7 jours, sans carte bancaire.
+              {selectedPlanInfo
+                ? `Formule sélectionnée : ${selectedPlanInfo.name} (${selectedPlanInfo.price}). Créez votre compte pour accéder à votre espace.`
+                : 'Démarrez votre essai gratuit de 7 jours, sans carte bancaire.'}
             </p>
+
+            {selectedPlanInfo && (
+              <AlertBanner variant="info" className="mt-5">
+                Offre sélectionnée : <strong>{selectedPlanInfo.name}</strong> ({selectedPlanInfo.price}) —
+                facturation en ligne bientôt activée, votre espace est accessible dès maintenant.
+              </AlertBanner>
+            )}
 
             {hasUsers === false && (
               <AlertBanner variant="info" className="mt-5">
