@@ -214,8 +214,8 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="mt-8 bg-white border border-[#DCE7E7] rounded-2xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#DCE7E7] overflow-hidden flow-enter flow-enter-delay-1">
-          <div className="p-6 space-y-2.5 transition-colors duration-200 hover:bg-[#F8FBFB] group">
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="flow-enter flow-card bg-white border border-[#DCE7E7] rounded-2xl p-6 space-y-2.5 group">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-[#0F766E]">01. HTML</span>
               <span className="w-8 h-8 rounded-xl bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
@@ -231,7 +231,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="p-6 space-y-2.5 transition-colors duration-200 hover:bg-[#F8FBFB] group">
+          <div className="flow-enter flow-enter-delay-1 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-6 space-y-2.5 group">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-[#0F766E]">
                 02. Génération PDF
@@ -249,7 +249,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div className="p-6 space-y-2.5 transition-colors duration-200 hover:bg-[#F8FBFB] group">
+          <div className="flow-enter flow-enter-delay-2 flow-card bg-white border border-[#DCE7E7] rounded-2xl p-6 space-y-2.5 group">
             <div className="flex items-center justify-between">
               <span className="font-mono text-xs font-semibold text-[#0F766E]">
                 03. Téléchargement
