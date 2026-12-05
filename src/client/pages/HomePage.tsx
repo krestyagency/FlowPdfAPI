@@ -51,23 +51,16 @@ const DEMO_SAMPLES: Record<
     fileName: 'facture-2026-042.pdf',
     format: 'A4 · Portrait',
     htmlSnippet: `<header class="doc-head">
-  <div>
-    <h2>{{company.name}}</h2>
-    <p>{{company.contact}}</p>
-  </div>
+  <h2>{{company.name}}</h2>
   <strong>FACTURE {{invoice.number}}</strong>
 </header>
-<section class="parties">
-  <div class="box">Émetteur : {{company.name}}</div>
-  <div class="box">Client : {{client.name}}</div>
-</section>
+<div class="parties">
+  <span>{{company.name}}</span>
+  <span>{{client.name}}</span>
+</div>
 <table class="items">
   {{#each items}}
-    <tr>
-      <td>{{this.label}}</td>
-      <td>{{this.qty}}</td>
-      <td>{{this.total}}</td>
-    </tr>
+    <tr><td>{{label}}</td><td>{{total}}</td></tr>
   {{/each}}
 </table>
 <div class="total-badge">{{totals.grandTotal}}</div>`,
@@ -110,23 +103,16 @@ const DEMO_SAMPLES: Record<
     fileName: 'devis-dev-2026-001.pdf',
     format: 'A4 · Portrait',
     htmlSnippet: `<header class="doc-head">
-  <div>
-    <h2>{{company.name}}</h2>
-    <p>{{company.tagline}}</p>
-  </div>
+  <h2>{{company.name}}</h2>
   <strong>DEVIS {{quote.number}}</strong>
 </header>
-<section class="parties">
-  <div class="box">Émetteur : {{company.name}}</div>
-  <div class="box">Client : {{client.name}}</div>
-</section>
+<div class="parties">
+  <span>{{company.name}}</span>
+  <span>{{client.name}}</span>
+</div>
 <table class="items">
   {{#each items}}
-    <tr>
-      <td>{{this.title}}</td>
-      <td>{{this.qty}}</td>
-      <td>{{this.total}}</td>
-    </tr>
+    <tr><td>{{title}}</td><td>{{total}}</td></tr>
   {{/each}}
 </table>
 <div class="total-badge">{{totals.grandTotal}}</div>`,
@@ -178,15 +164,15 @@ export function HomePage() {
     <PublicLayout>
       {/* Hero section (left-aligned per user preference) */}
       <section id="hero" className="scroll-mt-24 bg-white border-b border-[#DCE7E7]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 xl:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-9 items-center">
+          <div className="lg:col-span-6 space-y-5">
             <RevealText immediate delay={0}>
               <p className="text-xs font-semibold text-[#0F766E]">
                 Plateforme HTML vers PDF · Interface web et API REST
               </p>
             </RevealText>
             <RevealText immediate delay={80}>
-              <h1 className="font-display text-[clamp(2rem,4vw,3.15rem)] font-bold tracking-[-0.03em] leading-[1.1] text-[#0D2B30] text-balance">
+              <h1 className="font-display text-[clamp(1.9rem,3.6vw,3rem)] font-bold tracking-[-0.03em] leading-[1.1] text-[#0D2B30] text-balance">
                 Créez des PDF professionnels à partir de votre HTML
               </h1>
             </RevealText>
@@ -217,20 +203,20 @@ export function HomePage() {
           </div>
 
           {/* Live interface demonstration */}
-          <div className="lg:col-span-6 flow-enter flow-enter-delay-1">
-            <div className="bg-[#0B3137] p-2.5 rounded-2xl shadow-[0_14px_38px_rgba(7,33,38,0.16)] flow-card-dark">
-              <div className="bg-[#F1F6F6] rounded-[14px] overflow-hidden border border-white/10">
-                <div className="px-4 py-3 bg-white border-b border-[#DCE7E7] flex items-center justify-between gap-3">
-                  <div className="text-xs font-semibold text-[#0D2B30] truncate">
+          <div className="lg:col-span-6 flow-enter flow-enter-delay-1 flex lg:justify-end">
+            <div className="w-full max-w-[465px] xl:max-w-[500px] mx-auto lg:mx-0 bg-[#0B3137] p-2 rounded-2xl shadow-[0_14px_38px_rgba(7,33,38,0.16)] flow-card-dark">
+              <div className="bg-[#F1F6F6] rounded-[13px] overflow-hidden border border-white/10">
+                <div className="px-3.5 py-2 bg-white border-b border-[#DCE7E7] flex items-center justify-between gap-2.5">
+                  <div className="text-[11px] font-semibold text-[#0D2B30] truncate">
                     Démonstration du flux FlowPDF API
                   </div>
-                  <div className="flex items-center gap-1 p-0.5 bg-[#EAF2F2] border border-[#D4E2E2] rounded-xl shrink-0">
+                  <div className="flex items-center gap-1 p-0.5 bg-[#EAF2F2] border border-[#D4E2E2] rounded-lg shrink-0">
                     {(['invoice', 'quote'] as const).map((key) => (
                       <button
                         key={key}
                         type="button"
                         onClick={() => setActiveSample(key)}
-                        className={`h-7 px-2.5 text-xs font-medium rounded-lg transition-all duration-200 whitespace-nowrap ${
+                        className={`h-6 px-2 text-[11px] font-medium rounded-md transition-all duration-200 whitespace-nowrap ${
                           activeSample === key
                             ? 'bg-white text-[#0B3137] border border-[#D4E2E2] shadow-xs'
                             : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
@@ -244,62 +230,62 @@ export function HomePage() {
 
                 <div
                   key={activeSample}
-                  className="flow-enter p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch"
+                  className="flow-enter p-2.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-stretch"
                 >
                   {/* HTML Source Pane */}
-                  <div className="sm:col-span-5 bg-[#082429] text-[#E6F3F2] rounded-xl p-3 flex flex-col justify-between">
+                  <div className="sm:col-span-5 bg-[#082429] text-[#E6F3F2] rounded-xl p-2.5 flex flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-white/10">
-                        <span className="text-[10px] font-mono text-[#7BA5AA]">source.html</span>
-                        <span className="text-[9.5px] font-mono text-[#5EEAD4]">Handlebars</span>
+                      <div className="flex items-center justify-between gap-2 mb-1.5 pb-1 border-b border-white/10">
+                        <span className="text-[9.5px] font-mono text-[#7BA5AA]">source.html</span>
+                        <span className="text-[9px] font-mono text-[#5EEAD4]">Handlebars</span>
                       </div>
-                      <pre className="font-mono text-[9.5px] leading-[1.45] text-[#D7ECEA] overflow-x-auto whitespace-pre-wrap">
+                      <pre className="font-mono text-[8.5px] leading-[1.38] text-[#D7ECEA] overflow-x-auto whitespace-pre-wrap">
                         {sample.htmlSnippet}
                       </pre>
                     </div>
-                    <div className="mt-2.5 pt-2 border-t border-white/10 text-[10px] font-mono text-[#6EE7B7] truncate">
+                    <div className="mt-2 pt-1.5 border-t border-white/10 text-[9px] font-mono text-[#6EE7B7] truncate">
                       POST /api/v1/pdfs/generate
                     </div>
                   </div>
 
                   {/* Authentic Miniature A4 PDF Document Preview */}
-                  <div className="sm:col-span-7 bg-[#E2ECEC] border border-[#CFDEDE] rounded-xl p-2.5 flex flex-col gap-2">
+                  <div className="sm:col-span-7 bg-[#E2ECEC] border border-[#CFDEDE] rounded-xl p-2 flex flex-col gap-1.5">
                     <div className="flex items-center justify-between gap-2 px-1">
-                      <span className="font-mono text-[10px] font-medium text-[#36575C] truncate">
+                      <span className="font-mono text-[9.5px] font-medium text-[#36575C] truncate">
                         {sample.fileName}
                       </span>
-                      <span className="text-[10px] font-medium text-[#527075] whitespace-nowrap">
+                      <span className="text-[9.5px] font-medium text-[#527075] whitespace-nowrap">
                         {sample.format}
                       </span>
                     </div>
 
                     {/* Crisp white A4 document sheet */}
-                    <div className="bg-white rounded-lg border border-[#D3E1E1] shadow-[0_6px_16px_rgba(7,33,38,0.10)] p-3 flex-1 flex flex-col justify-between text-[#0D2B30]">
-                      <div className="space-y-2">
+                    <div className="bg-white rounded-lg border border-[#D3E1E1] shadow-[0_6px_16px_rgba(7,33,38,0.10)] p-2.5 flex-1 flex flex-col justify-between text-[#0D2B30]">
+                      <div className="space-y-1.5">
                         {/* Document Top Header */}
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="font-display text-[11px] font-extrabold tracking-tight text-[#0F766E] leading-tight">
+                            <p className="font-display text-[10px] font-extrabold tracking-tight text-[#0F766E] leading-tight">
                               {sample.brandName}
                             </p>
-                            <p className="text-[8.5px] text-[#527075] leading-tight mt-0.5 truncate">
+                            <p className="text-[8px] text-[#527075] leading-tight mt-0.5 truncate">
                               {sample.brandTagline}
                             </p>
-                            <p className="text-[8px] text-[#6B888D] leading-tight truncate">
+                            <p className="text-[7.5px] text-[#6B888D] leading-tight truncate">
                               {sample.brandContact}
                             </p>
                           </div>
                           <div className="text-right shrink-0">
-                            <p className="font-display text-[12px] font-extrabold tracking-wide text-[#0D2B30] leading-none">
+                            <p className="font-display text-[11px] font-extrabold tracking-wide text-[#0D2B30] leading-none">
                               {sample.docBadge}
                             </p>
-                            <p className="text-[8.5px] font-semibold text-[#274B51] mt-1 font-mono">
+                            <p className="text-[8px] font-semibold text-[#274B51] mt-0.5 font-mono">
                               {sample.docNumber}
                             </p>
-                            <p className="text-[7.5px] text-[#6B888D] leading-tight mt-0.5">
+                            <p className="text-[7px] text-[#6B888D] leading-tight mt-0.5">
                               {sample.docDate}
                             </p>
-                            <p className="text-[7.5px] text-[#6B888D] leading-tight">
+                            <p className="text-[7px] text-[#6B888D] leading-tight">
                               {sample.docDue}
                             </p>
                           </div>
@@ -310,39 +296,39 @@ export function HomePage() {
 
                         {/* Émetteur & Client Mini Cards */}
                         <div className="grid grid-cols-2 gap-1.5">
-                          <div className="bg-[#F6FAFA] border border-[#E1ECEC] rounded px-2 py-1.5 min-w-0">
-                            <p className="text-[7px] font-bold uppercase tracking-wider text-[#0F766E]">
+                          <div className="bg-[#F6FAFA] border border-[#E1ECEC] rounded px-1.5 py-1 min-w-0">
+                            <p className="text-[6.5px] font-bold uppercase tracking-wider text-[#0F766E]">
                               Émetteur
                             </p>
-                            <p className="text-[8.5px] font-semibold text-[#0D2B30] truncate mt-0.5">
+                            <p className="text-[8px] font-semibold text-[#0D2B30] truncate mt-0.5">
                               {sample.issuerName}
                             </p>
-                            <p className="text-[7.5px] text-[#59777C] truncate">
+                            <p className="text-[7px] text-[#59777C] truncate">
                               {sample.issuerLine}
                             </p>
                           </div>
-                          <div className="bg-[#F6FAFA] border border-[#E1ECEC] rounded px-2 py-1.5 min-w-0">
-                            <p className="text-[7px] font-bold uppercase tracking-wider text-[#0F766E]">
+                          <div className="bg-[#F6FAFA] border border-[#E1ECEC] rounded px-1.5 py-1 min-w-0">
+                            <p className="text-[6.5px] font-bold uppercase tracking-wider text-[#0F766E]">
                               Client
                             </p>
-                            <p className="text-[8.5px] font-semibold text-[#0D2B30] truncate mt-0.5">
+                            <p className="text-[8px] font-semibold text-[#0D2B30] truncate mt-0.5">
                               {sample.clientName}
                             </p>
-                            <p className="text-[7.5px] text-[#59777C] truncate">
+                            <p className="text-[7px] text-[#59777C] truncate">
                               {sample.clientLine}
                             </p>
                           </div>
                         </div>
 
                         {/* Subject line */}
-                        <p className="text-[8.5px] text-[#0D2B30] truncate">
+                        <p className="text-[8px] text-[#0D2B30] truncate">
                           <span className="font-semibold text-[#0F766E]">Objet :</span>{' '}
                           {sample.subject}
                         </p>
 
                         {/* Structured PDF Line-Items Table */}
                         <div className="border border-[#E4EFEF] rounded overflow-hidden">
-                          <div className="bg-[#0F766E] text-white px-2 py-1 grid grid-cols-12 text-[7px] font-bold uppercase tracking-wider">
+                          <div className="bg-[#0F766E] text-white px-2 py-0.5 grid grid-cols-12 text-[6.5px] font-bold uppercase tracking-wider">
                             <span className="col-span-7">Description</span>
                             <span className="col-span-2 text-center">Qté</span>
                             <span className="col-span-3 text-right">Total</span>
@@ -351,20 +337,20 @@ export function HomePage() {
                             {sample.rows.map((row) => (
                               <div
                                 key={row.title}
-                                className="px-2 py-1.5 grid grid-cols-12 items-center gap-1"
+                                className="px-2 py-1 grid grid-cols-12 items-center gap-1"
                               >
                                 <div className="col-span-7 min-w-0">
-                                  <p className="text-[8.5px] font-semibold text-[#0D2B30] truncate leading-tight">
+                                  <p className="text-[8px] font-semibold text-[#0D2B30] truncate leading-tight">
                                     {row.title}
                                   </p>
-                                  <p className="text-[7px] text-[#6B888D] truncate leading-tight">
+                                  <p className="text-[6.5px] text-[#6B888D] truncate leading-tight">
                                     {row.sub}
                                   </p>
                                 </div>
-                                <span className="col-span-2 text-center text-[8px] text-[#3F6368] tabular-nums">
+                                <span className="col-span-2 text-center text-[7.5px] text-[#3F6368] tabular-nums">
                                   {row.qty}
                                 </span>
-                                <span className="col-span-3 text-right font-mono text-[8px] font-semibold text-[#0D2B30] tabular-nums whitespace-nowrap">
+                                <span className="col-span-3 text-right font-mono text-[7.5px] font-semibold text-[#0D2B30] tabular-nums whitespace-nowrap">
                                   {row.total}
                                 </span>
                               </div>
@@ -374,23 +360,23 @@ export function HomePage() {
                       </div>
 
                       {/* Totals + Solid Teal TOTAL À PAYER Badge + Mini Footer */}
-                      <div className="mt-2.5 space-y-1.5">
-                        <div className="flex flex-col items-end gap-0.5 text-[8px] text-[#4B6B70]">
-                          <div className="w-40 flex items-center justify-between">
+                      <div className="mt-2 space-y-1">
+                        <div className="flex flex-col items-end gap-0.5 text-[7.5px] text-[#4B6B70]">
+                          <div className="w-36 flex items-center justify-between">
                             <span>{sample.subLabel}</span>
                             <span className="font-mono tabular-nums">{sample.subValue}</span>
                           </div>
-                          <div className="w-40 flex items-center justify-between">
+                          <div className="w-36 flex items-center justify-between">
                             <span>{sample.extraLabel}</span>
                             <span className="font-mono tabular-nums">{sample.extraValue}</span>
                           </div>
-                          <div className="w-44 mt-0.5 bg-[#0F766E] text-white rounded px-2 py-1 flex items-center justify-between text-[8.5px] font-bold">
+                          <div className="w-40 mt-0.5 bg-[#0F766E] text-white rounded px-2 py-0.5 flex items-center justify-between text-[8px] font-bold">
                             <span>{sample.totalLabel}</span>
                             <span className="font-mono tabular-nums">{sample.totalValue}</span>
                           </div>
                         </div>
 
-                        <div className="pt-1.5 border-t border-[#EDF4F4] text-center text-[7px] text-[#78969B]">
+                        <div className="pt-1 border-t border-[#EDF4F4] text-center text-[6.5px] text-[#78969B]">
                           {sample.footerNote}
                         </div>
                       </div>
