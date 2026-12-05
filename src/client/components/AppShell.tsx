@@ -180,10 +180,31 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
 
   const renderNavLink = (
     item: { label: string; path: string; icon: typeof LayoutDashboard },
-    collapsed: boolean
+    collapsed: boolean,
+    isDesktop: boolean
   ) => {
     const Icon = item.icon;
     const active = isActive(item.path);
+
+    const concaveCutouts =
+      active && isDesktop ? (
+        <>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="pointer-events-none hidden lg:block absolute right-0 -top-4 w-4 h-4 text-[#F1F6F6]"
+          >
+            <path d="M16 0 V16 H0 A16 16 0 0 0 16 0 Z" fill="currentColor" />
+          </svg>
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="pointer-events-none hidden lg:block absolute right-0 -bottom-4 w-4 h-4 text-[#F1F6F6]"
+          >
+            <path d="M16 16 V0 H0 A16 16 0 0 1 16 16 Z" fill="currentColor" />
+          </svg>
+        </>
+      ) : null;
 
     if (collapsed) {
       return (
@@ -194,12 +215,13 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           aria-current={active ? 'page' : undefined}
           title={item.label}
           aria-label={item.label}
-          className={`relative w-full h-10 flex items-center justify-center rounded-xl transition-colors whitespace-nowrap ${
+          className={`relative h-10 flex items-center justify-center transition-colors whitespace-nowrap ${
             active
-              ? 'bg-[#F1F6F6] text-[#0B3137] shadow-xs'
-              : 'text-[#B5D2D6] hover:bg-white/10 hover:text-white'
+              ? 'z-10 w-full pr-3 bg-[#F1F6F6] text-[#0B3137] rounded-l-full rounded-r-none'
+              : 'w-12 mr-3 text-[#B5D2D6] hover:bg-white/10 hover:text-white rounded-xl'
           }`}
         >
+          {concaveCutouts}
           <Icon
             className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#0F766E]' : 'text-[#89B5BA]'}`}
             strokeWidth={1.85}
@@ -214,12 +236,15 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         type="button"
         onClick={() => handleNav(item.path)}
         aria-current={active ? 'page' : undefined}
-        className={`relative w-full h-10 flex items-center gap-3 pl-3.5 text-[13px] transition-colors whitespace-nowrap ${
+        className={`relative flex items-center gap-3 pl-3.5 h-10 text-[13px] transition-colors whitespace-nowrap ${
           active
-            ? 'bg-[#F1F6F6] text-[#0B3137] font-semibold rounded-l-full rounded-r-none -mr-3 pr-5'
-            : 'text-[#C2DBDE] font-medium hover:bg-white/10 hover:text-white rounded-xl pr-3'
+            ? isDesktop
+              ? 'z-10 w-full bg-[#F1F6F6] text-[#0B3137] font-semibold rounded-l-full rounded-r-none pr-4'
+              : 'z-10 w-[calc(100%-0.75rem)] mr-3 bg-[#F1F6F6] text-[#0B3137] font-semibold rounded-xl pr-3.5'
+            : 'w-[calc(100%-0.75rem)] mr-3 text-[#C2DBDE] font-medium hover:bg-white/10 hover:text-white rounded-xl pr-3'
         }`}
       >
+        {concaveCutouts}
         <Icon
           className={`w-4 h-4 shrink-0 ${active ? 'text-[#0F766E]' : 'text-[#84B1B6]'}`}
           strokeWidth={active ? 2 : 1.75}
@@ -229,7 +254,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
     );
   };
 
-  const renderSidebarContent = (attachRef: boolean, collapsed: boolean) => (
+  const renderSidebarContent = (attachRef: boolean, collapsed: boolean, isDesktop: boolean) => (
     <div
       className={`flex flex-col h-full bg-[#0B3137] text-white select-none ${
         collapsed ? 'w-[72px]' : 'w-60'
@@ -266,28 +291,28 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
 
       {/* Navigation groups */}
       <nav
-        className={`flex-1 py-4 overflow-y-auto overflow-x-hidden space-y-5 ${
-          collapsed ? 'px-2.5' : 'pl-3 pr-3'
-        }`}
+        className="flex-1 py-4 pl-3 pr-0 overflow-y-auto overflow-x-hidden space-y-5"
         aria-label="Navigation principale"
       >
         <div>
           {!collapsed && (
-            <p className="px-3 mb-2 text-[11px] font-medium tracking-wide text-[#7BA5AA]">
-              Espace de travail
-            </p>
-          )}
-          <div className="space-y-1">{mainNavItems.map((item) => renderNavLink(item, collapsed))}</div>
-        </div>
-
-        <div className="pt-4 border-t border-white/10">
-          {!collapsed && (
-            <p className="px-3 mb-2 text-[11px] font-medium tracking-wide text-[#7BA5AA]">
-              Configuration
+            <p className="px-3.5 pr-4 mb-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#7BA5AA]">
+              ESPACE DE TRAVAIL
             </p>
           )}
           <div className="space-y-1">
-            {settingsNavItems.map((item) => renderNavLink(item, collapsed))}
+            {mainNavItems.map((item) => renderNavLink(item, collapsed, isDesktop))}
+          </div>
+        </div>
+
+        <div className="pt-4 border-t border-white/10 mr-3 pr-0">
+          {!collapsed && (
+            <p className="px-3.5 mb-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#7BA5AA]">
+              CONFIGURATION
+            </p>
+          )}
+          <div className="space-y-1 -mr-3">
+            {settingsNavItems.map((item) => renderNavLink(item, collapsed, isDesktop))}
           </div>
         </div>
       </nav>
@@ -381,10 +406,10 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
   );
 
   return (
-    <div className="min-h-screen flex bg-[#0B3137] text-[#0D2B30]">
+    <div className="min-h-screen flex bg-[#F1F6F6] text-[#0D2B30]">
       {/* Desktop fixed deep-petrol sidebar */}
       <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
-        {renderSidebarContent(!mobileOpen, sidebarCollapsed)}
+        {renderSidebarContent(!mobileOpen, sidebarCollapsed, true)}
       </aside>
 
       {/* Mobile drawer */}
@@ -395,14 +420,13 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-50 h-full">{renderSidebarContent(true, false)}</div>
+          <div className="relative z-50 h-full">{renderSidebarContent(true, false, false)}</div>
         </div>
       )}
 
-      {/* Inset rounded ice-mint workspace canvas */}
-      <div className="flex-1 flex flex-col min-w-0 lg:py-2.5 lg:pr-2.5">
-        <div className="flex-1 flex flex-col min-w-0 bg-[#F1F6F6] lg:rounded-[24px] overflow-hidden shadow-[0_12px_40px_rgba(4,20,24,0.22)]">
-          <header className="h-16 bg-white/90 backdrop-blur-xs border-b border-[#DCE7E7] sticky top-0 z-30">
+      {/* Flush ice-mint workspace canvas seamlessly joined to active sidebar tab */}
+      <div className="flex-1 flex flex-col min-w-0 bg-[#F1F6F6]">
+        <header className="h-16 bg-white/95 backdrop-blur-xs border-b border-[#DCE7E7] sticky top-0 z-30">
             <div className="h-full max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
               {/* Compact breadcrumb & sidebar toggle */}
               <div className="flex items-center gap-2.5 min-w-0">
@@ -545,7 +569,6 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
             {children}
           </main>
-        </div>
       </div>
 
       <ProfilePhotoModal open={photoModalOpen} onClose={() => setPhotoModalOpen(false)} />
