@@ -29,7 +29,7 @@ export const STARTER_TEMPLATES: SeedTemplate[] = [
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:0 14mm;"><span>{{company.name}}</span><span>Facture {{invoice.number}}</span></div>',
     footerHtml:
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:4px 14mm 0;border-top:1px solid #DCE7E7;"><span>{{company.name}} · SIRET {{company.siret}} · TVA {{company.vatNumber}}</span><span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
-    cssContent: `/* flowpdf-studio-v2 */
+    cssContent: `/* flowpdf-studio-v3 */
 * { box-sizing: border-box; }
 body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0D2B30; margin: 0; font-size: 11px; line-height: 1.5; background: #ffffff; }
 .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 14px; border-bottom: 3px solid #0F766E; margin-bottom: 18px; }
@@ -241,7 +241,7 @@ table.items tbody tr:nth-child(even) { background: #FAFDFD; }
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:0 14mm;"><span>{{company.name}}</span><span>Devis {{quote.number}}</span></div>',
     footerHtml:
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:4px 14mm 0;border-top:1px solid #DCE7E7;"><span>{{company.name}} · Devis {{quote.number}} · Valable jusqu’au {{quote.validUntil}}</span><span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
-    cssContent: `/* flowpdf-studio-v2 */
+    cssContent: `/* flowpdf-studio-v3 */
 * { box-sizing: border-box; }
 body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0D2B30; margin: 0; font-size: 11px; line-height: 1.5; background: #ffffff; }
 .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 14px; border-bottom: 3px solid #0F766E; margin-bottom: 18px; }
@@ -365,10 +365,10 @@ table.quote-table tbody tr:nth-child(even) { background: #FAFDFD; }
 </div>`,
     sampleJson: {
       company: {
-        name: 'Géo Design Studio',
+        name: 'Studio Exemple SAS',
         tagline: 'Design graphique & automatisation documentaire',
         address: '24 Rue du Faubourg Poissonnière, 75010 Paris',
-        email: 'contact@geo-design.fr',
+        email: 'contact@studio-exemple.fr',
         phone: '+33 1 76 40 12 90',
         siret: '904 118 450 00021',
       },
@@ -439,7 +439,7 @@ table.quote-table tbody tr:nth-child(even) { background: #FAFDFD; }
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:0 14mm;"><span>{{buyer.name}}</span><span>Bon {{order.number}}</span></div>',
     footerHtml:
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:4px 14mm 0;border-top:1px solid #DCE7E7;"><span>Service Achats &amp; Logistique · {{buyer.email}}</span><span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
-    cssContent: `/* flowpdf-studio-v2 */
+    cssContent: `/* flowpdf-studio-v3 */
 * { box-sizing: border-box; }
 body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0D2B30; margin: 0; font-size: 11px; line-height: 1.5; background: #ffffff; }
 .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 3px solid #0F766E; padding-bottom: 13px; margin-bottom: 18px; }
@@ -599,7 +599,7 @@ table.sku tbody tr:nth-child(even) { background: #FAFDFD; }
     headerHtml: '',
     footerHtml:
       '<div style="width:100%;font-size:8.5px;color:#59777C;text-align:center;">Reçu électronique généré par {{merchant.name}} · {{merchant.email}}</div>',
-    cssContent: `/* flowpdf-studio-v2 */
+    cssContent: `/* flowpdf-studio-v3 */
 * { box-sizing: border-box; }
 body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0D2B30; margin: 0; font-size: 11.5px; line-height: 1.5; background: #ffffff; }
 .card { border: 1px solid #DCE7E7; border-radius: 10px; overflow: hidden; }
@@ -722,7 +722,7 @@ table.detail td { padding: 9px 10px; border-bottom: 1px solid #E5EFEF; }
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:0 15mm;"><span>{{report.organization}}</span><span>{{report.period}}</span></div>',
     footerHtml:
       '<div style="width:100%;font-size:8.5px;color:#59777C;display:flex;justify-content:space-between;padding:4px 15mm 0;border-top:1px solid #DCE7E7;"><span>Document interne — {{report.author}}</span><span>Page <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
-    cssContent: `/* flowpdf-studio-v2 */
+    cssContent: `/* flowpdf-studio-v3 */
 * { box-sizing: border-box; }
 body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #0D2B30; margin: 0; font-size: 11px; line-height: 1.55; background: #ffffff; }
 .cover { border-bottom: 3px solid #0F766E; padding-bottom: 14px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
@@ -842,7 +842,7 @@ ul.clean li { margin-bottom: 6px; color: #274B51; }`,
     margins: { top: '12mm', right: '12mm', bottom: '12mm', left: '12mm' },
     headerHtml: '',
     footerHtml: '',
-    cssContent: `/* flowpdf-studio-v2 */
+    cssContent: `/* flowpdf-studio-v3 */
 * { box-sizing: border-box; }
 body { font-family: 'Georgia', serif; color: #0D2B30; margin: 0; background: #ffffff; }
 .outer { border: 3px solid #0B3137; padding: 8px; height: 176mm; border-radius: 4px; }

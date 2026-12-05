@@ -18,7 +18,7 @@ export async function listTemplates(req: AuthenticatedRequest, res: Response, ne
       const seed = starterByName.get(item.name);
       if (!seed) continue;
       const neverEditedByUser = Math.abs(item.updatedAt.getTime() - item.createdAt.getTime()) < 2000;
-      const needsUpgrade = !item.cssContent.includes('/* flowpdf-studio-v2 */');
+      const needsUpgrade = !item.cssContent.includes('/* flowpdf-studio-v3 */');
       if (neverEditedByUser && needsUpgrade) {
         await repo.updateTemplate(item.id, userId, {
           description: seed.description,
