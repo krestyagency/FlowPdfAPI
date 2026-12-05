@@ -95,7 +95,7 @@ export function OffersPage() {
           </RevealText>
           <RevealText immediate delay={160}>
             <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl mx-auto leading-relaxed">
-              FlowPDF distingue clairement les fonctionnalités actives dès votre inscription des
+              FlowPDF API distingue clairement les fonctionnalités actives dès votre inscription des
               évolutions en cours de préparation.
             </p>
           </RevealText>
@@ -187,7 +187,7 @@ export function OffersPage() {
           <div className="max-w-2xl mx-auto">
             <RevealText>
               <h2 className="font-display text-lg sm:text-xl font-semibold text-white">
-                Prêt à essayer FlowPDF sur vos propres documents ?
+                Prêt à essayer FlowPDF API sur vos propres documents ?
               </h2>
             </RevealText>
             <RevealText delay={90}>

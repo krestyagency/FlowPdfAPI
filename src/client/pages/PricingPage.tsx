@@ -31,7 +31,7 @@ const PLANS: PlanCard[] = [
     pricePeriod: '/ 7 jours',
     subLabel: 'Sans carte bancaire requise',
     description:
-      'Testez l’ensemble du moteur FlowPDF dès votre inscription pour valider vos gabarits et votre API.',
+      'Testez l’ensemble du moteur FlowPDF API dès votre inscription pour valider vos gabarits et votre API.',
     features: [
       'Accès complet pendant 7 jours',
       'HTML vers PDF & URL vers PDF (Chromium)',
@@ -449,7 +449,7 @@ export function PricingPage() {
                 </p>
                 <AlertBanner variant="info" title="Paiement en ligne bientôt disponible">
                   La facturation par carte bancaire est en cours d’activation. En attendant, votre
-                  compte reste pleinement actif sur votre espace FlowPDF.
+                  compte reste pleinement actif sur votre espace FlowPDF API.
                 </AlertBanner>
               </div>
             )}

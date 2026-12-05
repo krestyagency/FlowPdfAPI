@@ -53,7 +53,7 @@ function AppRoutes() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F1F6F6] flex items-center justify-center">
-        <div className="flow-enter text-sm font-medium text-[#436166]">Chargement de FlowPDF...</div>
+        <div className="flow-enter text-sm font-medium text-[#436166]">Chargement de FlowPDF API...</div>
       </div>
     );
   }

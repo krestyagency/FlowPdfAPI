@@ -269,13 +269,13 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         <button
           type="button"
           onClick={() => handleNav('/dashboard')}
-          title={collapsed ? 'FlowPDF — Tableau de bord' : undefined}
+          title={collapsed ? 'FlowPDF API — Tableau de bord' : undefined}
           className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
         >
           <BrandLogo variant="light" className="w-7 h-7 shrink-0" />
           {!collapsed && (
             <span className="font-display text-[16px] font-bold tracking-[-0.02em] text-white whitespace-nowrap">
-              FlowPDF
+              FlowPDF <span className="text-[#7FE3CB]">API</span>
             </span>
           )}
         </button>
@@ -460,7 +460,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                     onClick={() => navigate('/dashboard')}
                     className="hidden sm:inline text-[#59777C] hover:text-[#0B3137] transition-colors whitespace-nowrap"
                   >
-                    FlowPDF
+                    FlowPDF API
                   </button>
                   <ChevronRight
                     className="hidden sm:inline w-3.5 h-3.5 text-[#A4BFC2] shrink-0"

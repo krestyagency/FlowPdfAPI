@@ -222,7 +222,7 @@ export function HomePage() {
               <div className="bg-[#F1F6F6] rounded-[14px] overflow-hidden border border-white/10">
                 <div className="px-4 py-3 bg-white border-b border-[#DCE7E7] flex items-center justify-between gap-3">
                   <div className="text-xs font-semibold text-[#0D2B30] truncate">
-                    Démonstration du flux FlowPDF
+                    Démonstration du flux FlowPDF API
                   </div>
                   <div className="flex items-center gap-1 p-0.5 bg-[#EAF2F2] border border-[#D4E2E2] rounded-xl shrink-0">
                     {(['invoice', 'quote'] as const).map((key) => (
@@ -565,7 +565,7 @@ export function HomePage() {
             </RevealText>
             <RevealText delay={80}>
               <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-balance">
-                Testez FlowPDF librement pendant 7 jours, sans carte bancaire
+                Testez FlowPDF API librement pendant 7 jours, sans carte bancaire
               </h2>
             </RevealText>
             <RevealText delay={160}>

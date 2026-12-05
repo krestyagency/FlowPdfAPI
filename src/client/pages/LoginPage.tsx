@@ -42,7 +42,9 @@ export function LoginPage() {
             <div>
               <div className="flex items-center gap-2.5">
                 <BrandLogo variant="light" className="w-7 h-7" />
-                <span className="font-display text-lg font-bold tracking-tight">FlowPDF</span>
+                <span className="font-display text-lg font-bold tracking-tight">
+                  FlowPDF <span className="text-[#7FE3CB]">API</span>
+                </span>
               </div>
               <h1 className="font-display text-2xl font-bold mt-8 leading-tight text-balance">
                 Générez des documents PDF fiables depuis vos modèles et votre API.

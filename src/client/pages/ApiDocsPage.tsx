@@ -69,7 +69,7 @@ export function ApiDocsPage() {
       <div className="space-y-5 max-w-4xl">
         <SectionCard
           id="overview"
-          title="API REST FlowPDF v1"
+          title="FlowPDF API · REST v1"
           description="Conversion HTML vers PDF sans schéma imposé, compatible n8n, Make et backends REST."
         >
           <div className="divide-y divide-[#EAF1F1] text-xs">

@@ -60,7 +60,9 @@ export function RegisterPage() {
             <div>
               <div className="flex items-center gap-2.5">
                 <BrandLogo variant="light" className="w-7 h-7" />
-                <span className="font-display text-lg font-bold tracking-tight">FlowPDF</span>
+                <span className="font-display text-lg font-bold tracking-tight">
+                  FlowPDF <span className="text-[#7FE3CB]">API</span>
+                </span>
               </div>
               <h1 className="font-display text-2xl font-bold mt-8 leading-tight text-balance">
                 Démarrez votre espace de génération PDF en moins d’une minute.
@@ -79,7 +81,7 @@ export function RegisterPage() {
 
           <div id="register-form" className="scroll-mt-24 p-8 sm:p-10 flex flex-col justify-center">
             <h2 className="font-display text-lg font-bold text-[#0D2B30]">
-              {selectedPlanInfo ? `Souscrire à l’${selectedPlanInfo.name}` : 'Créer un compte FlowPDF'}
+              {selectedPlanInfo ? `Souscrire à l’${selectedPlanInfo.name}` : 'Créer un compte FlowPDF API'}
             </h2>
             <p className="text-xs text-[#59777C] mt-1">
               {selectedPlanInfo

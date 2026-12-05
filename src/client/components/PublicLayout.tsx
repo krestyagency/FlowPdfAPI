@@ -47,7 +47,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           >
             <BrandLogo className="w-6 h-6 shrink-0" />
             <span className="font-display text-base font-bold tracking-tight text-[#0D2B30]">
-              FlowPDF
+              FlowPDF <span className="text-[#0F766E]">API</span>
             </span>
           </a>
 
@@ -176,12 +176,12 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <BrandLogo className="w-5 h-5" />
-            <span className="font-display text-sm font-semibold text-[#0D2B30]">FlowPDF</span>
+            <span className="font-display text-sm font-semibold text-[#0D2B30]">FlowPDF API</span>
             <span className="text-xs text-[#95B0B4]" aria-hidden="true">
               ·
             </span>
             <span className="text-xs text-[#59777C]">
-              © 2026 FlowPDF. Tous droits réservés.
+              © 2026 FlowPDF API. Tous droits réservés.
             </span>
           </div>
 
