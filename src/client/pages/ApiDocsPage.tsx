@@ -68,6 +68,7 @@ export function ApiDocsPage() {
     <AppShell breadcrumb="Documentation API">
       <div className="space-y-5 max-w-4xl">
         <SectionCard
+          id="overview"
           title="API REST FlowPDF v1"
           description="Conversion HTML vers PDF sans schéma imposé, compatible n8n, Make et backends REST."
         >
@@ -90,6 +91,7 @@ export function ApiDocsPage() {
         </SectionCard>
 
         <SectionCard
+          id="n8n"
           title="Intégration n8n · Nœud HTTP Request"
           description="Configuration recommandée pour recevoir directement le binaire PDF."
         >
@@ -136,6 +138,7 @@ export function ApiDocsPage() {
         </SectionCard>
 
         <SectionCard
+          id="curl-examples"
           title="Requête minimale JSON + URL temporaire"
           description="POST /api/v1/pdfs/generate"
         >
@@ -157,6 +160,7 @@ export function ApiDocsPage() {
         </SectionCard>
 
         <SectionCard
+          id="template-api"
           title="Génération à partir d’un modèle enregistré"
           description="POST /api/v1/pdfs/generate (optionnel)"
         >
@@ -167,7 +171,7 @@ export function ApiDocsPage() {
           <CodeSnippet code={curlHealth} />
         </SectionCard>
 
-        <SectionCard title="Codes de réponse HTTP" noPadding>
+        <SectionCard id="http-codes" title="Codes de réponse HTTP" noPadding>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <tbody className="divide-y divide-[#EAF1F1]">

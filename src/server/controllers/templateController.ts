@@ -8,7 +8,38 @@ import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
 export async function listTemplates(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
     const repo = getRepository();
-    const items = await repo.listTemplatesByUser(req.currentUser!.id);
+    const userId = req.currentUser!.id;
+    let items = await repo.listTemplatesByUser(userId);
+
+    const starterByName = new Map(STARTER_TEMPLATES.map((t) => [t.name, t]));
+    let syncedAny = false;
+
+    for (const item of items) {
+      const seed = starterByName.get(item.name);
+      if (!seed) continue;
+      const neverEditedByUser = Math.abs(item.updatedAt.getTime() - item.createdAt.getTime()) < 2000;
+      const needsUpgrade = !item.cssContent.includes('/* flowpdf-studio-v2 */');
+      if (neverEditedByUser && needsUpgrade) {
+        await repo.updateTemplate(item.id, userId, {
+          description: seed.description,
+          category: seed.category,
+          htmlContent: seed.htmlContent,
+          cssContent: seed.cssContent,
+          headerHtml: seed.headerHtml,
+          footerHtml: seed.footerHtml,
+          sampleJson: seed.sampleJson,
+          pageFormat: seed.pageFormat,
+          orientation: seed.orientation,
+          margins: seed.margins,
+        });
+        syncedAny = true;
+      }
+    }
+
+    if (syncedAny) {
+      items = await repo.listTemplatesByUser(userId);
+    }
+
     res.json({ templates: items });
   } catch (err) {
     next(err);

@@ -68,7 +68,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="p-8 sm:p-10 flex flex-col justify-center">
+          <div id="login-form" className="scroll-mt-24 p-8 sm:p-10 flex flex-col justify-center">
             <h2 className="font-display text-lg font-bold text-[#0D2B30]">Connexion à votre espace</h2>
             <p className="text-xs text-[#59777C] mt-1">
               Accédez à vos modèles PDF, votre historique et vos clés d’API.
@@ -79,7 +79,7 @@ export function LoginPage() {
                 Aucun compte n’est encore enregistré sur cette instance.{' '}
                 <button
                   type="button"
-                  onClick={() => navigate('/register')}
+                  onClick={() => navigate('/register#register-form')}
                   className="font-semibold underline hover:text-[#0B3137]"
                 >
                   Créer le premier compte administrateur

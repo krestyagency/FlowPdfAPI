@@ -76,6 +76,7 @@ export function SelectInput({
 }
 
 interface SectionCardProps {
+  id?: string;
   title?: string;
   description?: string;
   headerRight?: ReactNode;
@@ -85,6 +86,7 @@ interface SectionCardProps {
 }
 
 export function SectionCard({
+  id,
   title,
   description,
   headerRight,
@@ -96,7 +98,8 @@ export function SectionCard({
 
   return (
     <section
-      className={`bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden transition-[border-color,box-shadow] duration-200 ${className}`}
+      id={id}
+      className={`${id ? 'scroll-mt-24 ' : ''}bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden transition-[border-color,box-shadow] duration-200 ${className}`}
     >
       {hasHeader && (
         <div className="px-5 py-4 border-b border-[#EAF1F1] flex flex-wrap items-center justify-between gap-3">

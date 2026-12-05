@@ -128,7 +128,7 @@ export function PricingPage() {
   const { notify } = useToast();
   const { navigate } = useRouter();
   const [selectedOfferModal, setSelectedOfferModal] = useState<PlanCard | null>(null);
-  const trialTarget = user ? '/dashboard' : '/register';
+  const trialTarget = user ? '/dashboard#overview' : '/register#register-form';
 
   const handlePlanAction = (plan: PlanCard) => {
     if (plan.actionType === 'trial') {
@@ -138,7 +138,7 @@ export function PricingPage() {
 
     if (plan.actionType === 'subscribe') {
       if (!user) {
-        navigate(`/register?plan=${plan.id}`);
+        navigate(`/register?plan=${plan.id}#register-form`);
         return;
       }
       setSelectedOfferModal(plan);
@@ -203,7 +203,7 @@ export function PricingPage() {
       </section>
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-        <div className="space-y-8">
+        <div id="plans" className="scroll-mt-24 space-y-8">
           <div className="max-w-2xl mx-auto text-center space-y-1.5">
             <RevealText>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
@@ -346,7 +346,7 @@ export function PricingPage() {
         </div>
 
         {/* Comparison Table: Offre de base (6 $) vs Offre professionnelle (9 $) */}
-        <div className="flow-enter flow-enter-delay-2 bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden">
+        <div id="comparatif" className="scroll-mt-24 flow-enter flow-enter-delay-2 bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden">
           <div className="px-6 py-5 border-b border-[#DCE7E7] text-center">
             <RevealText>
               <h2 className="font-display text-lg font-bold text-[#0D2B30]">
@@ -464,7 +464,7 @@ export function PricingPage() {
                   size="sm"
                   onClick={() => {
                     setSelectedOfferModal(null);
-                    navigate('/dashboard');
+                    navigate('/dashboard#overview');
                   }}
                 >
                   <span>Aller au tableau de bord</span>

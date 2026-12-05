@@ -79,7 +79,7 @@ const UPCOMING_CAPABILITIES = [
 export function OffersPage() {
   const { user } = useAuth();
   const { navigate } = useRouter();
-  const primaryTarget = user ? '/dashboard' : '/register';
+  const primaryTarget = user ? '/dashboard#overview' : '/register#register-form';
 
   return (
     <PublicLayout>
@@ -104,7 +104,7 @@ export function OffersPage() {
 
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
         {/* Available capabilities */}
-        <div className="space-y-6">
+        <div id="capacites" className="scroll-mt-24 space-y-6">
           <div className="max-w-2xl mx-auto text-center space-y-1.5">
             <RevealText>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
@@ -147,7 +147,7 @@ export function OffersPage() {
         </div>
 
         {/* Upcoming capabilities */}
-        <div className="space-y-6">
+        <div id="feuille-de-route" className="scroll-mt-24 space-y-6">
           <div className="max-w-2xl mx-auto text-center space-y-1.5">
             <RevealText>
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
@@ -200,7 +200,7 @@ export function OffersPage() {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
-              onClick={() => navigate('/tarifs')}
+              onClick={() => navigate('/tarifs#plans')}
               className="h-9 px-4 rounded-xl border border-white/25 text-white hover:bg-white/10 active:scale-[0.98] text-sm font-medium transition-all duration-200 whitespace-nowrap"
             >
               Voir les tarifs

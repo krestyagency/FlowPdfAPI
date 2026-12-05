@@ -78,9 +78,11 @@ function TemplateThumbnail({
 
 export function TemplatesPage() {
   const { notify } = useToast();
-  const { navigate } = useRouter();
+  const { navigate, search: routeSearch } = useRouter();
 
-  const [activeTab, setActiveTab] = useState<TemplatesTab>('mine');
+  const [activeTab, setActiveTab] = useState<TemplatesTab>(() =>
+    new URLSearchParams(routeSearch).get('tab') === 'catalog' ? 'catalog' : 'mine'
+  );
   const [templates, setTemplates] = useState<PdfTemplate[]>([]);
   const [catalog, setCatalog] = useState<CatalogTemplate[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,6 +92,13 @@ export function TemplatesPage() {
   const [deleting, setDeleting] = useState(false);
   const [importingSlug, setImportingSlug] = useState<string | null>(null);
   const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
+
+  useEffect(() => {
+    const requestedTab = new URLSearchParams(routeSearch).get('tab');
+    if (requestedTab === 'catalog' || requestedTab === 'mine') {
+      setActiveTab(requestedTab);
+    }
+  }, [routeSearch]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -227,7 +236,7 @@ export function TemplatesPage() {
 
   return (
     <AppShell breadcrumb="Modèles PDF">
-      <div className="space-y-5">
+      <div id="templates-library" className="scroll-mt-24 space-y-5">
         {/* Top segmented view switcher + CTA */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-1 p-1 bg-[#E4EFEF] border border-[#DCE7E7] rounded-xl w-fit">

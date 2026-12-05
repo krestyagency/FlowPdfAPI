@@ -34,7 +34,7 @@ const PAGE_SIZE = 15;
 
 export function HistoryPage() {
   const { notify } = useToast();
-  const { navigate } = useRouter();
+  const { navigate, search: routeSearch } = useRouter();
 
   const [generations, setGenerations] = useState<PdfGeneration[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta>({
@@ -46,9 +46,31 @@ export function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'failed'>('all');
-  const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'active' | 'expired'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'completed' | 'failed'>(() => {
+    const param = new URLSearchParams(routeSearch).get('status');
+    return param === 'completed' || param === 'failed' ? param : 'all';
+  });
+  const [availabilityFilter, setAvailabilityFilter] = useState<'all' | 'active' | 'expired'>(() => {
+    const param = new URLSearchParams(routeSearch).get('availability');
+    return param === 'active' || param === 'expired' ? param : 'all';
+  });
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const params = new URLSearchParams(routeSearch);
+    const nextStatus = params.get('status');
+    const nextAvailability = params.get('availability');
+    if (nextStatus === 'all' || nextStatus === 'completed' || nextStatus === 'failed') {
+      setStatusFilter(nextStatus);
+    }
+    if (
+      nextAvailability === 'all' ||
+      nextAvailability === 'active' ||
+      nextAvailability === 'expired'
+    ) {
+      setAvailabilityFilter(nextAvailability);
+    }
+  }, [routeSearch]);
 
   const [previewDoc, setPreviewDoc] = useState<PdfGeneration | null>(null);
   const [renameDoc, setRenameDoc] = useState<PdfGeneration | null>(null);
@@ -253,7 +275,7 @@ export function HistoryPage() {
           </div>
         </div>
 
-        <SectionCard noPadding>
+        <SectionCard id="history-table" noPadding>
           {loading ? (
             <div className="p-4 space-y-2.5">
               {[1, 2, 3, 4].map((n) => (

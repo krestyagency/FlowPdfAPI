@@ -202,7 +202,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
         <div className="space-y-5">
           {/* Action bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/templates')}>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/templates#templates-library')}>
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Retour aux modèles</span>
             </Button>
@@ -220,7 +220,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
           </div>
 
           {/* Metadata fields */}
-          <SectionCard>
+          <SectionCard id="template-editor">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label htmlFor="tpl-name" className="block text-xs font-medium text-[#244348] mb-1.5">

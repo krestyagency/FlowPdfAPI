@@ -15,7 +15,7 @@ import { RevealText } from '../components/ui/RevealText.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useRouter } from '../lib/router.tsx';
 
-type DemoSampleKey = 'invoice' | 'certificate';
+type DemoSampleKey = 'invoice' | 'quote';
 
 const DEMO_SAMPLES: Record<
   DemoSampleKey,
@@ -24,58 +24,145 @@ const DEMO_SAMPLES: Record<
     fileName: string;
     format: string;
     htmlSnippet: string;
-    docTitle: string;
-    docMeta: string;
-    rows: Array<{ label: string; value: string }>;
+    brandName: string;
+    brandTagline: string;
+    brandContact: string;
+    docBadge: string;
+    docNumber: string;
+    docDate: string;
+    docDue: string;
+    issuerName: string;
+    issuerLine: string;
+    clientName: string;
+    clientLine: string;
+    subject: string;
+    rows: Array<{ title: string; sub: string; qty: string; total: string }>;
+    subLabel: string;
+    subValue: string;
+    extraLabel: string;
+    extraValue: string;
     totalLabel: string;
     totalValue: string;
+    footerNote: string;
   }
 > = {
   invoice: {
     label: 'Facture B2B',
     fileName: 'facture-2026-042.pdf',
     format: 'A4 · Portrait',
-    htmlSnippet: `<section class="invoice">
-  <h1>Facture {{invoice.number}}</h1>
-  <p>Client : {{client.name}}</p>
-  <table>
-    {{#each items}}
-      <tr>
-        <td>{{this.label}}</td>
-        <td>{{this.amount}}</td>
-      </tr>
-    {{/each}}
-  </table>
-</section>`,
-    docTitle: 'Facture #FAC-2026-042',
-    docMeta: 'Atelier Lumière SAS · Échéance 30 jours',
+    htmlSnippet: `<header class="doc-head">
+  <div>
+    <h2>{{company.name}}</h2>
+    <p>{{company.contact}}</p>
+  </div>
+  <strong>FACTURE {{invoice.number}}</strong>
+</header>
+<section class="parties">
+  <div class="box">Émetteur : {{company.name}}</div>
+  <div class="box">Client : {{client.name}}</div>
+</section>
+<table class="items">
+  {{#each items}}
+    <tr>
+      <td>{{this.label}}</td>
+      <td>{{this.qty}}</td>
+      <td>{{this.total}}</td>
+    </tr>
+  {{/each}}
+</table>
+<div class="total-badge">{{totals.grandTotal}}</div>`,
+    brandName: 'ATELIER LUMIÈRE',
+    brandTagline: 'Studio numérique & intégration API',
+    brandContact: 'Paris · facturation@atelier.fr',
+    docBadge: 'FACTURE',
+    docNumber: 'N° FAC-2026-042',
+    docDate: 'Date : 05/12/2026',
+    docDue: 'Échéance : 04/01/2027',
+    issuerName: 'Atelier Lumière SAS',
+    issuerLine: '14 Rue de Turbigo, Paris',
+    clientName: 'Studio Horizon SARL',
+    clientLine: '88 Av. Jean Jaurès, Lyon',
+    subject: 'Automatisation documentaire & licence API',
     rows: [
-      { label: 'Licence API FlowPDF', value: '120,00 €' },
-      { label: 'Mise en page automatisée', value: '240,00 €' },
-      { label: 'TVA (20 %)', value: '72,00 €' },
+      {
+        title: 'Licence annuelle FlowPDF API',
+        sub: 'Accès REST haute disponibilité · SLA 99,9 %',
+        qty: '1',
+        total: '180,00 €',
+      },
+      {
+        title: 'Intégration workflow n8n',
+        sub: 'Génération PDF dynamique & archivage',
+        qty: '2',
+        total: '180,00 €',
+      },
     ],
-    totalLabel: 'Total TTC',
+    subLabel: 'Sous-total HT',
+    subValue: '360,00 €',
+    extraLabel: 'TVA (20 %)',
+    extraValue: '72,00 €',
+    totalLabel: 'TOTAL À PAYER',
     totalValue: '432,00 €',
+    footerNote: 'Atelier Lumière SAS · Facture FAC-2026-042',
   },
-  certificate: {
-    label: 'Attestation',
-    fileName: 'attestation-camille-laurent.pdf',
-    format: 'A4 · Paysage',
-    htmlSnippet: `<article class="certificate">
-  <h1>Attestation de réussite</h1>
-  <p>Délivrée à {{member.fullName}}</p>
-  <p>Programme : {{program.title}}</p>
-  <footer>Signé le {{issuedAt}}</footer>
-</article>`,
-    docTitle: 'Attestation de formation',
-    docMeta: 'Délivrée à Camille Laurent · Réf. ATT-884',
+  quote: {
+    label: 'Devis Pro',
+    fileName: 'devis-dev-2026-001.pdf',
+    format: 'A4 · Portrait',
+    htmlSnippet: `<header class="doc-head">
+  <div>
+    <h2>{{company.name}}</h2>
+    <p>{{company.tagline}}</p>
+  </div>
+  <strong>DEVIS {{quote.number}}</strong>
+</header>
+<section class="parties">
+  <div class="box">Émetteur : {{company.name}}</div>
+  <div class="box">Client : {{client.name}}</div>
+</section>
+<table class="items">
+  {{#each items}}
+    <tr>
+      <td>{{this.title}}</td>
+      <td>{{this.qty}}</td>
+      <td>{{this.total}}</td>
+    </tr>
+  {{/each}}
+</table>
+<div class="total-badge">{{totals.grandTotal}}</div>`,
+    brandName: 'GÉO DESIGN',
+    brandTagline: 'Design graphique & automatisation',
+    brandContact: 'Lomé, Togo · +228 90 00 00 00',
+    docBadge: 'DEVIS',
+    docNumber: 'N° DEV-2026-001',
+    docDate: 'Date : 05/12/2026',
+    docDue: 'Valable : 04/01/2027',
+    issuerName: 'GÉO DESIGN',
+    issuerLine: 'Lomé, Togo · contact@exemple.com',
+    clientName: 'Boutique Exemple SARL',
+    clientLine: 'Quartier Adidogomé, Lomé',
+    subject: 'Identité visuelle et supports de communication',
     rows: [
-      { label: 'Parcours validé', value: 'Automatisation PDF' },
-      { label: 'Volume horaire', value: '14 heures' },
-      { label: 'Statut', value: 'Validé' },
+      {
+        title: 'Création du logo & charte',
+        sub: '3 propositions, déclinaisons complètes',
+        qty: '1',
+        total: '125 000 FCFA',
+      },
+      {
+        title: 'Affiche A3 & pack social',
+        sub: 'Fichiers prêts pour impression & réseaux',
+        qty: '3',
+        total: '100 000 FCFA',
+      },
     ],
-    totalLabel: 'Date de délivrance',
-    totalValue: '04/12/2026',
+    subLabel: 'Sous-total',
+    subValue: '225 000 FCFA',
+    extraLabel: 'Remise (10 %)',
+    extraValue: '- 22 500 FCFA',
+    totalLabel: 'TOTAL À PAYER',
+    totalValue: '202 500 FCFA',
+    footerNote: 'GÉO DESIGN · Lomé, Togo · Devis DEV-2026-001',
   },
 };
 
@@ -85,12 +172,12 @@ export function HomePage() {
   const [activeSample, setActiveSample] = useState<DemoSampleKey>('invoice');
 
   const sample = DEMO_SAMPLES[activeSample];
-  const primaryTarget = user ? '/dashboard' : '/register';
+  const primaryTarget = user ? '/dashboard#overview' : '/register#register-form';
 
   return (
     <PublicLayout>
       {/* Hero section (left-aligned per user preference) */}
-      <section className="bg-white border-b border-[#DCE7E7]">
+      <section id="hero" className="scroll-mt-24 bg-white border-b border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6 space-y-6">
             <RevealText immediate delay={0}>
@@ -116,7 +203,7 @@ export function HomePage() {
                   <span>Commencer gratuitement</span>
                   <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 </Button>
-                <Button variant="secondary" size="md" onClick={() => navigate('/offres')}>
+                <Button variant="secondary" size="md" onClick={() => navigate('/offres#capacites')}>
                   <span>Voir les offres</span>
                 </Button>
               </div>
@@ -138,7 +225,7 @@ export function HomePage() {
                     Démonstration du flux FlowPDF
                   </div>
                   <div className="flex items-center gap-1 p-0.5 bg-[#EAF2F2] border border-[#D4E2E2] rounded-xl shrink-0">
-                    {(['invoice', 'certificate'] as const).map((key) => (
+                    {(['invoice', 'quote'] as const).map((key) => (
                       <button
                         key={key}
                         type="button"
@@ -157,53 +244,156 @@ export function HomePage() {
 
                 <div
                   key={activeSample}
-                  className="flow-enter p-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-stretch"
+                  className="flow-enter p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch"
                 >
                   {/* HTML Source Pane */}
-                  <div className="bg-[#082429] text-[#E6F3F2] rounded-xl p-3.5 flex flex-col justify-between">
+                  <div className="sm:col-span-5 bg-[#082429] text-[#E6F3F2] rounded-xl p-3 flex flex-col justify-between">
                     <div>
-                      <div className="text-[11px] font-mono text-[#7BA5AA] mb-2">source.html</div>
-                      <pre className="font-mono text-[11px] leading-relaxed text-[#D7ECEA] overflow-x-auto whitespace-pre-wrap">
+                      <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-white/10">
+                        <span className="text-[10px] font-mono text-[#7BA5AA]">source.html</span>
+                        <span className="text-[9.5px] font-mono text-[#5EEAD4]">Handlebars</span>
+                      </div>
+                      <pre className="font-mono text-[9.5px] leading-[1.45] text-[#D7ECEA] overflow-x-auto whitespace-pre-wrap">
                         {sample.htmlSnippet}
                       </pre>
                     </div>
-                    <div className="mt-3 pt-2.5 border-t border-white/10 text-[11px] font-mono text-[#6EE7B7]">
+                    <div className="mt-2.5 pt-2 border-t border-white/10 text-[10px] font-mono text-[#6EE7B7] truncate">
                       POST /api/v1/pdfs/generate
                     </div>
                   </div>
 
-                  {/* Rendered PDF Preview Pane */}
-                  <div className="bg-white border border-[#DCE7E7] rounded-xl p-4 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#EAF1F1]">
-                        <span className="font-mono text-[11px] text-[#59777C] truncate">
-                          {sample.fileName}
-                        </span>
-                        <span className="text-[11px] text-[#59777C] whitespace-nowrap">
-                          {sample.format}
-                        </span>
-                      </div>
-
-                      <p className="font-display text-sm font-semibold text-[#0D2B30] mt-3">
-                        {sample.docTitle}
-                      </p>
-                      <p className="text-[11px] text-[#59777C] mt-0.5">{sample.docMeta}</p>
-
-                      <div className="mt-3.5 divide-y divide-[#EAF1F1] text-xs">
-                        {sample.rows.map((row) => (
-                          <div key={row.label} className="py-1.5 flex items-center justify-between gap-2">
-                            <span className="text-[#4B6B70] truncate">{row.label}</span>
-                            <span className="font-mono text-[#0D2B30] tabular-nums shrink-0">
-                              {row.value}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+                  {/* Authentic Miniature A4 PDF Document Preview */}
+                  <div className="sm:col-span-7 bg-[#E2ECEC] border border-[#CFDEDE] rounded-xl p-2.5 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2 px-1">
+                      <span className="font-mono text-[10px] font-medium text-[#36575C] truncate">
+                        {sample.fileName}
+                      </span>
+                      <span className="text-[10px] font-medium text-[#527075] whitespace-nowrap">
+                        {sample.format}
+                      </span>
                     </div>
 
-                    <div className="mt-3 pt-2.5 border-t border-[#DCE7E7] flex items-center justify-between text-xs font-semibold text-[#0D2B30]">
-                      <span>{sample.totalLabel}</span>
-                      <span className="font-mono tabular-nums text-[#0F766E]">{sample.totalValue}</span>
+                    {/* Crisp white A4 document sheet */}
+                    <div className="bg-white rounded-lg border border-[#D3E1E1] shadow-[0_6px_16px_rgba(7,33,38,0.10)] p-3 flex-1 flex flex-col justify-between text-[#0D2B30]">
+                      <div className="space-y-2">
+                        {/* Document Top Header */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="font-display text-[11px] font-extrabold tracking-tight text-[#0F766E] leading-tight">
+                              {sample.brandName}
+                            </p>
+                            <p className="text-[8.5px] text-[#527075] leading-tight mt-0.5 truncate">
+                              {sample.brandTagline}
+                            </p>
+                            <p className="text-[8px] text-[#6B888D] leading-tight truncate">
+                              {sample.brandContact}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="font-display text-[12px] font-extrabold tracking-wide text-[#0D2B30] leading-none">
+                              {sample.docBadge}
+                            </p>
+                            <p className="text-[8.5px] font-semibold text-[#274B51] mt-1 font-mono">
+                              {sample.docNumber}
+                            </p>
+                            <p className="text-[7.5px] text-[#6B888D] leading-tight mt-0.5">
+                              {sample.docDate}
+                            </p>
+                            <p className="text-[7.5px] text-[#6B888D] leading-tight">
+                              {sample.docDue}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Signature Petrol-Teal Accent Rule */}
+                        <div className="h-[2px] w-full bg-[#0F766E] rounded-full" />
+
+                        {/* Émetteur & Client Mini Cards */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <div className="bg-[#F6FAFA] border border-[#E1ECEC] rounded px-2 py-1.5 min-w-0">
+                            <p className="text-[7px] font-bold uppercase tracking-wider text-[#0F766E]">
+                              Émetteur
+                            </p>
+                            <p className="text-[8.5px] font-semibold text-[#0D2B30] truncate mt-0.5">
+                              {sample.issuerName}
+                            </p>
+                            <p className="text-[7.5px] text-[#59777C] truncate">
+                              {sample.issuerLine}
+                            </p>
+                          </div>
+                          <div className="bg-[#F6FAFA] border border-[#E1ECEC] rounded px-2 py-1.5 min-w-0">
+                            <p className="text-[7px] font-bold uppercase tracking-wider text-[#0F766E]">
+                              Client
+                            </p>
+                            <p className="text-[8.5px] font-semibold text-[#0D2B30] truncate mt-0.5">
+                              {sample.clientName}
+                            </p>
+                            <p className="text-[7.5px] text-[#59777C] truncate">
+                              {sample.clientLine}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Subject line */}
+                        <p className="text-[8.5px] text-[#0D2B30] truncate">
+                          <span className="font-semibold text-[#0F766E]">Objet :</span>{' '}
+                          {sample.subject}
+                        </p>
+
+                        {/* Structured PDF Line-Items Table */}
+                        <div className="border border-[#E4EFEF] rounded overflow-hidden">
+                          <div className="bg-[#0F766E] text-white px-2 py-1 grid grid-cols-12 text-[7px] font-bold uppercase tracking-wider">
+                            <span className="col-span-7">Description</span>
+                            <span className="col-span-2 text-center">Qté</span>
+                            <span className="col-span-3 text-right">Total</span>
+                          </div>
+                          <div className="divide-y divide-[#EDF4F4]">
+                            {sample.rows.map((row) => (
+                              <div
+                                key={row.title}
+                                className="px-2 py-1.5 grid grid-cols-12 items-center gap-1"
+                              >
+                                <div className="col-span-7 min-w-0">
+                                  <p className="text-[8.5px] font-semibold text-[#0D2B30] truncate leading-tight">
+                                    {row.title}
+                                  </p>
+                                  <p className="text-[7px] text-[#6B888D] truncate leading-tight">
+                                    {row.sub}
+                                  </p>
+                                </div>
+                                <span className="col-span-2 text-center text-[8px] text-[#3F6368] tabular-nums">
+                                  {row.qty}
+                                </span>
+                                <span className="col-span-3 text-right font-mono text-[8px] font-semibold text-[#0D2B30] tabular-nums whitespace-nowrap">
+                                  {row.total}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Totals + Solid Teal TOTAL À PAYER Badge + Mini Footer */}
+                      <div className="mt-2.5 space-y-1.5">
+                        <div className="flex flex-col items-end gap-0.5 text-[8px] text-[#4B6B70]">
+                          <div className="w-40 flex items-center justify-between">
+                            <span>{sample.subLabel}</span>
+                            <span className="font-mono tabular-nums">{sample.subValue}</span>
+                          </div>
+                          <div className="w-40 flex items-center justify-between">
+                            <span>{sample.extraLabel}</span>
+                            <span className="font-mono tabular-nums">{sample.extraValue}</span>
+                          </div>
+                          <div className="w-44 mt-0.5 bg-[#0F766E] text-white rounded px-2 py-1 flex items-center justify-between text-[8.5px] font-bold">
+                            <span>{sample.totalLabel}</span>
+                            <span className="font-mono tabular-nums">{sample.totalValue}</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-1.5 border-t border-[#EDF4F4] text-center text-[7px] text-[#78969B]">
+                          {sample.footerNote}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -214,7 +404,7 @@ export function HomePage() {
       </section>
 
       {/* Process overview: centered section heading */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <section id="workflow" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         <div className="max-w-2xl mx-auto text-center">
           <RevealText>
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
@@ -285,7 +475,7 @@ export function HomePage() {
       </section>
 
       {/* Core capabilities */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+      <section id="architecture" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
         <div className="max-w-2xl mx-auto text-center mb-8">
           <RevealText>
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
@@ -367,7 +557,7 @@ export function HomePage() {
       </section>
 
       {/* 7-day Free Trial explanation & Final CTA */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <section id="essai-gratuit" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         <div className="flow-card-dark flow-enter bg-gradient-to-br from-[#0B3137] via-[#0E4A50] to-[#126B5D] text-white rounded-2xl p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="space-y-2.5 max-w-2xl">
             <RevealText>
@@ -398,7 +588,7 @@ export function HomePage() {
             </button>
             <button
               type="button"
-              onClick={() => navigate('/tarifs')}
+              onClick={() => navigate('/tarifs#plans')}
               className="h-9 px-4 text-sm font-medium text-white border border-white/25 rounded-xl hover:bg-white/12 active:scale-[0.98] transition-all duration-200 whitespace-nowrap"
             >
               Voir les tarifs

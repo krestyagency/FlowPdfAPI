@@ -275,7 +275,7 @@ export function SettingsPage() {
         )}
 
         {/* 1. Informations du compte */}
-        <SectionCard title="Informations du compte">
+        <SectionCard id="account-info" title="Informations du compte">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#EAF1F1]">
               <div className="flex items-center gap-3 min-w-0">
@@ -373,7 +373,7 @@ export function SettingsPage() {
         </SectionCard>
 
         {/* 2. Authentification */}
-        <SectionCard title="Authentification">
+        <SectionCard id="auth-section" title="Authentification">
           {authRequired ? (
             <div className="space-y-4">
               {authFeedback && (
@@ -439,6 +439,7 @@ export function SettingsPage() {
 
         {/* 3. Clés d'API REST */}
         <SectionCard
+          id="api-keys"
           title="Clés d’API REST"
           description="En-tête requis : Authorization: Bearer fpdf_live_..."
           noPadding
@@ -578,7 +579,7 @@ export function SettingsPage() {
         </SectionCard>
 
         {/* 4. Paramètres de sécurité */}
-        <SectionCard title="Paramètres de sécurité">
+        <SectionCard id="security-settings" title="Paramètres de sécurité">
           <div className="divide-y divide-[#EAF1F1] text-xs">
             <div className="pb-2.5 flex items-center justify-between gap-4">
               <span className="text-[#4B6B70] flex items-center gap-2">

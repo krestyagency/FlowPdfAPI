@@ -30,7 +30,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
     navigate(path);
   };
 
-  const primaryCtaTarget = user ? '/dashboard' : '/register';
+  const primaryCtaTarget = user ? '/dashboard#overview' : '/register#register-form';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F1F6F6] text-[#0D2B30]">
@@ -82,10 +82,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           {/* Zone 3 : Connexion & Action principale */}
           <div className="hidden md:flex items-center gap-3 shrink-0">
             <a
-              href="/login"
+              href="/login#login-form"
               onClick={(e) => {
                 e.preventDefault();
-                handleNav('/login');
+                handleNav('/login#login-form');
               }}
               className={`px-3 py-2 text-sm font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 ${
                 pathname === '/login' || pathname === '/connexion'
@@ -149,7 +149,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               <Button
                 variant="secondary"
                 size="md"
-                onClick={() => handleNav('/login')}
+                onClick={() => handleNav('/login#login-form')}
                 className="w-full h-11"
               >
                 Connexion
@@ -217,10 +217,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               Tarifs
             </a>
             <a
-              href="/login"
+              href="/login#login-form"
               onClick={(e) => {
                 e.preventDefault();
-                handleNav('/login');
+                handleNav('/login#login-form');
               }}
               className="hover:text-[#0B3137] transition-colors"
             >
@@ -228,10 +228,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             </a>
             {user && (
               <a
-                href="/dashboard"
+                href="/dashboard#overview"
                 onClick={(e) => {
                   e.preventDefault();
-                  handleNav('/dashboard');
+                  handleNav('/dashboard#overview');
                 }}
                 className="font-medium text-[#0F766E] hover:text-[#0B3137] transition-colors"
               >

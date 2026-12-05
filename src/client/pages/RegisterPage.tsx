@@ -77,7 +77,7 @@ export function RegisterPage() {
             </div>
           </div>
 
-          <div className="p-8 sm:p-10 flex flex-col justify-center">
+          <div id="register-form" className="scroll-mt-24 p-8 sm:p-10 flex flex-col justify-center">
             <h2 className="font-display text-lg font-bold text-[#0D2B30]">
               {selectedPlanInfo ? `Souscrire à l’${selectedPlanInfo.name}` : 'Créer un compte FlowPDF'}
             </h2>
@@ -203,7 +203,7 @@ export function RegisterPage() {
               Déjà inscrit ?{' '}
               <button
                 type="button"
-                onClick={() => navigate('/login')}
+                onClick={() => navigate('/login#login-form')}
                 className="font-semibold text-[#0F766E] hover:text-[#0B3137] hover:underline"
               >
                 Se connecter

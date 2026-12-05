@@ -340,7 +340,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                   <button
                     type="button"
                     role="menuitem"
-                    onClick={() => handleNav('/settings')}
+                    onClick={() => handleNav('/settings#account-info')}
                     className="w-full h-9 px-3.5 text-left text-xs font-medium text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2.5 transition-colors"
                   >
                     <UserIcon className="w-3.5 h-3.5 text-[#5D8388] shrink-0" strokeWidth={1.75} />
@@ -485,7 +485,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                     <span>{primaryAction.label}</span>
                   </Button>
                 ) : (
-                  <Button variant="primary" size="sm" onClick={() => navigate('/generate')}>
+                  <Button variant="primary" size="sm" onClick={() => navigate('/generate#generator-source')}>
                     <FilePlus2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                     <span>Générer un PDF</span>
                   </Button>
@@ -522,7 +522,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
                           <button
                             type="button"
                             role="menuitem"
-                            onClick={() => handleNav('/settings')}
+                            onClick={() => handleNav('/settings#account-info')}
                             className="w-full px-3.5 py-1.5 text-left text-xs text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2 transition-colors"
                           >
                             <UserIcon className="w-3.5 h-3.5 text-[#5D8388]" strokeWidth={1.75} />

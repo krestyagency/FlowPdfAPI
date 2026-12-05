@@ -415,6 +415,7 @@ export function GeneratePdfPage() {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-5 items-start">
         {/* Left configuration column */}
         <SectionCard
+          id="generator-source"
           title="Source du document"
           description="HTML brut (compatible n8n) ou modèle enregistré"
           className="lg:col-span-3"
@@ -456,7 +457,7 @@ export function GeneratePdfPage() {
                   <Button
                     variant="primary"
                     size="sm"
-                    onClick={() => navigate('/tarifs')}
+                    onClick={() => navigate('/tarifs#plans')}
                     className="shrink-0"
                   >
                     Voir les tarifs
