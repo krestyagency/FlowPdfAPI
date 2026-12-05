@@ -419,14 +419,14 @@ export function GeneratePdfPage() {
           description="HTML brut (compatible n8n) ou modèle enregistré"
           className="lg:col-span-3"
           headerRight={
-            <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-lg">
+            <div className="flex items-center gap-0.5 p-0.5 bg-[#E4EFEF] border border-[#DCE7E7] rounded-xl">
               <button
                 type="button"
                 onClick={() => handleSwitchMode('html')}
-                className={`h-7 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`h-7 px-2.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                   mode === 'html'
-                    ? 'bg-white text-slate-900 border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                    ? 'bg-white text-[#0B3137] border border-[#D4E2E2]'
+                    : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
                 }`}
               >
                 HTML brut (API / n8n)
@@ -434,10 +434,10 @@ export function GeneratePdfPage() {
               <button
                 type="button"
                 onClick={() => handleSwitchMode('template')}
-                className={`h-7 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`h-7 px-2.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                   mode === 'template'
-                    ? 'bg-white text-slate-900 border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                    ? 'bg-white text-[#0B3137] border border-[#D4E2E2]'
+                    : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
                 }`}
               >
                 Modèle enregistré
@@ -478,7 +478,7 @@ export function GeneratePdfPage() {
             {mode === 'html' ? (
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="gen-raw-html" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="gen-raw-html" className="block text-xs font-medium text-[#274B51] mb-1.5">
                     Contenu HTML brut <span className="text-red-600">*</span>
                   </label>
                   <textarea
@@ -488,14 +488,14 @@ export function GeneratePdfPage() {
                     rows={9}
                     spellCheck={false}
                     placeholder="<html><body><h1>Mon document</h1></body></html>"
-                    className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full p-3 font-mono text-xs bg-[#082429] text-[#E6F3F2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
                   />
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Seul le champ <code className="font-mono text-slate-700">html</code> est requis. Aucune variable n’est imposée.
+                  <p className="text-[11px] text-[#59777C] mt-1">
+                    Seul le champ <code className="font-mono text-[#0D2B30]">html</code> est requis. Aucune variable n’est imposée.
                   </p>
                 </div>
                 <div>
-                  <label htmlFor="gen-raw-css" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="gen-raw-css" className="block text-xs font-medium text-[#274B51] mb-1.5">
                     Styles CSS (optionnel)
                   </label>
                   <textarea
@@ -504,7 +504,7 @@ export function GeneratePdfPage() {
                     onChange={(e) => setRawCss(e.target.value)}
                     rows={3}
                     spellCheck={false}
-                    className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full p-3 font-mono text-xs bg-[#082429] text-[#E6F3F2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
                   />
                 </div>
               </div>
@@ -588,12 +588,12 @@ export function GeneratePdfPage() {
 
             {mode === 'html' ? (
               <div>
-                <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#274B51] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includeJsonData}
                     onChange={(e) => setIncludeJsonData(e.target.checked)}
-                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                    className="rounded border-[#9EBDBD] text-[#0D4A52] focus:ring-[#0F766E]"
                   />
                   <span>Injecter un objet JSON optionnel</span>
                 </label>
@@ -604,13 +604,13 @@ export function GeneratePdfPage() {
                     rows={5}
                     spellCheck={false}
                     aria-label="Données JSON optionnelles"
-                    className="mt-2 w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="mt-2 w-full p-3 font-mono text-xs bg-[#082429] text-[#E6F3F2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
                   />
                 )}
               </div>
             ) : (
               <div>
-                <label htmlFor="gen-json" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label htmlFor="gen-json" className="block text-xs font-medium text-[#274B51] mb-1.5">
                   Données JSON pour ce modèle
                 </label>
                 <textarea
@@ -619,12 +619,12 @@ export function GeneratePdfPage() {
                   onChange={(e) => setJsonText(e.target.value)}
                   rows={10}
                   spellCheck={false}
-                  className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  className="w-full p-3 font-mono text-xs bg-[#082429] text-[#E6F3F2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
                 />
               </div>
             )}
 
-            <div className="pt-2 border-t border-slate-100 flex justify-end">
+            <div className="pt-2 border-t border-[#EAF1F1] flex justify-end">
               <Button
                 variant="primary"
                 size="md"
@@ -697,14 +697,14 @@ export function GeneratePdfPage() {
                     href={result.temporaryShareUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="h-8 inline-flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-700"
+                    className="h-8 inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[#0F766E] hover:text-[#0B3137]"
                   >
                     <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.75} />
                     <span>Ouvrir le lien dans un nouvel onglet</span>
                   </a>
                 </div>
 
-                <p className="text-[11px] text-slate-500 pt-2.5 border-t border-slate-100">
+                <p className="text-[11px] text-[#59777C] pt-2.5 border-t border-[#EAF1F1]">
                   Expiration programmée le{' '}
                   <span className="font-mono tabular-nums">
                     {new Date(result.expiresAt).toLocaleString('fr-FR')}
@@ -717,14 +717,14 @@ export function GeneratePdfPage() {
           <SectionCard
             title={inspectorTab === 'preview' ? 'Aperçu HTML avant rendu' : 'Aperçu de la requête JSON'}
             headerRight={
-              <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-lg">
+              <div className="flex items-center gap-0.5 p-0.5 bg-[#E4EFEF] border border-[#DCE7E7] rounded-xl">
                 <button
                   type="button"
                   onClick={() => setInspectorTab('preview')}
-                  className={`h-7 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`h-7 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                     inspectorTab === 'preview'
-                      ? 'bg-white text-slate-900 border border-slate-200/80'
-                      : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                      ? 'bg-white text-[#0B3137] border border-[#D4E2E2]'
+                      : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
                   }`}
                 >
                   Aperçu HTML
@@ -732,10 +732,10 @@ export function GeneratePdfPage() {
                 <button
                   type="button"
                   onClick={() => setInspectorTab('payload')}
-                  className={`h-7 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`h-7 px-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                     inspectorTab === 'payload'
-                      ? 'bg-white text-slate-900 border border-slate-200/80'
-                      : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                      ? 'bg-white text-[#0B3137] border border-[#D4E2E2]'
+                      : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
                   }`}
                 >
                   Requête API
@@ -753,16 +753,16 @@ export function GeneratePdfPage() {
                     srcDoc={livePreviewHtml}
                     sandbox=""
                     title="Aperçu HTML avant génération PDF"
-                    className="w-full h-72 bg-white border border-slate-200 rounded-lg"
+                    className="w-full h-72 bg-white border border-[#DCE7E7] rounded-xl"
                   />
                 ) : (
-                  <div className="h-44 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center text-xs text-slate-500">
+                  <div className="h-44 bg-[#F3F8F8] border border-[#DCE7E7] rounded-xl flex items-center justify-center text-xs text-[#59777C]">
                     Saisissez du HTML ou sélectionnez un modèle pour afficher l’aperçu.
                   </div>
                 )}
               </div>
             ) : (
-              <pre className="bg-slate-950 text-slate-100 p-3.5 rounded-lg font-mono text-xs overflow-x-auto max-h-72 leading-relaxed">
+              <pre className="bg-[#082429] text-[#E6F3F2] p-3.5 rounded-xl font-mono text-xs overflow-x-auto max-h-72 leading-relaxed">
                 {JSON.stringify(previewPayload, null, 2)}
               </pre>
             )}

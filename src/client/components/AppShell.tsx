@@ -184,46 +184,60 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
   ) => {
     const Icon = item.icon;
     const active = isActive(item.path);
+
+    if (collapsed) {
+      return (
+        <button
+          key={item.path}
+          type="button"
+          onClick={() => handleNav(item.path)}
+          aria-current={active ? 'page' : undefined}
+          title={item.label}
+          aria-label={item.label}
+          className={`relative w-full h-10 flex items-center justify-center rounded-xl transition-colors whitespace-nowrap ${
+            active
+              ? 'bg-[#F1F6F6] text-[#0B3137] shadow-xs'
+              : 'text-[#B5D2D6] hover:bg-white/10 hover:text-white'
+          }`}
+        >
+          <Icon
+            className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#0F766E]' : 'text-[#89B5BA]'}`}
+            strokeWidth={1.85}
+          />
+        </button>
+      );
+    }
+
     return (
       <button
         key={item.path}
         type="button"
         onClick={() => handleNav(item.path)}
         aria-current={active ? 'page' : undefined}
-        title={collapsed ? item.label : undefined}
-        aria-label={collapsed ? item.label : undefined}
-        className={`relative w-full h-9 flex items-center rounded-lg transition-colors whitespace-nowrap ${
-          collapsed ? 'justify-center px-0' : 'gap-2.5 px-3 text-[13px]'
-        } ${
+        className={`relative w-full h-10 flex items-center gap-3 pl-3.5 text-[13px] transition-colors whitespace-nowrap ${
           active
-            ? 'bg-blue-50/90 text-blue-700 font-medium'
-            : 'text-slate-600 font-normal hover:bg-slate-100/80 hover:text-slate-900'
+            ? 'bg-[#F1F6F6] text-[#0B3137] font-semibold rounded-l-full rounded-r-none -mr-3 pr-5'
+            : 'text-[#C2DBDE] font-medium hover:bg-white/10 hover:text-white rounded-xl pr-3'
         }`}
       >
-        {active && (
-          <span
-            aria-hidden="true"
-            className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-blue-600"
-          />
-        )}
         <Icon
-          className={`w-4 h-4 shrink-0 ${active ? 'text-blue-600' : 'text-slate-400'}`}
-          strokeWidth={1.75}
+          className={`w-4 h-4 shrink-0 ${active ? 'text-[#0F766E]' : 'text-[#84B1B6]'}`}
+          strokeWidth={active ? 2 : 1.75}
         />
-        {!collapsed && <span className="truncate">{item.label}</span>}
+        <span className="truncate">{item.label}</span>
       </button>
     );
   };
 
   const renderSidebarContent = (attachRef: boolean, collapsed: boolean) => (
     <div
-      className={`flex flex-col h-full bg-white border-r border-slate-200 select-none ${
-        collapsed ? 'w-[68px]' : 'w-60'
+      className={`flex flex-col h-full bg-[#0B3137] text-white select-none ${
+        collapsed ? 'w-[72px]' : 'w-60'
       }`}
     >
       {/* Brand header */}
       <div
-        className={`h-14 flex items-center border-b border-slate-200 shrink-0 ${
+        className={`h-16 flex items-center border-b border-white/10 shrink-0 ${
           collapsed ? 'justify-center px-2' : 'justify-between px-4'
         }`}
       >
@@ -231,11 +245,11 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           type="button"
           onClick={() => handleNav('/dashboard')}
           title={collapsed ? 'FlowPDF — Tableau de bord' : undefined}
-          className="flex items-center gap-2.5 text-left rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
         >
-          <BrandLogo className="w-6 h-6 shrink-0" />
+          <BrandLogo variant="light" className="w-7 h-7 shrink-0" />
           {!collapsed && (
-            <span className="font-display text-[15px] font-bold tracking-[-0.02em] text-slate-900 whitespace-nowrap">
+            <span className="font-display text-[16px] font-bold tracking-[-0.02em] text-white whitespace-nowrap">
               FlowPDF
             </span>
           )}
@@ -244,30 +258,35 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Fermer le menu"
-          className="lg:hidden p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+          className="lg:hidden p-1.5 text-teal-100/80 hover:text-white hover:bg-white/10 rounded-lg transition-colors"
         >
           <X className="w-4 h-4" strokeWidth={1.75} />
         </button>
       </div>
 
       {/* Navigation groups */}
-      <nav className="flex-1 px-2.5 py-3 overflow-y-auto space-y-4" aria-label="Navigation principale">
+      <nav
+        className={`flex-1 py-4 overflow-y-auto overflow-x-hidden space-y-5 ${
+          collapsed ? 'px-2.5' : 'pl-3 pr-3'
+        }`}
+        aria-label="Navigation principale"
+      >
         <div>
           {!collapsed && (
-            <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+            <p className="px-3 mb-2 text-[11px] font-medium tracking-wide text-[#7BA5AA]">
               Espace de travail
             </p>
           )}
-          <div className="space-y-0.5">{mainNavItems.map((item) => renderNavLink(item, collapsed))}</div>
+          <div className="space-y-1">{mainNavItems.map((item) => renderNavLink(item, collapsed))}</div>
         </div>
 
-        <div className="pt-3 border-t border-slate-200/80">
+        <div className="pt-4 border-t border-white/10">
           {!collapsed && (
-            <p className="px-3 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-slate-400">
+            <p className="px-3 mb-2 text-[11px] font-medium tracking-wide text-[#7BA5AA]">
               Configuration
             </p>
           )}
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {settingsNavItems.map((item) => renderNavLink(item, collapsed))}
           </div>
         </div>
@@ -275,7 +294,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
 
       {/* Bottom user profile block — name only + hover popover */}
       {user && (
-        <div className="p-2.5 border-t border-slate-200 shrink-0">
+        <div className="p-3 border-t border-white/10 shrink-0">
           <div
             ref={attachRef ? sidebarProfileRef : undefined}
             className="relative"
@@ -284,48 +303,48 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
           >
             {sidebarProfileOpen && (
               <div
-                className={`absolute bottom-full left-0 pb-1.5 z-50 ${
+                className={`absolute bottom-full left-0 pb-2 z-50 ${
                   collapsed ? 'w-52' : 'right-0'
                 }`}
               >
                 <div
                   role="menu"
                   aria-label="Menu du profil"
-                  className="bg-white border border-slate-200 rounded-[10px] py-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+                  className="bg-white border border-[#DCE7E7] rounded-2xl py-1.5 shadow-[0_12px_32px_rgba(4,20,24,0.28)]"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => handleNav('/settings')}
-                    className="w-full h-9 px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors"
+                    className="w-full h-9 px-3.5 text-left text-xs font-medium text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2.5 transition-colors"
                   >
-                    <UserIcon className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                    <UserIcon className="w-3.5 h-3.5 text-[#5D8388] shrink-0" strokeWidth={1.75} />
                     <span>Compte</span>
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={handleOpenPhotoModal}
-                    className="w-full h-9 px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors"
+                    className="w-full h-9 px-3.5 text-left text-xs font-medium text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2.5 transition-colors"
                   >
-                    <Camera className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                    <Camera className="w-3.5 h-3.5 text-[#5D8388] shrink-0" strokeWidth={1.75} />
                     <span>Ma photo</span>
                   </button>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => handleNav('/')}
-                    className="w-full h-9 px-3 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2.5 transition-colors"
+                    className="w-full h-9 px-3.5 text-left text-xs font-medium text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2.5 transition-colors"
                   >
-                    <Globe className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                    <Globe className="w-3.5 h-3.5 text-[#5D8388] shrink-0" strokeWidth={1.75} />
                     <span>Site public</span>
                   </button>
-                  <div className="my-1 border-t border-slate-100" />
+                  <div className="my-1 border-t border-[#EAF1F1]" />
                   <button
                     type="button"
                     role="menuitem"
                     onClick={handleLogout}
-                    className="w-full h-9 px-3 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
+                    className="w-full h-9 px-3.5 text-left text-xs font-medium text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
                   >
                     <LogOut className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                     <span>Se déconnecter</span>
@@ -341,17 +360,17 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
               aria-haspopup="menu"
               aria-label={`Profil de ${user.fullName}`}
               title={collapsed ? user.fullName : undefined}
-              className={`w-full flex items-center py-2 rounded-lg text-left transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-                collapsed ? 'justify-center px-0' : 'gap-2.5 px-2'
-              } ${sidebarProfileOpen ? 'bg-slate-100' : 'hover:bg-slate-100/80'}`}
+              className={`w-full flex items-center py-2 rounded-xl text-left transition-colors min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 ${
+                collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
+              } ${sidebarProfileOpen ? 'bg-white/15' : 'hover:bg-white/10'}`}
             >
               <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="sm" />
               {!collapsed && (
                 <>
-                  <span className="min-w-0 flex-1 text-[13px] font-medium text-slate-900 truncate leading-tight">
+                  <span className="min-w-0 flex-1 text-[13px] font-medium text-white truncate leading-tight">
                     {user.fullName}
                   </span>
-                  <ChevronsUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                  <ChevronsUpDown className="w-3.5 h-3.5 text-[#8AB6BB] shrink-0" strokeWidth={1.75} />
                 </>
               )}
             </button>
@@ -362,8 +381,8 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
   );
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900">
-      {/* Desktop fixed sidebar */}
+    <div className="min-h-screen flex bg-[#0B3137] text-[#0D2B30]">
+      {/* Desktop fixed deep-petrol sidebar */}
       <aside className="hidden lg:block shrink-0 sticky top-0 h-screen">
         {renderSidebarContent(!mobileOpen, sidebarCollapsed)}
       </aside>
@@ -372,7 +391,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/35"
+            className="fixed inset-0 bg-[#051B1E]/55"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
@@ -380,151 +399,153 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         </div>
       )}
 
-      {/* Main viewport */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-slate-200 sticky top-0 z-30">
-          <div className="h-full max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-            {/* Compact breadcrumb */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Ouvrir la navigation"
-                className="lg:hidden p-1.5 -ml-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                <Menu className="w-4 h-4" strokeWidth={1.75} />
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                aria-label={sidebarCollapsed ? 'Déplier le menu latéral' : 'Replier le menu latéral'}
-                aria-expanded={!sidebarCollapsed}
-                title={sidebarCollapsed ? 'Déplier le menu latéral' : 'Replier le menu latéral'}
-                className="hidden lg:inline-flex p-1.5 -ml-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
-              >
-                {sidebarCollapsed ? (
-                  <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
-                ) : (
-                  <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
-                )}
-              </button>
-
-              <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-xs min-w-0">
+      {/* Inset rounded ice-mint workspace canvas */}
+      <div className="flex-1 flex flex-col min-w-0 lg:py-2.5 lg:pr-2.5">
+        <div className="flex-1 flex flex-col min-w-0 bg-[#F1F6F6] lg:rounded-[24px] overflow-hidden shadow-[0_12px_40px_rgba(4,20,24,0.22)]">
+          <header className="h-16 bg-white/90 backdrop-blur-xs border-b border-[#DCE7E7] sticky top-0 z-30">
+            <div className="h-full max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+              {/* Compact breadcrumb & sidebar toggle */}
+              <div className="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
-                  onClick={() => navigate('/dashboard')}
-                  className="hidden sm:inline text-slate-500 hover:text-slate-900 transition-colors whitespace-nowrap"
+                  onClick={() => setMobileOpen(true)}
+                  aria-label="Ouvrir la navigation"
+                  className="lg:hidden p-2 -ml-1.5 text-[#3F6368] hover:text-[#0B3137] hover:bg-[#E7F1F1] rounded-xl transition-colors"
                 >
-                  FlowPDF
+                  <Menu className="w-4 h-4" strokeWidth={1.75} />
                 </button>
-                <ChevronRight
-                  className="hidden sm:inline w-3.5 h-3.5 text-slate-300 shrink-0"
-                  strokeWidth={1.75}
-                />
-                <h1 className="font-display text-sm font-semibold text-slate-900 truncate">
-                  {breadcrumb}
-                </h1>
-              </nav>
-            </div>
 
-            {/* Primary CTA & discreet user menu */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              {primaryAction ? (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={primaryAction.disabled}
-                  onClick={primaryAction.onClick}
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  aria-label={sidebarCollapsed ? 'Déplier le menu latéral' : 'Replier le menu latéral'}
+                  aria-expanded={!sidebarCollapsed}
+                  title={sidebarCollapsed ? 'Déplier le menu latéral' : 'Replier le menu latéral'}
+                  className="hidden lg:inline-flex p-2 -ml-1.5 text-[#3F6368] hover:text-[#0B3137] hover:bg-[#E7F1F1] rounded-xl transition-colors"
                 >
-                  <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
-                  <span>{primaryAction.label}</span>
-                </Button>
-              ) : (
-                <Button variant="primary" size="sm" onClick={() => navigate('/generate')}>
-                  <FilePlus2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                  <span>Générer un PDF</span>
-                </Button>
-              )}
+                  {sidebarCollapsed ? (
+                    <PanelLeftOpen className="w-4 h-4" strokeWidth={1.75} />
+                  ) : (
+                    <PanelLeftClose className="w-4 h-4" strokeWidth={1.75} />
+                  )}
+                </button>
 
-              {user && (
-                <div className="relative" ref={userMenuRef}>
+                <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-xs min-w-0">
                   <button
                     type="button"
-                    onClick={() => setUserMenuOpen((prev) => !prev)}
-                    aria-expanded={userMenuOpen}
-                    aria-haspopup="menu"
-                    aria-label="Menu utilisateur"
-                    className="h-8 pl-1.5 pr-2 flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 transition-colors"
+                    onClick={() => navigate('/dashboard')}
+                    className="hidden sm:inline text-[#59777C] hover:text-[#0B3137] transition-colors whitespace-nowrap"
                   >
-                    <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="xs" />
-                    <span className="hidden md:inline text-xs font-medium text-slate-700 max-w-[120px] truncate">
-                      {user.fullName}
-                    </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
+                    FlowPDF
                   </button>
+                  <ChevronRight
+                    className="hidden sm:inline w-3.5 h-3.5 text-[#A4BFC2] shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  <h1 className="font-display text-sm font-semibold text-[#0D2B30] truncate">
+                    {breadcrumb}
+                  </h1>
+                </nav>
+              </div>
 
-                  {userMenuOpen && (
-                    <div
-                      role="menu"
-                      className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-[10px] py-1 shadow-[0_4px_12px_rgba(15,23,42,0.08)] z-50"
+              {/* Primary CTA & discreet user menu */}
+              <div className="flex items-center gap-2.5 shrink-0">
+                {primaryAction ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={primaryAction.disabled}
+                    onClick={primaryAction.onClick}
+                  >
+                    <Plus className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+                    <span>{primaryAction.label}</span>
+                  </Button>
+                ) : (
+                  <Button variant="primary" size="sm" onClick={() => navigate('/generate')}>
+                    <FilePlus2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                    <span>Générer un PDF</span>
+                  </Button>
+                )}
+
+                {user && (
+                  <div className="relative" ref={userMenuRef}>
+                    <button
+                      type="button"
+                      onClick={() => setUserMenuOpen((prev) => !prev)}
+                      aria-expanded={userMenuOpen}
+                      aria-haspopup="menu"
+                      aria-label="Menu utilisateur"
+                      className="h-8 pl-1.5 pr-2.5 flex items-center gap-1.5 rounded-xl border border-[#DCE7E7] bg-white hover:bg-[#F3F8F8] hover:border-[#B5CCCC] transition-colors"
                     >
-                      <div className="px-3 py-2 border-b border-slate-100">
-                        <p className="text-xs font-semibold text-slate-900 truncate">
-                          {user.fullName}
-                        </p>
-                      </div>
-                      <div className="py-1">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => handleNav('/settings')}
-                          className="w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2 transition-colors"
-                        >
-                          <UserIcon className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
-                          <span>Compte</span>
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={handleOpenPhotoModal}
-                          className="w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2 transition-colors"
-                        >
-                          <Camera className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
-                          <span>Ma photo</span>
-                        </button>
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={() => handleNav('/')}
-                          className="w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 flex items-center gap-2 transition-colors"
-                        >
-                          <Globe className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
-                          <span>Site public</span>
-                        </button>
-                      </div>
-                      <div className="pt-1 border-t border-slate-100">
-                        <button
-                          type="button"
-                          role="menuitem"
-                          onClick={handleLogout}
-                          className="w-full px-3 py-1.5 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
-                        >
-                          <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-                          <span>Se déconnecter</span>
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-        </header>
+                      <UserAvatar fullName={user.fullName} avatarUrl={user.avatarUrl} size="xs" />
+                      <span className="hidden md:inline text-xs font-medium text-[#163B40] max-w-[120px] truncate">
+                        {user.fullName}
+                      </span>
+                      <ChevronDown className="w-3.5 h-3.5 text-[#6D8B90] shrink-0" strokeWidth={1.75} />
+                    </button>
 
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          {children}
-        </main>
+                    {userMenuOpen && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 mt-1.5 w-52 bg-white border border-[#DCE7E7] rounded-2xl py-1.5 shadow-[0_8px_24px_rgba(7,33,38,0.12)] z-50"
+                      >
+                        <div className="px-3.5 py-2 border-b border-[#EAF1F1]">
+                          <p className="text-xs font-semibold text-[#0D2B30] truncate">
+                            {user.fullName}
+                          </p>
+                        </div>
+                        <div className="py-1">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleNav('/settings')}
+                            className="w-full px-3.5 py-1.5 text-left text-xs text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2 transition-colors"
+                          >
+                            <UserIcon className="w-3.5 h-3.5 text-[#5D8388]" strokeWidth={1.75} />
+                            <span>Compte</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleOpenPhotoModal}
+                            className="w-full px-3.5 py-1.5 text-left text-xs text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2 transition-colors"
+                          >
+                            <Camera className="w-3.5 h-3.5 text-[#5D8388]" strokeWidth={1.75} />
+                            <span>Ma photo</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleNav('/')}
+                            className="w-full px-3.5 py-1.5 text-left text-xs text-[#163B40] hover:bg-[#F1F6F6] hover:text-[#0B3137] flex items-center gap-2 transition-colors"
+                          >
+                            <Globe className="w-3.5 h-3.5 text-[#5D8388]" strokeWidth={1.75} />
+                            <span>Site public</span>
+                          </button>
+                        </div>
+                        <div className="pt-1 border-t border-[#EAF1F1]">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleLogout}
+                            className="w-full px-3.5 py-1.5 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
+                          >
+                            <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                            <span>Se déconnecter</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            {children}
+          </main>
+        </div>
       </div>
 
       <ProfilePhotoModal open={photoModalOpen} onClose={() => setPhotoModalOpen(false)} />

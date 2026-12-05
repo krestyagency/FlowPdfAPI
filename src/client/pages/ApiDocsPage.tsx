@@ -16,14 +16,14 @@ function CodeSnippet({ code }: { code: string }) {
   };
 
   return (
-    <div className="relative bg-slate-950 text-slate-100 rounded-lg p-3.5 overflow-x-auto">
+    <div className="relative bg-[#082429] text-[#E6F3F2] rounded-xl p-3.5 overflow-x-auto">
       <button
         type="button"
         onClick={handleCopy}
-        className="absolute top-2.5 right-2.5 h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md transition-colors"
+        className="absolute top-2.5 right-2.5 h-7 inline-flex items-center gap-1.5 px-2.5 text-xs font-medium bg-[#13464E] hover:bg-[#195963] text-[#E6F3F2] rounded-lg transition-colors"
       >
         {copied ? (
-          <Check className="w-3.5 h-3.5 text-emerald-400" strokeWidth={1.75} />
+          <Check className="w-3.5 h-3.5 text-[#34D399]" strokeWidth={1.75} />
         ) : (
           <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
         )}
@@ -71,18 +71,18 @@ export function ApiDocsPage() {
           title="API REST FlowPDF v1"
           description="Conversion HTML vers PDF sans schéma imposé, compatible n8n, Make et backends REST."
         >
-          <div className="divide-y divide-slate-100 text-xs">
+          <div className="divide-y divide-[#EAF1F1] text-xs">
             <div className="pb-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <span className="text-slate-500">Authentification</span>
-              <code className="font-mono text-slate-900">Authorization: Bearer fpdf_live_VOTRE_TOKEN</code>
+              <span className="text-[#59777C]">Authentification</span>
+              <code className="font-mono text-[#0D2B30]">Authorization: Bearer fpdf_live_VOTRE_TOKEN</code>
             </div>
             <div className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <span className="text-slate-500">Champ requis</span>
-              <code className="font-mono text-slate-900">html, url ou templateId</code>
+              <span className="text-[#59777C]">Champ requis</span>
+              <code className="font-mono text-[#0D2B30]">html, url ou templateId</code>
             </div>
             <div className="pt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <span className="text-slate-500">Champs optionnels</span>
-              <code className="font-mono text-slate-700">
+              <span className="text-[#59777C]">Champs optionnels</span>
+              <code className="font-mono text-[#3F6368]">
                 css · title · pageFormat (A4) · orientation · output (json | binary)
               </code>
             </div>
@@ -94,24 +94,24 @@ export function ApiDocsPage() {
           description="Configuration recommandée pour recevoir directement le binaire PDF."
         >
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 border border-slate-200 rounded-lg p-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#F3F8F8] border border-[#DCE7E7] rounded-xl p-3.5">
               <div>
-                <p className="text-slate-500">Méthode</p>
-                <p className="font-mono font-semibold text-slate-900 mt-0.5">POST</p>
+                <p className="text-[#59777C]">Méthode</p>
+                <p className="font-mono font-semibold text-[#0D2B30] mt-0.5">POST</p>
               </div>
               <div>
-                <p className="text-slate-500">URL</p>
-                <p className="font-mono font-semibold text-slate-900 mt-0.5 break-all">
+                <p className="text-[#59777C]">URL</p>
+                <p className="font-mono font-semibold text-[#0D2B30] mt-0.5 break-all">
                   {baseUrl}/api/v1/pdfs/generate
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Header Authorization</p>
-                <p className="font-mono font-semibold text-slate-900 mt-0.5">Bearer fpdf_live_VOTRE_TOKEN</p>
+                <p className="text-[#59777C]">Header Authorization</p>
+                <p className="font-mono font-semibold text-[#0D2B30] mt-0.5">Bearer fpdf_live_VOTRE_TOKEN</p>
               </div>
               <div>
-                <p className="text-slate-500">Response Format (n8n)</p>
-                <p className="font-mono font-semibold text-slate-900 mt-0.5">
+                <p className="text-[#59777C]">Response Format (n8n)</p>
+                <p className="font-mono font-semibold text-[#0D2B30] mt-0.5">
                   File · Put Output in Field: data (binary.data)
                 </p>
               </div>
@@ -170,7 +170,7 @@ export function ApiDocsPage() {
         <SectionCard title="Codes de réponse HTTP" noPadding>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#EAF1F1]">
                 {[
                   ['201 Created', 'Document PDF généré (flux binaire PDF ou métadonnées JSON).'],
                   ['400 Bad Request', 'Champ "html" manquant/vide, JSON invalide ou contenu bloqué.'],
@@ -182,10 +182,10 @@ export function ApiDocsPage() {
                   ['500 Internal Server Error', 'Erreur moteur Chromium / serveur lors de la génération PDF.'],
                 ].map(([code, desc]) => (
                   <tr key={code}>
-                    <td className="py-2.5 px-5 font-mono font-semibold text-slate-900 whitespace-nowrap">
+                    <td className="py-2.5 px-5 font-mono font-semibold text-[#0D2B30] whitespace-nowrap">
                       {code}
                     </td>
-                    <td className="py-2.5 px-5 text-slate-600">{desc}</td>
+                    <td className="py-2.5 px-5 text-[#4B6B70]">{desc}</td>
                   </tr>
                 ))}
               </tbody>

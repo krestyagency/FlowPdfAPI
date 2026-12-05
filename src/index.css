@@ -5,12 +5,15 @@
     --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --bg-canvas: #f8fafc;
+    --bg-shell: #0b3137;
+    --bg-canvas: #f1f6f6;
     --bg-surface: #ffffff;
-    --border-subtle: #e2e8f0;
-    --text-primary: #0f172a;
-    --text-muted: #64748b;
-    --accent-blue: #2563eb;
+    --bg-tint: #e8f3f1;
+    --border-subtle: #dce7e7;
+    --text-primary: #0d2b30;
+    --text-muted: #527075;
+    --accent-petrol: #0d4a52;
+    --accent-emerald: #10b981;
   }
 
   html {

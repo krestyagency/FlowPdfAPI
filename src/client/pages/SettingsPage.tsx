@@ -277,12 +277,12 @@ export function SettingsPage() {
         {/* 1. Informations du compte */}
         <SectionCard title="Informations du compte">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#EAF1F1]">
               <div className="flex items-center gap-3 min-w-0">
                 <UserAvatar fullName={user?.fullName} avatarUrl={user?.avatarUrl} size="md" />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900 truncate">{user?.fullName}</p>
-                  <p className="text-xs text-slate-500">Photo de profil affichée dans votre espace</p>
+                  <p className="text-sm font-medium text-[#0D2B30] truncate">{user?.fullName}</p>
+                  <p className="text-xs text-[#59777C]">Photo de profil affichée dans votre espace</p>
                 </div>
               </div>
               <Button variant="secondary" size="sm" onClick={() => setPhotoModalOpen(true)}>
@@ -291,29 +291,29 @@ export function SettingsPage() {
               </Button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-slate-100 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-[#EAF1F1] text-xs">
               <div className="min-w-0">
-                <p className="text-slate-500">Adresse e-mail</p>
-                <p className="font-mono text-slate-900 font-medium mt-0.5 truncate">{user?.email}</p>
+                <p className="text-[#59777C]">Adresse e-mail</p>
+                <p className="font-mono text-[#0D2B30] font-medium mt-0.5 truncate">{user?.email}</p>
               </div>
               <div>
-                <p className="text-slate-500">Rôle</p>
-                <p className="text-slate-900 font-medium mt-0.5">
+                <p className="text-[#59777C]">Rôle</p>
+                <p className="text-[#0D2B30] font-medium mt-0.5">
                   {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Quota mensuel</p>
-                <p className="font-mono tabular-nums text-slate-900 font-medium mt-0.5">
+                <p className="text-[#59777C]">Quota mensuel</p>
+                <p className="font-mono tabular-nums text-[#0D2B30] font-medium mt-0.5">
                   {user?.monthlyUsed ?? 0} / {user?.monthlyQuota ?? 250} PDF
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Essai gratuit (7 jours)</p>
+                <p className="text-[#59777C]">Essai gratuit (7 jours)</p>
                 {user?.trial ? (
                   <p
                     className={`font-medium mt-0.5 ${
-                      user.trial.isExpired ? 'text-amber-700' : 'text-slate-900'
+                      user.trial.isExpired ? 'text-amber-700' : 'text-[#0D2B30]'
                     }`}
                   >
                     {user.trial.isExpired
@@ -323,7 +323,7 @@ export function SettingsPage() {
                         ).toLocaleDateString('fr-FR')}`}
                   </p>
                 ) : (
-                  <p className="text-slate-900 font-medium mt-0.5">Actif</p>
+                  <p className="text-[#0D2B30] font-medium mt-0.5">Actif</p>
                 )}
               </div>
             </div>
@@ -443,7 +443,7 @@ export function SettingsPage() {
           description="En-tête requis : Authorization: Bearer fpdf_live_..."
           noPadding
         >
-          <div className="p-5 space-y-4 border-b border-slate-100">
+          <div className="p-5 space-y-4 border-b border-[#EAF1F1]">
             <form onSubmit={handleCreateKey} className="flex flex-col sm:flex-row gap-2.5">
               <TextInput
                 type="text"
@@ -473,7 +473,7 @@ export function SettingsPage() {
           {loadingKeys ? (
             <div className="p-4 space-y-2.5">
               {[1, 2].map((n) => (
-                <div key={n} className="h-10 bg-slate-100 rounded-lg animate-pulse" />
+                <div key={n} className="h-10 bg-[#EAF2F2] rounded-xl animate-pulse" />
               ))}
             </div>
           ) : apiKeys.length === 0 ? (
@@ -483,7 +483,7 @@ export function SettingsPage() {
               description="Créez une clé pour authentifier vos requêtes POST /api/v1/pdfs/generate."
             />
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-[#EAF1F1]">
               {apiKeys.map((k) => {
                 const rawKey = sessionRawKeys[k.id];
                 const isRevealed = Boolean(rawKey && revealedKeyIds[k.id]);
@@ -496,20 +496,20 @@ export function SettingsPage() {
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex items-center gap-2 min-w-0">
-                        <KeyRound className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.75} />
-                        <span className="text-sm font-medium text-slate-900 truncate">{k.name}</span>
+                        <KeyRound className="w-3.5 h-3.5 text-[#6B888D] shrink-0" strokeWidth={1.75} />
+                        <span className="text-sm font-medium text-[#0D2B30] truncate">{k.name}</span>
                         {k.revokedAt ? (
                           <span className="text-[11px] font-medium text-red-600 shrink-0">Révoquée</span>
                         ) : (
-                          <span className="text-[11px] font-medium text-emerald-700 shrink-0">Active</span>
+                          <span className="text-[11px] font-semibold text-[#0F766E] shrink-0">Active</span>
                         )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                        <code className="font-mono text-slate-700 bg-slate-100 px-2 py-0.5 rounded break-all">
+                        <code className="font-mono text-[#163B40] bg-[#EAF2F2] px-2 py-0.5 rounded-md break-all">
                           {displayedSecret}
                         </code>
-                        <span className="text-[11px] text-slate-500 tabular-nums">
+                        <span className="text-[11px] text-[#59777C] tabular-nums">
                           Créée le {new Date(k.createdAt).toLocaleDateString('fr-FR')}
                           {k.lastUsedAt
                             ? ` · Dernier appel ${new Date(k.lastUsedAt).toLocaleDateString('fr-FR')}`
@@ -579,21 +579,21 @@ export function SettingsPage() {
 
         {/* 4. Paramètres de sécurité */}
         <SectionCard title="Paramètres de sécurité">
-          <div className="divide-y divide-slate-100 text-xs">
+          <div className="divide-y divide-[#EAF1F1] text-xs">
             <div className="pb-2.5 flex items-center justify-between gap-4">
-              <span className="text-slate-600 flex items-center gap-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+              <span className="text-[#4B6B70] flex items-center gap-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E]" strokeWidth={1.75} />
                 <span>Isolation HTML &amp; protection SSRF</span>
               </span>
-              <span className="font-mono text-slate-900 font-medium">Actif</span>
+              <span className="font-mono text-[#0D2B30] font-medium">Actif</span>
             </div>
             <div className="py-2.5 flex items-center justify-between gap-4">
-              <span className="text-slate-600">Stockage des clés API</span>
-              <span className="font-mono text-slate-900 font-medium">Hachage SHA-256</span>
+              <span className="text-[#4B6B70]">Stockage des clés API</span>
+              <span className="font-mono text-[#0D2B30] font-medium">Hachage SHA-256</span>
             </div>
             <div className="pt-2.5 flex items-center justify-between gap-4">
-              <span className="text-slate-600">Liens de partage PDF temporaires</span>
-              <span className="font-mono text-slate-900 font-medium">Expiration 15 min · Purge auto</span>
+              <span className="text-[#4B6B70]">Liens de partage PDF temporaires</span>
+              <span className="font-mono text-[#0D2B30] font-medium">Expiration 15 min · Purge auto</span>
             </div>
           </div>
         </SectionCard>

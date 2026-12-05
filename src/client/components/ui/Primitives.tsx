@@ -1,4 +1,10 @@
-import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import {
+  useEffect,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react';
 import { AlertCircle, CheckCircle2, Info, AlertTriangle, X } from 'lucide-react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'danger-outline' | 'ghost';
@@ -12,20 +18,20 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-blue-600 text-white border border-blue-600 hover:bg-blue-700 hover:border-blue-700 focus-visible:ring-blue-600',
+    'bg-[#0D4A52] text-white border border-[#0D4A52] hover:bg-[#09363D] hover:border-[#09363D] focus-visible:ring-[#0F766E]',
   secondary:
-    'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 focus-visible:ring-slate-400',
+    'bg-white text-[#103238] border border-[#D4E2E2] hover:bg-[#F3F8F8] hover:border-[#B5CCCC] hover:text-[#0B3137] focus-visible:ring-[#0F766E]',
   danger:
     'bg-red-600 text-white border border-red-600 hover:bg-red-700 hover:border-red-700 focus-visible:ring-red-600',
   'danger-outline':
     'bg-white text-red-600 border border-red-200 hover:bg-red-50 hover:border-red-300 focus-visible:ring-red-600',
   ghost:
-    'bg-transparent text-slate-600 border border-transparent hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-slate-400',
+    'bg-transparent text-[#49696E] border border-transparent hover:bg-[#E7F1F1] hover:text-[#0B3137] focus-visible:ring-[#0F766E]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-9 px-3.5 text-sm gap-2 rounded-lg',
+  sm: 'h-8 px-3.5 text-xs gap-1.5 rounded-xl',
+  md: 'h-9 px-4 text-sm gap-2 rounded-xl',
 };
 
 export function Button({
@@ -48,16 +54,20 @@ export function Button({
 }
 
 export const INPUT_CLASS =
-  'w-full h-9 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg placeholder:text-slate-400 transition-colors hover:border-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:bg-slate-50 disabled:text-slate-500';
+  'w-full h-9 px-3 text-sm text-[#0D2B30] bg-white border border-[#CEE0E0] rounded-xl placeholder:text-[#78969B] transition-colors hover:border-[#9EBDBD] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 disabled:bg-[#F3F8F8] disabled:text-[#6B888D]';
 
 export const SELECT_CLASS =
-  'w-full h-9 px-3 text-sm text-slate-900 bg-white border border-slate-300 rounded-lg transition-colors hover:border-slate-400 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15 disabled:bg-slate-50 disabled:text-slate-500';
+  'w-full h-9 px-3 text-sm text-[#0D2B30] bg-white border border-[#CEE0E0] rounded-xl transition-colors hover:border-[#9EBDBD] focus:outline-none focus:border-[#0F766E] focus:ring-2 focus:ring-[#0F766E]/15 disabled:bg-[#F3F8F8] disabled:text-[#6B888D]';
 
 export function TextInput({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={`${INPUT_CLASS} ${className}`} {...props} />;
 }
 
-export function SelectInput({ className = '', children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function SelectInput({
+  className = '',
+  children,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <select className={`${SELECT_CLASS} ${className}`} {...props}>
       {children}
@@ -85,16 +95,18 @@ export function SectionCard({
   const hasHeader = Boolean(title || description || headerRight);
 
   return (
-    <section className={`bg-white border border-slate-200 rounded-[10px] overflow-hidden ${className}`}>
+    <section
+      className={`bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden ${className}`}
+    >
       {hasHeader && (
-        <div className="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-[#EAF1F1] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             {title && (
-              <h2 className="font-display text-sm font-semibold text-slate-900 tracking-[-0.01em]">
+              <h2 className="font-display text-sm font-semibold text-[#0D2B30] tracking-[-0.01em]">
                 {title}
               </h2>
             )}
-            {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
+            {description && <p className="text-xs text-[#59777C] mt-0.5">{description}</p>}
           </div>
           {headerRight && <div className="shrink-0">{headerRight}</div>}
         </div>
@@ -115,10 +127,10 @@ interface AlertBannerProps {
 }
 
 const ALERT_STYLES: Record<AlertVariant, string> = {
-  success: 'bg-emerald-50/70 border-emerald-200 text-emerald-900',
-  error: 'bg-red-50/70 border-red-200 text-red-900',
-  warning: 'bg-amber-50/70 border-amber-200 text-amber-950',
-  info: 'bg-blue-50/70 border-blue-200 text-blue-950',
+  success: 'bg-emerald-50/80 border-emerald-200 text-emerald-950',
+  error: 'bg-red-50/80 border-red-200 text-red-900',
+  warning: 'bg-amber-50/80 border-amber-200 text-amber-950',
+  info: 'bg-[#E9F4F3] border-[#C5DFDC] text-[#0D3B42]',
 };
 
 export function AlertBanner({
@@ -144,12 +156,12 @@ export function AlertBanner({
         ? 'text-red-600'
         : variant === 'warning'
           ? 'text-amber-600'
-          : 'text-blue-600';
+          : 'text-[#0F766E]';
 
   return (
     <div
       role={variant === 'error' || variant === 'warning' ? 'alert' : 'status'}
-      className={`flex items-start gap-2.5 px-3.5 py-2.5 border rounded-lg text-xs ${ALERT_STYLES[variant]} ${className}`}
+      className={`flex items-start gap-2.5 px-3.5 py-2.5 border rounded-xl text-xs ${ALERT_STYLES[variant]} ${className}`}
     >
       <Icon className={`w-4 h-4 shrink-0 mt-0.5 ${iconColor}`} strokeWidth={1.75} />
       <div className="flex-1 min-w-0 leading-relaxed">
@@ -161,7 +173,7 @@ export function AlertBanner({
           type="button"
           onClick={onDismiss}
           aria-label="Fermer le message"
-          className="p-0.5 text-slate-400 hover:text-slate-700 rounded transition-colors shrink-0"
+          className="p-0.5 text-[#5D7B80] hover:text-[#0D2B30] rounded transition-colors shrink-0"
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -181,12 +193,12 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
   return (
     <div className="py-10 px-6 text-center flex flex-col items-center">
       {icon && (
-        <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mb-3">
+        <div className="w-10 h-10 rounded-xl bg-[#E8F3F1] text-[#0D4A52] flex items-center justify-center mb-3">
           {icon}
         </div>
       )}
-      <p className="text-sm font-medium text-slate-900">{title}</p>
-      <p className="text-xs text-slate-500 mt-1 max-w-sm leading-relaxed">{description}</p>
+      <p className="text-sm font-semibold text-[#0D2B30]">{title}</p>
+      <p className="text-xs text-[#59777C] mt-1 max-w-sm leading-relaxed">{description}</p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );
@@ -228,7 +240,7 @@ export function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-modal-title"
@@ -237,11 +249,11 @@ export function ConfirmModal({
       }}
     >
       <div
-        className="w-full max-w-md bg-white border border-slate-200 rounded-[10px] p-5 space-y-4"
+        className="w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_16px_40px_rgba(7,33,38,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <h3 id="confirm-modal-title" className="font-display text-sm font-semibold text-slate-900">
+          <h3 id="confirm-modal-title" className="font-display text-sm font-semibold text-[#0D2B30]">
             {title}
           </h3>
           <button
@@ -249,13 +261,13 @@ export function ConfirmModal({
             disabled={busy}
             onClick={onCancel}
             aria-label="Fermer"
-            className="p-1 -m-1 text-slate-400 hover:text-slate-700 rounded transition-colors"
+            className="p-1 -m-1 text-[#6B888D] hover:text-[#0D2B30] rounded transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <p className="text-xs text-slate-600 leading-relaxed">{description}</p>
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <p className="text-xs text-[#4F6D72] leading-relaxed">{description}</p>
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EAF1F1]">
           <Button variant="secondary" size="sm" disabled={busy} onClick={onCancel}>
             {cancelLabel}
           </Button>

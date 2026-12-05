@@ -41,14 +41,14 @@ export function UserAvatar({
       <img
         src={avatarUrl}
         alt={fullName ? `Photo de ${fullName}` : 'Photo de profil'}
-        className={`${sizeClass} object-cover bg-slate-100 border border-slate-200 shrink-0 ${className}`}
+        className={`${sizeClass} object-cover bg-[#E8F3F1] border border-white/25 shrink-0 ${className}`}
       />
     );
   }
 
   return (
     <div
-      className={`${sizeClass} bg-slate-900 text-white font-display font-semibold flex items-center justify-center shrink-0 ${className}`}
+      className={`${sizeClass} bg-[#155059] border border-white/15 text-white font-display font-semibold flex items-center justify-center shrink-0 ${className}`}
     >
       {getInitials(fullName)}
     </div>

@@ -82,13 +82,13 @@ export function OffersPage() {
 
   return (
     <PublicLayout>
-      <section className="bg-white border-b border-slate-200">
+      <section className="bg-white border-b border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
-          <p className="text-xs font-medium text-blue-700">Offres &amp; fonctionnalités</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-slate-900 mt-2 max-w-3xl text-balance">
+          <p className="text-xs font-semibold text-[#0F766E]">Offres &amp; fonctionnalités</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl text-balance">
             Des capacités concrètes disponibles dès aujourd’hui, une feuille de route transparente
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-3 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl leading-relaxed">
             FlowPDF distingue clairement les fonctionnalités actives dès votre inscription des
             évolutions en cours de préparation.
           </p>
@@ -99,10 +99,10 @@ export function OffersPage() {
         {/* Available capabilities */}
         <div className="space-y-6">
           <div className="max-w-2xl mx-auto text-center space-y-1.5">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
               01. Fonctionnalités disponibles maintenant
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <p className="text-xs sm:text-sm text-[#59777C]">
               Incluses pendant l’essai gratuit de 7 jours
             </p>
           </div>
@@ -111,21 +111,21 @@ export function OffersPage() {
             {AVAILABLE_CAPABILITIES.map((item) => (
               <div
                 key={item.title}
-                className="bg-white border border-slate-200 rounded-[10px] p-5 flex items-start gap-3.5"
+                className="bg-white border border-[#DCE7E7] rounded-2xl p-5 flex items-start gap-3.5"
               >
-                <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                  <Check className="w-4 h-4" strokeWidth={2} />
+                <div className="w-8 h-8 rounded-xl bg-[#E2F5EE] text-[#0F766E] flex items-center justify-center shrink-0 mt-0.5">
+                  <Check className="w-4 h-4" strokeWidth={2.1} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-sm font-semibold text-slate-900">
+                    <h3 className="font-display text-sm font-semibold text-[#0D2B30]">
                       {item.title}
                     </h3>
-                    <span className="text-[11px] font-medium text-emerald-700">
+                    <span className="text-[11px] font-medium text-[#0F766E]">
                       · Disponible
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                  <p className="text-xs text-[#4B6B70] mt-1.5 leading-relaxed">
                     {item.description}
                   </p>
                 </div>
@@ -137,28 +137,28 @@ export function OffersPage() {
         {/* Upcoming capabilities */}
         <div className="space-y-6">
           <div className="max-w-2xl mx-auto text-center space-y-1.5">
-            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
               02. Évolutions prévues
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">
+            <p className="text-xs sm:text-sm text-[#59777C]">
               Déploiement progressif sans casser vos intégrations existantes
             </p>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-[10px] divide-y divide-slate-200">
+          <div className="bg-white border border-[#DCE7E7] rounded-2xl divide-y divide-[#EAF1F1] overflow-hidden">
             {UPCOMING_CAPABILITIES.map((item) => (
               <div
                 key={item.title}
                 className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <h3 className="font-display text-sm font-semibold text-slate-900">
+                  <h3 className="font-display text-sm font-semibold text-[#0D2B30]">
                     {item.title}
                   </h3>
-                  <p className="text-xs text-slate-600 mt-1 leading-relaxed">{item.description}</p>
+                  <p className="text-xs text-[#4B6B70] mt-1 leading-relaxed">{item.description}</p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 whitespace-nowrap shrink-0">
-                  <Clock className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.75} />
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#59777C] whitespace-nowrap shrink-0">
+                  <Clock className="w-3.5 h-3.5 text-[#7BA5AA]" strokeWidth={1.75} />
                   <span>Bientôt disponible</span>
                 </span>
               </div>
@@ -167,21 +167,30 @@ export function OffersPage() {
         </div>
 
         {/* Bottom CTA */}
-        <div className="bg-white border border-slate-200 rounded-[10px] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="bg-[#0B3137] text-white rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <h2 className="font-display text-lg font-semibold text-slate-900">
+            <h2 className="font-display text-lg font-semibold text-white">
               Prêt à essayer FlowPDF sur vos propres documents ?
             </h2>
-            <p className="text-xs text-slate-600 mt-1">
+            <p className="text-xs text-[#B6D8DB] mt-1">
               Créez votre compte pour activer immédiatement 7 jours d’essai gratuit sans carte
               bancaire.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
-            <Button variant="secondary" size="md" onClick={() => navigate('/tarifs')}>
+            <button
+              type="button"
+              onClick={() => navigate('/tarifs')}
+              className="h-9 px-4 rounded-xl border border-white/25 text-white hover:bg-white/10 text-sm font-medium transition-colors whitespace-nowrap"
+            >
               Voir les tarifs
-            </Button>
-            <Button variant="primary" size="md" onClick={() => navigate(primaryTarget)}>
+            </button>
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => navigate(primaryTarget)}
+              className="bg-white text-[#0B3137] border-white hover:bg-[#E7F5F2]"
+            >
               <span>Commencer gratuitement</span>
               <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
             </Button>

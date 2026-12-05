@@ -37,125 +37,125 @@ export function LoginPage() {
   return (
     <PublicLayout>
       <div className="py-12 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
-        <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-slate-200 rounded-[10px] overflow-hidden">
-        <div className="bg-slate-900 text-white p-8 sm:p-10 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <BrandLogo className="w-7 h-7" />
-              <span className="font-display text-lg font-bold tracking-tight">FlowPDF</span>
+        <div className="max-w-4xl w-full mx-auto grid lg:grid-cols-2 bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden shadow-[0_12px_32px_rgba(7,33,38,0.08)]">
+          <div className="bg-[#0B3137] text-white p-8 sm:p-10 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <BrandLogo variant="light" className="w-7 h-7" />
+                <span className="font-display text-lg font-bold tracking-tight">FlowPDF</span>
+              </div>
+              <h1 className="font-display text-2xl font-bold mt-8 leading-tight text-balance">
+                Générez des documents PDF fiables depuis vos modèles et votre API.
+              </h1>
+              <p className="text-[#BEE2DF] text-sm mt-3 leading-relaxed">
+                Centralisez vos modèles HTML, injectez vos données JSON en toute sécurité et automatisez l’envoi de factures, rapports ou attestations via une API REST dédiée.
+              </p>
             </div>
-            <h1 className="font-display text-2xl font-bold mt-8 leading-tight text-balance">
-              Générez des documents PDF fiables depuis vos modèles et votre API.
-            </h1>
-            <p className="text-slate-300 text-sm mt-3 leading-relaxed">
-              Centralisez vos modèles HTML, injectez vos données JSON en toute sécurité et automatisez l’envoi de factures, rapports ou attestations via une API REST dédiée.
+
+            <div className="mt-10 pt-5 border-t border-white/15 space-y-2.5 text-xs text-[#C7E7E4]">
+              <div className="flex items-center justify-between">
+                <span>Isolation &amp; sécurité SSRF</span>
+                <span className="font-mono text-[#7FE3CB]">Actif</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Authentification API</span>
+                <span className="font-mono text-[#7FE3CB]">Clé API · JWT</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span>Purge des fichiers temporaires</span>
+                <span className="font-mono text-[#7FE3CB]">Automatique</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="p-8 sm:p-10 flex flex-col justify-center">
+            <h2 className="font-display text-lg font-bold text-[#0D2B30]">Connexion à votre espace</h2>
+            <p className="text-xs text-[#59777C] mt-1">
+              Accédez à vos modèles PDF, votre historique et vos clés d’API.
             </p>
-          </div>
 
-          <div className="mt-10 pt-5 border-t border-slate-800 space-y-2.5 text-xs text-slate-300">
-            <div className="flex items-center justify-between">
-              <span>Isolation &amp; sécurité SSRF</span>
-              <span className="font-mono text-slate-400">Actif</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Authentification API</span>
-              <span className="font-mono text-slate-400">Clé API · JWT</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span>Purge des fichiers temporaires</span>
-              <span className="font-mono text-slate-400">Automatique</span>
-            </div>
-          </div>
-        </div>
+            {hasUsers === false && (
+              <AlertBanner variant="info" className="mt-5">
+                Aucun compte n’est encore enregistré sur cette instance.{' '}
+                <button
+                  type="button"
+                  onClick={() => navigate('/register')}
+                  className="font-semibold underline hover:text-[#0B3137]"
+                >
+                  Créer le premier compte administrateur
+                </button>
+                .
+              </AlertBanner>
+            )}
 
-        <div className="p-8 sm:p-10 flex flex-col justify-center">
-          <h2 className="font-display text-lg font-bold text-slate-900">Connexion à votre espace</h2>
-          <p className="text-xs text-slate-500 mt-1">
-            Accédez à vos modèles PDF, votre historique et vos clés d’API.
-          </p>
+            {error && (
+              <AlertBanner variant="error" className="mt-5">
+                {error}
+              </AlertBanner>
+            )}
 
-          {hasUsers === false && (
-            <AlertBanner variant="info" className="mt-5">
-              Aucun compte n’est encore enregistré sur cette instance.{' '}
+            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              <div>
+                <label htmlFor="login-email" className="block text-xs font-medium text-[#274B51] mb-1.5">
+                  Adresse e-mail
+                </label>
+                <div className="relative">
+                  <Mail
+                    className="w-4 h-4 text-[#6B888D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={1.75}
+                  />
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="vous@entreprise.fr"
+                    className={`${INPUT_CLASS} pl-9`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="login-password" className="block text-xs font-medium text-[#274B51] mb-1.5">
+                  Mot de passe
+                </label>
+                <div className="relative">
+                  <Lock
+                    className="w-4 h-4 text-[#6B888D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    strokeWidth={1.75}
+                  />
+                  <input
+                    id="login-password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className={`${INPUT_CLASS} pl-9`}
+                  />
+                </div>
+              </div>
+
+              <Button type="submit" variant="primary" size="md" disabled={submitting} className="w-full">
+                <span>{submitting ? 'Connexion en cours...' : 'Se connecter'}</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+              </Button>
+            </form>
+
+            <p className="mt-6 text-xs text-[#527075] text-center">
+              Pas encore de compte ?{' '}
               <button
                 type="button"
                 onClick={() => navigate('/register')}
-                className="font-semibold underline hover:text-blue-700"
+                className="font-semibold text-[#0F766E] hover:text-[#0B3137] hover:underline"
               >
-                Créer le premier compte administrateur
+                Créer un compte
               </button>
-              .
-            </AlertBanner>
-          )}
-
-          {error && (
-            <AlertBanner variant="error" className="mt-5">
-              {error}
-            </AlertBanner>
-          )}
-
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-            <div>
-              <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Adresse e-mail
-              </label>
-              <div className="relative">
-                <Mail
-                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  strokeWidth={1.75}
-                />
-                <input
-                  id="login-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="vous@entreprise.fr"
-                  className={`${INPUT_CLASS} pl-9`}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="login-password" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Mot de passe
-              </label>
-              <div className="relative">
-                <Lock
-                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                  strokeWidth={1.75}
-                />
-                <input
-                  id="login-password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className={`${INPUT_CLASS} pl-9`}
-                />
-              </div>
-            </div>
-
-            <Button type="submit" variant="primary" size="md" disabled={submitting} className="w-full">
-              <span>{submitting ? 'Connexion en cours...' : 'Se connecter'}</span>
-              <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
-            </Button>
-          </form>
-
-          <p className="mt-6 text-xs text-slate-600 text-center">
-            Pas encore de compte ?{' '}
-            <button
-              type="button"
-              onClick={() => navigate('/register')}
-              className="font-semibold text-blue-600 hover:text-blue-700 hover:underline"
-            >
-              Créer un compte
-            </button>
-          </p>
-        </div>
+            </p>
+          </div>
         </div>
       </div>
     </PublicLayout>

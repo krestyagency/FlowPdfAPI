@@ -117,7 +117,7 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/40"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B3137]/45 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pdf-preview-modal-title"
@@ -126,10 +126,10 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
       }}
     >
       <div
-        className="w-full max-w-5xl bg-white border border-slate-200 rounded-[10px] overflow-hidden flex flex-col max-h-[92vh]"
+        className="w-full max-w-5xl bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col max-h-[92vh] shadow-[0_20px_50px_rgba(11,49,55,0.22)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[#E3ECEC] flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             {renaming ? (
               <div className="flex items-center gap-2 max-w-md">
@@ -172,7 +172,7 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
               <div className="flex items-center gap-2 min-w-0">
                 <h3
                   id="pdf-preview-modal-title"
-                  className="font-display text-sm font-semibold text-slate-900 truncate"
+                  className="font-display text-sm font-semibold text-[#0D2B30] truncate"
                 >
                   {document.title}
                 </h3>
@@ -181,13 +181,13 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
                   onClick={() => setRenaming(true)}
                   title="Renommer ce document"
                   aria-label="Renommer ce document"
-                  className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded transition-colors shrink-0"
+                  className="p-1 text-[#6C8489] hover:text-[#0D2B30] hover:bg-[#EAF2F2] rounded-lg transition-colors shrink-0"
                 >
                   <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
               </div>
             )}
-            <p className="text-[11px] font-mono text-slate-500 mt-0.5 truncate">
+            <p className="text-[11px] font-mono text-[#557075] mt-0.5 truncate">
               {document.fileName} · {document.pageFormat || 'A4'} ·{' '}
               {document.orientation === 'landscape' ? 'Paysage' : 'Portrait'} ·{' '}
               {(document.fileSizeBytes / 1024).toFixed(1)} Ko · {document.pageCount} page(s)
@@ -205,19 +205,19 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
               type="button"
               onClick={onClose}
               aria-label="Fermer l’aperçu"
-              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
+              className="p-1.5 text-[#557075] hover:text-[#0D2B30] hover:bg-[#EAF2F2] rounded-lg transition-colors"
             >
               <X className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 bg-slate-50 flex-1 overflow-auto">
+        <div className="p-4 sm:p-5 bg-[#EAF2F2] flex-1 overflow-auto">
           {loading ? (
-            <div className="h-[68vh] bg-white border border-slate-200 rounded-lg flex items-center justify-center">
+            <div className="h-[68vh] bg-white border border-[#DCE7E7] rounded-xl flex items-center justify-center">
               <div className="text-center space-y-2">
-                <div className="w-8 h-8 mx-auto rounded-lg bg-slate-100 animate-pulse" />
-                <p className="text-xs text-slate-500">Chargement du document PDF...</p>
+                <div className="w-8 h-8 mx-auto rounded-lg bg-[#EAF2F2] animate-pulse" />
+                <p className="text-xs text-[#557075]">Chargement du document PDF...</p>
               </div>
             </div>
           ) : errorMsg ? (
@@ -228,7 +228,7 @@ export function PdfPreviewModal({ document, onClose, onRenamed }: PdfPreviewModa
             <iframe
               src={blobUrl}
               title={`Aperçu PDF — ${document.title}`}
-              className="w-full h-[70vh] bg-white border border-slate-200 rounded-lg"
+              className="w-full h-[70vh] bg-white border border-[#DCE7E7] rounded-xl"
             />
           ) : null}
         </div>

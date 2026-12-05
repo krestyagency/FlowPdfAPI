@@ -33,8 +33,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   const primaryCtaTarget = user ? '/dashboard' : '/register';
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-slate-200">
+    <div className="min-h-screen flex flex-col bg-[#F1F6F6] text-[#0D2B30]">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-xs border-b border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
           {/* Zone 1 : Marque seule */}
           <a
@@ -43,10 +43,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               e.preventDefault();
               handleNav('/');
             }}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-md"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0F766E] rounded-md"
           >
             <BrandLogo className="w-6 h-6 shrink-0" />
-            <span className="font-display text-base font-bold tracking-tight text-slate-900">
+            <span className="font-display text-base font-bold tracking-tight text-[#0D2B30]">
               FlowPDF
             </span>
           </a>
@@ -69,8 +69,8 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                   aria-current={active ? 'page' : undefined}
                   className={`whitespace-nowrap shrink-0 transition-colors py-1 border-b-2 ${
                     active
-                      ? 'text-slate-900 border-blue-600'
-                      : 'text-slate-600 border-transparent hover:text-slate-900'
+                      ? 'text-[#0B3137] border-[#0F766E]'
+                      : 'text-[#527075] border-transparent hover:text-[#0B3137]'
                   }`}
                 >
                   {link.label}
@@ -87,10 +87,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 e.preventDefault();
                 handleNav('/login');
               }}
-              className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3 py-2 text-sm font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 ${
                 pathname === '/login' || pathname === '/connexion'
-                  ? 'text-blue-700 bg-blue-50'
-                  : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                  ? 'text-[#0B3137] bg-[#E6F2F0]'
+                  : 'text-[#39595E] hover:text-[#0B3137] hover:bg-[#EAF3F3]'
               }`}
             >
               Connexion
@@ -111,7 +111,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
             aria-expanded={mobileMenuOpen}
-            className="md:hidden p-2.5 -mr-2 text-slate-700 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+            className="md:hidden p-2.5 -mr-2 text-[#39595E] hover:text-[#0B3137] hover:bg-[#EAF3F3] rounded-xl transition-colors"
           >
             {mobileMenuOpen ? (
               <X className="w-5 h-5" strokeWidth={1.75} />
@@ -122,7 +122,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
+          <div className="md:hidden border-t border-[#DCE7E7] bg-white px-4 py-4 space-y-3">
             <nav aria-label="Navigation mobile" className="flex flex-col space-y-1">
               {navLinks.map((link) => {
                 const active = isLinkActive(link.path);
@@ -134,10 +134,10 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                       e.preventDefault();
                       handleNav(link.path);
                     }}
-                    className={`h-11 px-3 flex items-center rounded-lg text-sm font-medium transition-colors ${
+                    className={`h-11 px-3 flex items-center rounded-xl text-sm font-medium transition-colors ${
                       active
-                        ? 'bg-blue-50 text-blue-700'
-                        : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'bg-[#E6F2F0] text-[#0B3137]'
+                        : 'text-[#39595E] hover:bg-[#F1F6F6] hover:text-[#0B3137]'
                     }`}
                   >
                     {link.label}
@@ -145,7 +145,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 );
               })}
             </nav>
-            <div className="pt-3 border-t border-slate-200 flex flex-col gap-2">
+            <div className="pt-3 border-t border-[#DCE7E7] flex flex-col gap-2">
               <Button
                 variant="secondary"
                 size="md"
@@ -170,27 +170,27 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="bg-white border-t border-slate-200">
+      <footer className="bg-white border-t border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <BrandLogo className="w-5 h-5" />
-            <span className="font-display text-sm font-semibold text-slate-900">FlowPDF</span>
-            <span className="text-xs text-slate-400" aria-hidden="true">
+            <span className="font-display text-sm font-semibold text-[#0D2B30]">FlowPDF</span>
+            <span className="text-xs text-[#95B0B4]" aria-hidden="true">
               ·
             </span>
-            <span className="text-xs text-slate-500">
-              Essai gratuit de 7 jours sans carte bancaire
+            <span className="text-xs text-[#59777C]">
+              © 2026 FlowPDF. Tous droits réservés.
             </span>
           </div>
 
-          <nav aria-label="Liens du pied de page" className="flex flex-wrap items-center gap-5 text-xs text-slate-600">
+          <nav aria-label="Liens du pied de page" className="flex flex-wrap items-center gap-5 text-xs text-[#527075]">
             <a
               href="/"
               onClick={(e) => {
                 e.preventDefault();
                 handleNav('/');
               }}
-              className="hover:text-slate-900 transition-colors"
+              className="hover:text-[#0B3137] transition-colors"
             >
               Accueil
             </a>
@@ -200,7 +200,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 e.preventDefault();
                 handleNav('/offres');
               }}
-              className="hover:text-slate-900 transition-colors"
+              className="hover:text-[#0B3137] transition-colors"
             >
               Offres
             </a>
@@ -210,7 +210,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 e.preventDefault();
                 handleNav('/tarifs');
               }}
-              className="hover:text-slate-900 transition-colors"
+              className="hover:text-[#0B3137] transition-colors"
             >
               Tarifs
             </a>
@@ -220,7 +220,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 e.preventDefault();
                 handleNav('/login');
               }}
-              className="hover:text-slate-900 transition-colors"
+              className="hover:text-[#0B3137] transition-colors"
             >
               Connexion
             </a>
@@ -231,7 +231,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                   e.preventDefault();
                   handleNav('/dashboard');
                 }}
-                className="font-medium text-blue-600 hover:text-blue-700 transition-colors"
+                className="font-medium text-[#0F766E] hover:text-[#0B3137] transition-colors"
               >
                 Dashboard
               </a>

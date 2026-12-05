@@ -53,10 +53,10 @@ function TemplateThumbnail({
   const scale = orientation === 'landscape' ? 0.28 : 0.34;
 
   return (
-    <div className="relative h-44 bg-slate-100 border-b border-slate-200 overflow-hidden select-none">
+    <div className="relative h-44 bg-[#EAF2F2] border-b border-[#DCE7E7] overflow-hidden select-none">
       <div className="absolute inset-x-0 top-3 flex justify-center pointer-events-none">
         <div
-          className="bg-white border border-slate-200 shadow-[0_2px_10px_rgba(15,23,42,0.08)] overflow-hidden origin-top"
+          className="bg-white border border-[#DCE7E7] shadow-[0_4px_14px_rgba(7,33,38,0.08)] overflow-hidden origin-top"
           style={{
             width: `${pageWidth}px`,
             height: orientation === 'landscape' ? '720px' : '1060px',
@@ -230,14 +230,14 @@ export function TemplatesPage() {
       <div className="space-y-5">
         {/* Top segmented view switcher + CTA */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1 p-1 bg-slate-100 border border-slate-200 rounded-lg w-fit">
+          <div className="flex items-center gap-1 p-1 bg-[#E4EFEF] border border-[#DCE7E7] rounded-xl w-fit">
             <button
               type="button"
               onClick={() => setActiveTab('mine')}
-              className={`h-8 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`h-8 px-3 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                 activeTab === 'mine'
-                  ? 'bg-white text-slate-900 border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                  ? 'bg-white text-[#0B3137] border border-[#D4E2E2] shadow-xs'
+                  : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
               }`}
             >
               Mes modèles ({templates.length})
@@ -245,10 +245,10 @@ export function TemplatesPage() {
             <button
               type="button"
               onClick={() => setActiveTab('catalog')}
-              className={`h-8 px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`h-8 px-3 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                 activeTab === 'catalog'
-                  ? 'bg-white text-slate-900 border border-slate-200/80'
-                  : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                  ? 'bg-white text-[#0B3137] border border-[#D4E2E2] shadow-xs'
+                  : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
               }`}
             >
               Bibliothèque prête à l’emploi ({catalog.length})
@@ -265,7 +265,7 @@ export function TemplatesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <div className="relative flex-1 max-w-sm">
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#6B888D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               strokeWidth={1.75}
             />
             <input
@@ -277,16 +277,16 @@ export function TemplatesPage() {
             />
           </div>
 
-          <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-lg overflow-x-auto w-fit max-w-full">
+          <div className="flex items-center gap-0.5 p-0.5 bg-[#E4EFEF] border border-[#DCE7E7] rounded-xl overflow-x-auto w-fit max-w-full">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setCategoryFilter(cat)}
-                className={`h-7 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`h-7 px-2.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                   categoryFilter === cat
-                    ? 'bg-white text-slate-900 border border-slate-200/80'
-                    : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                    ? 'bg-white text-[#0B3137] border border-[#D4E2E2]'
+                    : 'text-[#527075] hover:text-[#0B3137] border border-transparent'
                 }`}
               >
                 {cat}
@@ -301,13 +301,13 @@ export function TemplatesPage() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-72 bg-white border border-slate-200 rounded-[10px] p-4 animate-pulse"
+                className="h-72 bg-white border border-[#DCE7E7] rounded-2xl p-4 animate-pulse"
               />
             ))}
           </div>
         ) : activeTab === 'mine' ? (
           filteredMine.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-[10px]">
+            <div className="bg-white border border-[#DCE7E7] rounded-2xl">
               <EmptyState
                 icon={<FileCode2 className="w-4 h-4" strokeWidth={1.75} />}
                 title="Aucun modèle trouvé"
@@ -330,7 +330,7 @@ export function TemplatesPage() {
               {filteredMine.map((tpl) => (
                 <article
                   key={tpl.id}
-                  className="bg-white border border-slate-200 rounded-[10px] overflow-hidden flex flex-col justify-between hover:border-slate-300 transition-colors"
+                  className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#A8C9C9] transition-colors"
                 >
                   <div>
                     <TemplateThumbnail
@@ -340,23 +340,23 @@ export function TemplatesPage() {
                       orientation={tpl.orientation}
                     />
                     <div className="p-4 pb-0">
-                      <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                      <div className="text-[11px] font-medium text-[#59777C] flex items-center gap-1.5">
                         <span>{tpl.category}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono">{tpl.pageFormat}</span>
                         <span aria-hidden="true">·</span>
                         <span>{tpl.orientation === 'landscape' ? 'Paysage' : 'Portrait'}</span>
                       </div>
-                      <h3 className="font-display text-sm font-semibold text-slate-900 mt-1.5 truncate">
+                      <h3 className="font-display text-sm font-semibold text-[#0D2B30] mt-1.5 truncate">
                         {tpl.name}
                       </h3>
-                      <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-[#4B6B70] mt-1 line-clamp-2 leading-relaxed">
                         {tpl.description || 'Aucune description renseignée.'}
                       </p>
                     </div>
                   </div>
 
-                  <div className="p-4 pt-3 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="p-4 pt-3 mt-4 border-t border-[#EAF1F1] flex items-center justify-between gap-2">
                     <Button
                       variant="primary"
                       size="sm"
@@ -372,7 +372,7 @@ export function TemplatesPage() {
                         onClick={() => openMinePreview(tpl)}
                         title="Aperçu"
                         aria-label={`Aperçu ${tpl.name}`}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
+                        className="p-1.5 text-[#527075] hover:text-[#0B3137] hover:bg-[#EAF2F2] rounded-lg transition-colors"
                       >
                         <Eye className="w-4 h-4" strokeWidth={1.75} />
                       </button>
@@ -381,7 +381,7 @@ export function TemplatesPage() {
                         onClick={() => navigate(`/templates/${tpl.id}/edit`)}
                         title="Modifier"
                         aria-label={`Modifier ${tpl.name}`}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
+                        className="p-1.5 text-[#527075] hover:text-[#0B3137] hover:bg-[#EAF2F2] rounded-lg transition-colors"
                       >
                         <Edit3 className="w-4 h-4" strokeWidth={1.75} />
                       </button>
@@ -390,7 +390,7 @@ export function TemplatesPage() {
                         onClick={() => handleDuplicate(tpl.id)}
                         title="Dupliquer"
                         aria-label={`Dupliquer ${tpl.name}`}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
+                        className="p-1.5 text-[#527075] hover:text-[#0B3137] hover:bg-[#EAF2F2] rounded-lg transition-colors"
                       >
                         <Copy className="w-4 h-4" strokeWidth={1.75} />
                       </button>
@@ -399,7 +399,7 @@ export function TemplatesPage() {
                         onClick={() => setTemplateToDelete(tpl)}
                         title="Supprimer"
                         aria-label={`Supprimer ${tpl.name}`}
-                        className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                        className="p-1.5 text-[#527075] hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       >
                         <Trash2 className="w-4 h-4" strokeWidth={1.75} />
                       </button>
@@ -410,7 +410,7 @@ export function TemplatesPage() {
             </div>
           )
         ) : filteredCatalog.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-[10px]">
+          <div className="bg-white border border-[#DCE7E7] rounded-2xl">
             <EmptyState
               icon={<FileCode2 className="w-4 h-4" strokeWidth={1.75} />}
               title="Aucun modèle dans cette catégorie"
@@ -424,7 +424,7 @@ export function TemplatesPage() {
               return (
                 <article
                   key={tpl.slug}
-                  className="bg-white border border-slate-200 rounded-[10px] overflow-hidden flex flex-col justify-between hover:border-slate-300 transition-colors"
+                  className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#A8C9C9] transition-colors"
                 >
                   <div>
                     <TemplateThumbnail
@@ -434,23 +434,23 @@ export function TemplatesPage() {
                       orientation={tpl.orientation}
                     />
                     <div className="p-4 pb-0">
-                      <div className="text-[11px] font-medium text-slate-500 flex items-center gap-1.5">
+                      <div className="text-[11px] font-medium text-[#59777C] flex items-center gap-1.5">
                         <span>{tpl.category}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono">{tpl.pageFormat}</span>
                         <span aria-hidden="true">·</span>
                         <span>{tpl.orientation === 'landscape' ? 'Paysage' : 'Portrait'}</span>
                       </div>
-                      <h3 className="font-display text-sm font-semibold text-slate-900 mt-1.5 truncate">
+                      <h3 className="font-display text-sm font-semibold text-[#0D2B30] mt-1.5 truncate">
                         {tpl.name}
                       </h3>
-                      <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-[#4B6B70] mt-1 line-clamp-2 leading-relaxed">
                         {tpl.description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="p-4 pt-3 mt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <div className="p-4 pt-3 mt-4 border-t border-[#EAF1F1] flex items-center justify-between gap-2">
                     <Button
                       variant="primary"
                       size="sm"
@@ -477,7 +477,7 @@ export function TemplatesPage() {
                         onClick={() => handleImportCatalog(tpl, false)}
                         title="Ajouter à Mes modèles"
                         aria-label={`Ajouter ${tpl.name} à Mes modèles`}
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors disabled:opacity-50"
+                        className="p-1.5 text-[#527075] hover:text-[#0B3137] hover:bg-[#EAF2F2] rounded-lg transition-colors disabled:opacity-50"
                       >
                         <Download className="w-4 h-4" strokeWidth={1.75} />
                       </button>
@@ -493,22 +493,22 @@ export function TemplatesPage() {
       {/* Full Preview Modal */}
       {previewTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/45"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#072126]/45 backdrop-blur-[1px]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="tpl-preview-title"
           onClick={() => setPreviewTarget(null)}
         >
           <div
-            className="w-full max-w-4xl bg-white border border-slate-200 rounded-[10px] overflow-hidden flex flex-col max-h-[90vh] shadow-[0_16px_40px_rgba(15,23,42,0.2)]"
+            className="w-full max-w-4xl bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden flex flex-col max-h-[90vh] shadow-[0_16px_40px_rgba(7,33,38,0.22)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-4">
+            <div className="px-5 py-3.5 border-b border-[#DCE7E7] flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <h3 id="tpl-preview-title" className="font-display text-sm font-semibold text-slate-900 truncate">
+                <h3 id="tpl-preview-title" className="font-display text-sm font-semibold text-[#0D2B30] truncate">
                   {previewTarget.name}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                <p className="text-xs text-[#59777C] mt-0.5 truncate">
                   {previewTarget.category} · {previewTarget.pageFormat} ·{' '}
                   {previewTarget.orientation === 'landscape' ? 'Paysage' : 'Portrait'}
                 </p>
@@ -517,22 +517,22 @@ export function TemplatesPage() {
                 type="button"
                 onClick={() => setPreviewTarget(null)}
                 aria-label="Fermer l’aperçu"
-                className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                className="p-1.5 text-[#6B888D] hover:text-[#0D2B30] hover:bg-[#EAF2F2] rounded-lg transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex-1 bg-slate-100 p-4 overflow-y-auto">
+            <div className="flex-1 bg-[#EAF2F2] p-4 overflow-y-auto">
               <iframe
                 title={`Aperçu complet ${previewTarget.name}`}
                 sandbox=""
                 srcDoc={previewTarget.htmlDoc}
-                className="w-full h-[65vh] bg-white border border-slate-200 rounded-lg"
+                className="w-full h-[65vh] bg-white border border-[#DCE7E7] rounded-xl"
               />
             </div>
 
-            <div className="px-5 py-3 border-t border-slate-200 bg-white flex items-center justify-end gap-2">
+            <div className="px-5 py-3 border-t border-[#DCE7E7] bg-white flex items-center justify-end gap-2">
               <Button variant="secondary" size="sm" onClick={() => setPreviewTarget(null)}>
                 Fermer
               </Button>

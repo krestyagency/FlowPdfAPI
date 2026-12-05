@@ -130,7 +130,7 @@ export function ProfilePhotoModal({ open, onClose }: ProfilePhotoModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B3137]/40 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="profile-photo-modal-title"
@@ -139,15 +139,15 @@ export function ProfilePhotoModal({ open, onClose }: ProfilePhotoModalProps) {
       }}
     >
       <div
-        className="w-full max-w-md bg-white border border-slate-200 rounded-[10px] p-5 space-y-4 shadow-[0_12px_32px_rgba(15,23,42,0.16)]"
+        className="w-full max-w-md bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-4 shadow-[0_20px_48px_rgba(11,49,55,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Camera className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
+            <Camera className="w-4 h-4 text-[#0D4A52]" strokeWidth={1.75} />
             <h3
               id="profile-photo-modal-title"
-              className="font-display text-sm font-semibold text-slate-900"
+              className="font-display text-sm font-semibold text-[#0D2B30]"
             >
               Ma photo
             </h3>
@@ -157,7 +157,7 @@ export function ProfilePhotoModal({ open, onClose }: ProfilePhotoModalProps) {
             disabled={saving}
             onClick={onClose}
             aria-label="Fermer"
-            className="p-1 -m-1 text-slate-400 hover:text-slate-700 rounded transition-colors"
+            className="p-1 -m-1 text-[#6C8489] hover:text-[#0D2B30] hover:bg-[#EAF2F2] rounded-lg transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -166,8 +166,8 @@ export function ProfilePhotoModal({ open, onClose }: ProfilePhotoModalProps) {
         <div className="flex items-center gap-4 py-2">
           <UserAvatar fullName={user.fullName} avatarUrl={draftAvatar} size="lg" />
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sm font-medium text-slate-900 truncate">{user.fullName}</p>
-            <p className="text-xs text-slate-500 leading-relaxed">
+            <p className="text-sm font-medium text-[#0D2B30] truncate">{user.fullName}</p>
+            <p className="text-xs text-[#557075] leading-relaxed">
               Formats acceptés : PNG, JPG ou WebP. Recadrage carré automatique.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -209,7 +209,7 @@ export function ProfilePhotoModal({ open, onClose }: ProfilePhotoModalProps) {
           </AlertBanner>
         )}
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E3ECEC]">
           <Button variant="secondary" size="sm" disabled={saving} onClick={onClose}>
             Annuler
           </Button>

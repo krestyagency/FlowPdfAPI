@@ -83,7 +83,7 @@ export function AdminPage() {
     <AppShell breadcrumb="Administration">
       <div className="space-y-5">
         {/* Global metrics strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 bg-white border border-slate-200 rounded-[10px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden">
+        <div className="grid grid-cols-2 lg:grid-cols-5 bg-white border border-[#DCE7E7] rounded-2xl divide-y lg:divide-y-0 lg:divide-x divide-[#E3ECEC] overflow-hidden shadow-[0_2px_10px_rgba(11,49,55,0.03)]">
           {[
             ['Utilisateurs', stats?.totalUsers ?? '—'],
             ['Comptes actifs', stats?.activeUsers ?? '—'],
@@ -92,8 +92,8 @@ export function AdminPage() {
             ['Clés API', stats?.totalApiKeys ?? '—'],
           ].map(([label, val]) => (
             <div key={String(label)} className="p-4">
-              <p className="text-xs font-medium text-slate-500">{label}</p>
-              <p className="font-display text-2xl font-bold text-slate-900 mt-1.5 tabular-nums tracking-[-0.02em]">
+              <p className="text-xs font-medium text-[#557075]">{label}</p>
+              <p className="font-display text-2xl font-bold text-[#0D2B30] mt-1.5 tabular-nums tracking-[-0.02em]">
                 {loading ? '—' : val}
               </p>
             </div>
@@ -105,22 +105,22 @@ export function AdminPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-medium text-slate-500">
-                  <th className="py-2.5 px-4 font-medium">Utilisateur</th>
-                  <th className="py-2.5 px-4 font-medium">Rôle</th>
-                  <th className="py-2.5 px-4 font-medium">Statut</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Quota mensuel</th>
-                  <th className="py-2.5 px-4 font-medium text-right">Actions</th>
+                <tr className="border-b border-[#E3ECEC] bg-[#F7FAFA] text-[11px] font-medium text-[#557075]">
+                  <th className="py-3 px-4 font-medium">Utilisateur</th>
+                  <th className="py-3 px-4 font-medium">Rôle</th>
+                  <th className="py-3 px-4 font-medium">Statut</th>
+                  <th className="py-3 px-4 font-medium text-right">Quota mensuel</th>
+                  <th className="py-3 px-4 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-[#EEF4F4] text-xs">
                 {users.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-2.5 px-4">
-                      <p className="text-sm font-medium text-slate-900">{u.fullName}</p>
-                      <p className="text-[11px] text-slate-500 font-mono">{u.email}</p>
+                  <tr key={u.id} className="hover:bg-[#F7FAFA] transition-colors">
+                    <td className="py-3 px-4">
+                      <p className="text-sm font-medium text-[#0D2B30]">{u.fullName}</p>
+                      <p className="text-[11px] text-[#557075] font-mono">{u.email}</p>
                     </td>
-                    <td className="py-2.5 px-4">
+                    <td className="py-3 px-4">
                       <select
                         value={u.role}
                         disabled={u.id === currentUser.id}
@@ -134,15 +134,15 @@ export function AdminPage() {
                         <option value="admin">Administrateur</option>
                       </select>
                     </td>
-                    <td className="py-2.5 px-4 whitespace-nowrap">
-                      <span className={u.isActive ? 'text-emerald-700 font-medium' : 'text-red-600 font-medium'}>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span className={u.isActive ? 'text-[#0F766E] font-medium' : 'text-red-600 font-medium'}>
                         {u.isActive ? 'Actif' : 'Suspendu'}
                       </span>
                     </td>
-                    <td className="py-2.5 px-4 text-right font-mono tabular-nums text-slate-700">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#355257]">
                       {u.monthlyQuota}
                     </td>
-                    <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <Button
                           variant="secondary"
@@ -176,24 +176,24 @@ export function AdminPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-medium text-slate-500">
-                  <th className="py-2.5 px-4 font-medium">Horodatage</th>
-                  <th className="py-2.5 px-4 font-medium">Action</th>
-                  <th className="py-2.5 px-4 font-medium">Ressource</th>
-                  <th className="py-2.5 px-4 font-medium">Adresse IP</th>
+                <tr className="border-b border-[#E3ECEC] bg-[#F7FAFA] text-[11px] font-medium text-[#557075]">
+                  <th className="py-3 px-4 font-medium">Horodatage</th>
+                  <th className="py-3 px-4 font-medium">Action</th>
+                  <th className="py-3 px-4 font-medium">Ressource</th>
+                  <th className="py-3 px-4 font-medium">Adresse IP</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-[#EEF4F4] text-xs">
                 {logs.slice(0, 20).map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-2.5 px-4 font-mono text-slate-500 tabular-nums whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-[#F7FAFA] transition-colors">
+                    <td className="py-3 px-4 font-mono text-[#557075] tabular-nums whitespace-nowrap">
                       {new Date(log.createdAt).toLocaleString('fr-FR')}
                     </td>
-                    <td className="py-2.5 px-4 font-mono text-slate-900">{log.action}</td>
-                    <td className="py-2.5 px-4 text-slate-600">
+                    <td className="py-3 px-4 font-mono text-[#0D2B30]">{log.action}</td>
+                    <td className="py-3 px-4 text-[#436166]">
                       {log.resourceType} {log.resourceId ? `· ${log.resourceId.slice(0, 8)}` : ''}
                     </td>
-                    <td className="py-2.5 px-4 font-mono text-slate-500">{log.ipAddress || '—'}</td>
+                    <td className="py-3 px-4 font-mono text-[#557075]">{log.ipAddress || '—'}</td>
                   </tr>
                 ))}
               </tbody>

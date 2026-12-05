@@ -10,13 +10,13 @@ export function ServerErrorPage({
   onReset?: () => void;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
-      <BrandLogo className="w-9 h-9 mb-5" />
+    <div className="min-h-screen bg-[#F1F6F6] flex flex-col items-center justify-center p-6 text-center">
+      <BrandLogo className="w-10 h-10 mb-5" />
       <p className="font-mono text-xs font-semibold text-red-600">Erreur 500</p>
-      <h1 className="font-display text-2xl font-bold text-slate-900 mt-1.5">
+      <h1 className="font-display text-2xl font-bold text-[#0D2B30] mt-1.5">
         Incident technique inattendu
       </h1>
-      <p className="text-xs text-slate-600 mt-1.5 max-w-md leading-relaxed">
+      <p className="text-xs text-[#436166] mt-1.5 max-w-md leading-relaxed">
         {message || 'Une erreur interne s’est produite lors du traitement de votre demande.'}
       </p>
       <div className="mt-5">

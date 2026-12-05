@@ -128,27 +128,27 @@ export function PricingPage() {
   const renderComparisonCell = (value: string | boolean, highlight?: boolean) => {
     if (typeof value === 'boolean') {
       return value ? (
-        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-50 text-emerald-700">
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#E2F5EE] text-[#0F766E]">
           <Check className="w-3.5 h-3.5" strokeWidth={2.2} />
         </span>
       ) : (
-        <Minus className="w-4 h-4 text-slate-300 mx-auto" />
+        <Minus className="w-4 h-4 text-[#A4BFC2] mx-auto" />
       );
     }
     return (
-      <span className={highlight ? 'font-semibold text-blue-700' : 'text-slate-700'}>{value}</span>
+      <span className={highlight ? 'font-semibold text-[#0F766E]' : 'text-[#274B51]'}>{value}</span>
     );
   };
 
   return (
     <PublicLayout>
-      <section className="bg-white border-b border-slate-200">
+      <section className="bg-white border-b border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
-          <p className="text-xs font-medium text-blue-700">Tarifs transparents</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-slate-900 mt-2 max-w-3xl text-balance">
+          <p className="text-xs font-semibold text-[#0F766E]">Tarifs transparents</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[#0D2B30] mt-2 max-w-3xl text-balance">
             Des offres simples à partir de 6 $/mois, précédées de 7 jours d’essai gratuit
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-3 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-[#4B6B70] mt-3 max-w-2xl leading-relaxed">
             Commencez gratuitement pendant 7 jours sans carte bancaire, puis choisissez le palier
             adapté à votre volume de documents PDF.
           </p>
@@ -168,46 +168,93 @@ export function PricingPage() {
           {PLANS.map((plan) => (
             <div
               key={plan.id}
-              className={`bg-white rounded-[10px] p-6 flex flex-col justify-between gap-6 ${
-                plan.highlighted ? 'border-2 border-blue-600' : 'border border-slate-200'
+              className={`rounded-2xl p-6 flex flex-col justify-between gap-6 ${
+                plan.highlighted
+                  ? 'bg-[#0B3137] text-white border-2 border-[#0B3137] shadow-[0_14px_32px_rgba(7,33,38,0.16)]'
+                  : 'bg-white text-[#0D2B30] border border-[#DCE7E7]'
               }`}
             >
               <div className="space-y-4">
                 <div className="space-y-1">
                   <p
                     className={`text-xs font-medium ${
-                      plan.highlighted ? 'text-blue-700' : 'text-slate-500'
+                      plan.highlighted ? 'text-[#7FE3CB]' : 'text-[#59777C]'
                     }`}
                   >
                     {plan.statusLabel}
                   </p>
-                  <h2 className="font-display text-lg font-bold text-slate-900">{plan.name}</h2>
+                  <h2
+                    className={`font-display text-lg font-bold ${
+                      plan.highlighted ? 'text-white' : 'text-[#0D2B30]'
+                    }`}
+                  >
+                    {plan.name}
+                  </h2>
                 </div>
 
-                <div className="pb-4 border-b border-slate-100">
+                <div
+                  className={`pb-4 border-b ${
+                    plan.highlighted ? 'border-white/15' : 'border-[#EAF1F1]'
+                  }`}
+                >
                   <div className="flex items-baseline gap-1.5">
-                    <span className="font-display text-3xl font-bold text-slate-900 tabular-nums">
+                    <span
+                      className={`font-display text-3xl font-bold tabular-nums ${
+                        plan.highlighted ? 'text-white' : 'text-[#0D2B30]'
+                      }`}
+                    >
                       {plan.priceDisplay}
                     </span>
                     {plan.pricePeriod && (
-                      <span className="text-xs font-medium text-slate-500">{plan.pricePeriod}</span>
+                      <span
+                        className={`text-xs font-medium ${
+                          plan.highlighted ? 'text-[#9CC4C8]' : 'text-[#59777C]'
+                        }`}
+                      >
+                        {plan.pricePeriod}
+                      </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 mt-1">{plan.subLabel}</p>
+                  <p
+                    className={`text-xs mt-1 ${
+                      plan.highlighted ? 'text-[#9CC4C8]' : 'text-[#59777C]'
+                    }`}
+                  >
+                    {plan.subLabel}
+                  </p>
                 </div>
 
-                <p className="text-xs text-slate-600 leading-relaxed">{plan.description}</p>
+                <p
+                  className={`text-xs leading-relaxed ${
+                    plan.highlighted ? 'text-[#D2ECEA]' : 'text-[#4B6B70]'
+                  }`}
+                >
+                  {plan.description}
+                </p>
 
                 <div className="space-y-2.5">
                   {plan.advantageHeader && (
-                    <p className="text-[11px] font-semibold text-slate-900">
+                    <p
+                      className={`text-[11px] font-semibold ${
+                        plan.highlighted ? 'text-[#7FE3CB]' : 'text-[#0D2B30]'
+                      }`}
+                    >
                       {plan.advantageHeader}
                     </p>
                   )}
-                  <ul className="space-y-2 text-xs text-slate-700">
+                  <ul
+                    className={`space-y-2 text-xs ${
+                      plan.highlighted ? 'text-[#EAF7F5]' : 'text-[#274B51]'
+                    }`}
+                  >
                     {plan.features.map((feat) => (
                       <li key={feat} className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 mt-0.5" strokeWidth={2} />
+                        <Check
+                          className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                            plan.highlighted ? 'text-[#34D399]' : 'text-[#0F766E]'
+                          }`}
+                          strokeWidth={2.2}
+                        />
                         <span>{feat}</span>
                       </li>
                     ))}
@@ -217,15 +264,26 @@ export function PricingPage() {
 
               <div className="pt-2">
                 {plan.actionType === 'trial' ? (
-                  <Button
-                    variant={plan.highlighted || plan.id === 'trial' ? 'primary' : 'secondary'}
-                    size="md"
-                    onClick={() => navigate(trialTarget)}
-                    className="w-full"
-                  >
-                    <span>{plan.ctaLabel}</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                  </Button>
+                  plan.highlighted ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate(trialTarget)}
+                      className="w-full h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                    >
+                      <span>{plan.ctaLabel}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    </button>
+                  ) : (
+                    <Button
+                      variant={plan.id === 'trial' ? 'primary' : 'secondary'}
+                      size="md"
+                      onClick={() => navigate(trialTarget)}
+                      className="w-full"
+                    >
+                      <span>{plan.ctaLabel}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    </Button>
+                  )
                 ) : (
                   <Button variant="secondary" size="md" disabled className="w-full">
                     <span>Sur devis — Bientôt</span>
@@ -237,12 +295,12 @@ export function PricingPage() {
         </div>
 
         {/* Comparison Table: Offre de base (6 $) vs Offre professionnelle (9 $) */}
-        <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden">
-          <div className="px-6 py-5 border-b border-slate-200 text-center">
-            <h2 className="font-display text-lg font-bold text-slate-900">
+        <div className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden">
+          <div className="px-6 py-5 border-b border-[#DCE7E7] text-center">
+            <h2 className="font-display text-lg font-bold text-[#0D2B30]">
               Comparatif détaillé : Offre de base vs Offre professionnelle
             </h2>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-[#59777C] mt-1">
               Visualisez clairement les avantages inclus dans l’Offre professionnelle pour 3 $/mois de plus.
             </p>
           </div>
@@ -250,24 +308,24 @@ export function PricingPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="py-3 px-6 font-semibold text-slate-600">Fonctionnalité / Quota</th>
-                  <th className="py-3 px-6 font-semibold text-slate-900 text-center whitespace-nowrap">
+                <tr className="bg-[#F5F9F9] border-b border-[#DCE7E7]">
+                  <th className="py-3 px-6 font-semibold text-[#527075]">Fonctionnalité / Quota</th>
+                  <th className="py-3 px-6 font-semibold text-[#0D2B30] text-center whitespace-nowrap">
                     Offre de base · 6 $/mois
                   </th>
-                  <th className="py-3 px-6 font-semibold text-blue-700 text-center whitespace-nowrap bg-blue-50/50">
+                  <th className="py-3 px-6 font-semibold text-[#0B3137] text-center whitespace-nowrap bg-[#E6F3F0]">
                     Offre professionnelle · 9 $/mois
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#EAF1F1]">
                 {COMPARISON_ROWS.map((row) => (
-                  <tr key={row.label} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3 px-6 text-slate-700 font-medium">{row.label}</td>
+                  <tr key={row.label} className="hover:bg-[#F7FAFA] transition-colors">
+                    <td className="py-3 px-6 text-[#274B51] font-medium">{row.label}</td>
                     <td className="py-3 px-6 text-center whitespace-nowrap">
                       {renderComparisonCell(row.starter)}
                     </td>
-                    <td className="py-3 px-6 text-center whitespace-nowrap bg-blue-50/25">
+                    <td className="py-3 px-6 text-center whitespace-nowrap bg-[#F2F9F7]">
                       {renderComparisonCell(row.pro, row.proHighlight)}
                     </td>
                   </tr>

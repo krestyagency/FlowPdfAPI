@@ -24,8 +24,8 @@ const DEFAULT_HTML = `<div class="doc-header">
   {{/each}}
 </ul>`;
 
-const DEFAULT_CSS = `body { font-family: Arial, sans-serif; color: #0f172a; font-size: 12px; line-height: 1.6; }
-.doc-header { border-bottom: 2px solid #2563eb; padding-bottom: 12px; margin-bottom: 18px; }
+const DEFAULT_CSS = `body { font-family: Arial, sans-serif; color: #0d2b30; font-size: 12px; line-height: 1.6; }
+.doc-header { border-bottom: 2px solid #0d4a52; padding-bottom: 12px; margin-bottom: 18px; }
 h1 { margin: 0 0 6px; font-size: 20px; }`;
 
 const DEFAULT_JSON = JSON.stringify(
@@ -197,7 +197,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
   return (
     <AppShell breadcrumb={isEditing ? 'Éditer le modèle' : 'Nouveau modèle PDF'}>
       {loading ? (
-        <div className="bg-white border border-slate-200 rounded-[10px] p-8 h-96 animate-pulse" />
+        <div className="bg-white border border-[#DCE7E7] rounded-2xl p-8 h-96 animate-pulse" />
       ) : (
         <div className="space-y-5">
           {/* Action bar */}
@@ -223,7 +223,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
           <SectionCard>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label htmlFor="tpl-name" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label htmlFor="tpl-name" className="block text-xs font-medium text-[#244348] mb-1.5">
                   Nom du modèle
                 </label>
                 <TextInput
@@ -236,7 +236,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
               </div>
 
               <div>
-                <label htmlFor="tpl-category" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label htmlFor="tpl-category" className="block text-xs font-medium text-[#244348] mb-1.5">
                   Catégorie
                 </label>
                 <TextInput
@@ -249,7 +249,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
               </div>
 
               <div>
-                <label htmlFor="tpl-desc" className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label htmlFor="tpl-desc" className="block text-xs font-medium text-[#244348] mb-1.5">
                   Description
                 </label>
                 <TextInput
@@ -265,8 +265,8 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
 
           {/* Split Editor + Live Preview */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
-            <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden">
-              <div className="px-3 py-2 border-b border-slate-200 bg-slate-50/80 flex items-center gap-1 overflow-x-auto">
+            <div className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(11,49,55,0.03)]">
+              <div className="px-3 py-2 border-b border-[#E3ECEC] bg-[#F7FAFA] flex items-center gap-1 overflow-x-auto">
                 {(
                   [
                     ['html', 'HTML'],
@@ -280,10 +280,10 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                     key={tab}
                     type="button"
                     onClick={() => setActiveTab(tab)}
-                    className={`h-7 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`h-7 px-2.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                       activeTab === tab
-                        ? 'bg-white text-slate-900 border border-slate-200'
-                        : 'text-slate-600 hover:text-slate-900 border border-transparent'
+                        ? 'bg-white text-[#0D2B30] border border-[#DCE7E7] shadow-xs'
+                        : 'text-[#557075] hover:text-[#0D2B30] border border-transparent'
                     }`}
                   >
                     {label}
@@ -294,10 +294,10 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
               <div className="p-4">
                 {activeTab === 'html' && (
                   <div className="space-y-2">
-                    <p className="text-xs text-slate-500">
-                      Syntaxe : <code className="font-mono text-slate-800">{'{{variable}}'}</code>,{' '}
-                      <code className="font-mono text-slate-800">{'{{#each items}}...{{/each}}'}</code>,{' '}
-                      <code className="font-mono text-slate-800">{'{{#if cond}}...{{/if}}'}</code>.
+                    <p className="text-xs text-[#557075]">
+                      Syntaxe : <code className="font-mono text-[#0D2B30]">{'{{variable}}'}</code>,{' '}
+                      <code className="font-mono text-[#0D2B30]">{'{{#each items}}...{{/each}}'}</code>,{' '}
+                      <code className="font-mono text-[#0D2B30]">{'{{#if cond}}...{{/if}}'}</code>.
                     </p>
                     <textarea
                       value={htmlContent}
@@ -305,7 +305,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                       rows={18}
                       spellCheck={false}
                       aria-label="Code HTML du modèle"
-                      className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                      className="w-full p-3.5 font-mono text-xs bg-[#082429] text-[#E6F4F1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10B981]"
                     />
                   </div>
                 )}
@@ -317,14 +317,14 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                     rows={19}
                     spellCheck={false}
                     aria-label="Styles CSS du modèle"
-                    className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full p-3.5 font-mono text-xs bg-[#082429] text-[#E6F4F1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10B981]"
                   />
                 )}
 
                 {activeTab === 'headers' && (
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                      <label className="block text-xs font-medium text-[#244348] mb-1.5">
                         HTML En-tête (optionnel)
                       </label>
                       <textarea
@@ -333,11 +333,11 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                         rows={7}
                         spellCheck={false}
                         placeholder="<div>{{company.name}}</div>"
-                        className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full p-3.5 font-mono text-xs bg-[#082429] text-[#E6F4F1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10B981]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                      <label className="block text-xs font-medium text-[#244348] mb-1.5">
                         HTML Pied de page (optionnel)
                       </label>
                       <textarea
@@ -346,7 +346,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                         rows={7}
                         spellCheck={false}
                         placeholder='<div>Page <span class="pageNumber"></span> / <span class="totalPages"></span></div>'
-                        className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                        className="w-full p-3.5 font-mono text-xs bg-[#082429] text-[#E6F4F1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10B981]"
                       />
                     </div>
                   </div>
@@ -359,7 +359,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                     rows={19}
                     spellCheck={false}
                     aria-label="Jeu de données JSON d'exemple"
-                    className="w-full p-3 font-mono text-xs bg-slate-950 text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-full p-3.5 font-mono text-xs bg-[#082429] text-[#E6F4F1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10B981]"
                   />
                 )}
 
@@ -367,7 +367,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                   <div className="space-y-4 py-1">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                        <label className="block text-xs font-medium text-[#244348] mb-1.5">
                           Format de page
                         </label>
                         <SelectInput
@@ -380,7 +380,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                         </SelectInput>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                        <label className="block text-xs font-medium text-[#244348] mb-1.5">
                           Orientation
                         </label>
                         <SelectInput
@@ -396,7 +396,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
                         <div key={side}>
-                          <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                          <label className="block text-xs font-medium text-[#244348] mb-1.5">
                             Marge {side === 'top' ? 'haut' : side === 'right' ? 'droite' : side === 'bottom' ? 'bas' : 'gauche'}
                           </label>
                           <TextInput
@@ -414,22 +414,22 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
             </div>
 
             {/* Preview Pane */}
-            <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden">
-              <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between text-xs text-slate-600">
-                <span className="font-medium text-slate-800">Aperçu sécurisé du rendu</span>
-                <span className="font-mono text-slate-500">{pageFormat} · {orientation}</span>
+            <div className="bg-white border border-[#DCE7E7] rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(11,49,55,0.03)]">
+              <div className="px-4 py-2.5 border-b border-[#E3ECEC] bg-[#F7FAFA] flex items-center justify-between text-xs text-[#436166]">
+                <span className="font-medium text-[#0D2B30]">Aperçu sécurisé du rendu</span>
+                <span className="font-mono text-[#557075]">{pageFormat} · {orientation}</span>
               </div>
               {previewError ? (
                 <div className="p-4">
                   <AlertBanner variant="error">{previewError}</AlertBanner>
                 </div>
               ) : (
-                <div className="p-3 bg-slate-100/70">
+                <div className="p-3 bg-[#EAF2F2]">
                   <iframe
                     title="Aperçu du modèle PDF"
                     sandbox=""
                     srcDoc={previewDoc}
-                    className="w-full h-[520px] bg-white border border-slate-200 rounded-lg"
+                    className="w-full h-[520px] bg-white border border-[#DCE7E7] rounded-xl"
                   />
                 </div>
               )}

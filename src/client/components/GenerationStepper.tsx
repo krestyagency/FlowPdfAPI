@@ -20,17 +20,17 @@ export function GenerationStepper({ activeStep, state }: GenerationStepperProps)
   return (
     <div
       aria-live="polite"
-      className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2.5"
+      className="p-3.5 bg-[#F3F8F8] border border-[#DCE7E7] rounded-xl space-y-2.5"
     >
       <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-slate-800">
+        <span className="font-medium text-[#0D2B30]">
           {state === 'completed'
             ? 'Document prêt'
             : state === 'error'
               ? 'Échec lors du traitement'
               : `Étape ${Math.min(activeStep + 1, STEPS.length)} sur ${STEPS.length} — ${STEPS[Math.min(activeStep, STEPS.length - 1)].label}`}
         </span>
-        <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+        <span className="font-mono text-[11px] text-[#59777C] tabular-nums">
           {state === 'completed'
             ? '100 %'
             : `${Math.round((Math.min(activeStep + 1, STEPS.length) / STEPS.length) * 100)} %`}
@@ -46,14 +46,14 @@ export function GenerationStepper({ activeStep, state }: GenerationStepperProps)
           return (
             <li
               key={step.label}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[11px] font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-medium transition-colors ${
                 isFailed
                   ? 'bg-red-50 border-red-200 text-red-800'
                   : isDone
-                    ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900'
                     : isCurrent
-                      ? 'bg-blue-50 border-blue-200 text-blue-900'
-                      : 'bg-white border-slate-200 text-slate-500'
+                      ? 'bg-[#E6F3F1] border-[#B4DBD5] text-[#0B3137]'
+                      : 'bg-white border-[#DCE7E7] text-[#6B888D]'
               }`}
             >
               {isFailed ? (
@@ -63,7 +63,7 @@ export function GenerationStepper({ activeStep, state }: GenerationStepperProps)
               ) : (
                 <Circle
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    isCurrent ? 'text-blue-600' : 'text-slate-300'
+                    isCurrent ? 'text-[#0F766E]' : 'text-[#BED1D3]'
                   }`}
                   strokeWidth={1.75}
                 />
