@@ -9,6 +9,7 @@ import type { TemplateMargins } from '../db/schema.ts';
 import { sanitizeErrorText } from './dbError.ts';
 import { assertSafeUrlAsync } from './ssrfGuard.ts';
 import { logger } from './logger.ts';
+import type { WatermarkConfig } from './templateEngine.ts';
 
 export type PdfEngineStage =
   | 'chromium_detect'
@@ -55,6 +56,7 @@ export interface PdfRenderOptions {
   pageFormat: 'A4' | 'Letter' | 'Legal';
   orientation: 'portrait' | 'landscape';
   margins: TemplateMargins;
+  watermark?: WatermarkConfig | null;
 }
 
 export interface PdfRenderResult {
@@ -185,16 +187,19 @@ function stripTags(html: string): string {
 }
 
 interface ParsedBlock {
-  type: 'h1' | 'h2' | 'table' | 'list' | 'paragraph';
+  type: 'h1' | 'h2' | 'table' | 'list' | 'paragraph' | 'image';
   text?: string;
   rows?: string[][];
   items?: string[];
+  imageBase64?: string;
+  widthPx?: number;
 }
 
 function parseHtmlIntoBlocks(rawHtml: string): ParsedBlock[] {
   const html = stripNonBodyElements(rawHtml);
   const blocks: ParsedBlock[] = [];
-  const tokenRegex = /<(h1|h2|h3|table|ul|ol|p|div)[^>]*>([\s\S]*?)<\/\1>/gi;
+  const tokenRegex =
+    /<(h1|h2|h3|table|ul|ol|p|div)[^>]*>([\s\S]*?)<\/\1>|<img\b[^>]*src\s*=\s*["'](data:image\/png;base64,[A-Za-z0-9+/=\s]+)["'][^>]*\/?>/gi;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -204,6 +209,19 @@ function parseHtmlIntoBlocks(rawHtml: string): ParsedBlock[] {
       const textBetween = stripTags(html.slice(lastIndex, match.index));
       if (textBetween) blocks.push({ type: 'paragraph', text: textBetween });
     }
+
+    if (match[3]) {
+      const base64Part = match[3].replace(/^data:image\/png;base64,/i, '').replace(/\s+/g, '');
+      const widthMatch = /\bwidth\s*=\s*["']?(\d+)/i.exec(match[0]);
+      blocks.push({
+        type: 'image',
+        imageBase64: base64Part,
+        widthPx: widthMatch ? Number.parseInt(widthMatch[1], 10) : 96,
+      });
+      lastIndex = match.index + match[0].length;
+      continue;
+    }
+
     const tag = match[1].toLowerCase();
     const inner = match[2];
 
@@ -233,7 +251,12 @@ function parseHtmlIntoBlocks(rawHtml: string): ParsedBlock[] {
         if (t) items.push(t);
       }
       if (items.length) blocks.push({ type: 'list', items });
-    } else if (tag === 'div' && /<(h1|h2|h3|table|ul|ol|p|div)\b/i.test(inner)) {
+    } else if (
+      tag === 'div' &&
+      /<(?:h1|h2|h3|table|ul|ol|p|div|img)\b/i.test(inner)
+    ) {
+      blocks.push(...parseHtmlIntoBlocks(inner));
+    } else if (tag === 'p' && /<img\b/i.test(inner)) {
       blocks.push(...parseHtmlIntoBlocks(inner));
     } else {
       const t = stripTags(inner);
@@ -367,16 +390,45 @@ async function renderWithPdfKit(options: PdfRenderOptions): Promise<{ buffer: Bu
           .stroke();
       });
       doc.moveDown(0.8);
+    } else if (block.type === 'image' && block.imageBase64) {
+      try {
+        const imgBuffer = Buffer.from(block.imageBase64, 'base64');
+        const fitWidth = Math.min(contentWidth, Math.max(48, (block.widthPx ?? 96) * 0.75));
+        if (doc.y > doc.page.height - marginBottom - fitWidth - 16) {
+          doc.addPage();
+        }
+        doc.image(imgBuffer, { fit: [fitWidth, fitWidth] });
+        doc.moveDown(0.5);
+      } catch {
+        // Ignore malformed inline image safely
+      }
     }
   }
 
-  // Add footer + pagination on all pages
+  // Add watermark + footer + pagination on all pages
   const range = doc.bufferedPageRange();
   const totalPages = range.count;
   const rawFooter = options.footerHtml ? stripTags(options.footerHtml).replace(/\n+/g, ' ') : '';
 
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
+    if (options.watermark?.text) {
+      doc.save();
+      const cx = doc.page.width / 2;
+      const cy = doc.page.height / 2;
+      doc
+        .opacity(options.watermark.opacity)
+        .rotate(-32, { origin: [cx, cy] })
+        .font('Helvetica-Bold')
+        .fontSize(Math.min(72, Math.max(24, options.watermark.fontSize * 0.8)))
+        .fillColor(options.watermark.color)
+        .text(options.watermark.text.toUpperCase(), cx - 220, cy - 28, {
+          width: 440,
+          align: 'center',
+          lineBreak: false,
+        });
+      doc.restore();
+    }
     const footerY = doc.page.height - Math.max(24, marginBottom - 18);
     const pageLabel = `Page ${i + 1} / ${totalPages}`;
     const footerDisplay = rawFooter

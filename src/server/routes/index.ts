@@ -13,6 +13,14 @@ import {
 } from '../controllers/authController.ts';
 import { getDbHealth, getHealth } from '../controllers/healthController.ts';
 import {
+  createBatch,
+  deleteBatch,
+  downloadBatchZip,
+  getBatchDetail,
+  listBatches,
+  retryBatchWebhook,
+} from '../controllers/batchController.ts';
+import {
   createShareLink,
   deleteGeneration,
   diagnosePdfPipeline,
@@ -41,6 +49,7 @@ import {
   adminUpdateUserSchema,
   changePasswordSchema,
   createApiKeySchema,
+  createBatchSchema,
   generatePdfSchema,
   loginSchema,
   registerSchema,
@@ -140,6 +149,25 @@ export function createRouter(): Router {
   router.get('/api/v1/pdfs/:id/download', apiV1RateLimiter, requireAuth, downloadGeneration);
   router.post('/api/v1/pdfs/:id/share', apiV1RateLimiter, requireAuth, createShareLink);
   router.delete('/api/v1/pdfs/:id', apiV1RateLimiter, requireAuth, deleteGeneration);
+
+  // Batch PDF & Webhook endpoints
+  router.get('/api/v1/batches', apiV1RateLimiter, requireAuth, listBatches);
+  router.post(
+    '/api/v1/batches',
+    apiV1RateLimiter,
+    requireAuth,
+    validateBody(createBatchSchema),
+    createBatch
+  );
+  router.get('/api/v1/batches/:id', apiV1RateLimiter, requireAuth, getBatchDetail);
+  router.get('/api/v1/batches/:id/zip', apiV1RateLimiter, requireAuth, downloadBatchZip);
+  router.post(
+    '/api/v1/batches/:id/webhook-retry',
+    apiV1RateLimiter,
+    requireAuth,
+    retryBatchWebhook
+  );
+  router.delete('/api/v1/batches/:id', apiV1RateLimiter, requireAuth, deleteBatch);
 
   // Catch unknown API calls cleanly as JSON 404 (Express 4 compatible)
   router.use('/api', notFoundApiHandler);

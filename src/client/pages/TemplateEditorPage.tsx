@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Eye, Save } from 'lucide-react';
+import { ArrowLeft, Barcode, Eye, QrCode, Save, Scissors } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
 import {
   AlertBanner,
@@ -72,6 +72,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
     left: '15mm',
   });
 
+  const [previewWatermark, setPreviewWatermark] = useState<string>('');
   const [previewDoc, setPreviewDoc] = useState<string>('');
   const [previewError, setPreviewError] = useState<string | null>(null);
 
@@ -125,13 +126,15 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
           headerHtml,
           footerHtml,
           data: parsedJson,
+          ...(previewWatermark ? { watermark: previewWatermark } : {}),
+          title: name.trim() || 'Aperçu modèle',
         }),
       });
       setPreviewDoc(res.fullDocumentHtml);
     } catch (err) {
       setPreviewError(err instanceof Error ? err.message : 'Erreur d’aperçu');
     }
-  }, [htmlContent, cssContent, headerHtml, footerHtml, sampleJsonText]);
+  }, [htmlContent, cssContent, headerHtml, footerHtml, sampleJsonText, previewWatermark, name]);
 
   useEffect(() => {
     if (!loading) {
@@ -293,12 +296,46 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
 
               <div className="p-4">
                 {activeTab === 'html' && (
-                  <div className="space-y-2">
-                    <p className="text-xs text-[#557075]">
-                      Syntaxe : <code className="font-mono text-[#0D2B30]">{'{{variable}}'}</code>,{' '}
-                      <code className="font-mono text-[#0D2B30]">{'{{#each items}}...{{/each}}'}</code>,{' '}
-                      <code className="font-mono text-[#0D2B30]">{'{{#if cond}}...{{/if}}'}</code>.
-                    </p>
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-[#557075]">
+                        Variables : <code className="font-mono text-[#0D2B30]">{'{{var}}'}</code> ·{' '}
+                        <code className="font-mono text-[#0D2B30]">{'{{qr url}}'}</code> ·{' '}
+                        <code className="font-mono text-[#0D2B30]">{'{{barcode code}}'}</code>
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHtmlContent((prev) => `${prev}\n<div class="avoid-break" style="margin-top:12px;">\n  {{qr "https://exemple.fr/verification" size=92}}\n</div>`)
+                          }
+                          className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#0D4A52] bg-[#E8F3F1] hover:bg-[#D8ECE9] rounded-lg transition-colors whitespace-nowrap"
+                        >
+                          <QrCode className="w-3 h-3" strokeWidth={1.75} />
+                          <span>+ QR Code</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHtmlContent((prev) => `${prev}\n<div class="avoid-break" style="margin-top:12px;">\n  {{barcode "3760012345678" format="code128"}}\n</div>`)
+                          }
+                          className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#0D4A52] bg-[#E8F3F1] hover:bg-[#D8ECE9] rounded-lg transition-colors whitespace-nowrap"
+                        >
+                          <Barcode className="w-3 h-3" strokeWidth={1.75} />
+                          <span>+ Code-barres</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHtmlContent((prev) => `${prev}\n<div class="page-break"></div>\n`)
+                          }
+                          className="h-7 px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#3F6368] bg-[#F1F6F6] hover:bg-[#E4EFEF] rounded-lg transition-colors whitespace-nowrap"
+                        >
+                          <Scissors className="w-3 h-3" strokeWidth={1.75} />
+                          <span>+ Saut de page</span>
+                        </button>
+                      </div>
+                    </div>
                     <textarea
                       value={htmlContent}
                       onChange={(e) => setHtmlContent(e.target.value)}
@@ -324,9 +361,22 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                 {activeTab === 'headers' && (
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#244348] mb-1.5">
-                        HTML En-tête (optionnel)
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="block text-xs font-medium text-[#244348]">
+                          HTML En-tête répété sur chaque page (optionnel)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setHeaderHtml(
+                              '<div style="width:100%;font-family:Arial,sans-serif;font-size:8.5px;color:#59777C;padding:0 15mm;display:flex;justify-content:space-between;border-bottom:1px solid #DCE7E7;padding-bottom:4px;"><span>{{company.name}}</span><span>Document confidentiel</span></div>'
+                            )
+                          }
+                          className="text-[11px] font-medium text-[#0F766E] hover:underline whitespace-nowrap"
+                        >
+                          Insérer modèle en-tête
+                        </button>
+                      </div>
                       <textarea
                         value={headerHtml}
                         onChange={(e) => setHeaderHtml(e.target.value)}
@@ -337,15 +387,28 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#244348] mb-1.5">
-                        HTML Pied de page (optionnel)
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="block text-xs font-medium text-[#244348]">
+                          HTML Pied de page avec pagination (optionnel)
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setFooterHtml(
+                              '<div style="width:100%;font-family:Arial,sans-serif;font-size:8.5px;color:#59777C;padding:0 15mm;display:flex;justify-content:space-between;"><span>Document généré via FlowPDF API</span><span>Page {{pageNumber}} / {{totalPages}}</span></div>'
+                            )
+                          }
+                          className="text-[11px] font-medium text-[#0F766E] hover:underline whitespace-nowrap"
+                        >
+                          Insérer Page X / Y
+                        </button>
+                      </div>
                       <textarea
                         value={footerHtml}
                         onChange={(e) => setFooterHtml(e.target.value)}
                         rows={7}
                         spellCheck={false}
-                        placeholder='<div>Page <span class="pageNumber"></span> / <span class="totalPages"></span></div>'
+                        placeholder='<div>Page {{pageNumber}} / {{totalPages}}</div>'
                         className="w-full p-3.5 font-mono text-xs bg-[#082429] text-[#E6F4F1] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10B981]"
                       />
                     </div>
@@ -407,6 +470,21 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                           />
                         </div>
                       ))}
+                    </div>
+
+                    <div className="pt-3 border-t border-[#EAF1F1]">
+                      <label className="block text-xs font-medium text-[#244348] mb-1.5">
+                        Simuler un filigrane dans l’aperçu
+                      </label>
+                      <SelectInput
+                        value={previewWatermark}
+                        onChange={(e) => setPreviewWatermark(e.target.value)}
+                      >
+                        <option value="">Aucun filigrane</option>
+                        <option value="BROUILLON">BROUILLON</option>
+                        <option value="PAYÉ">PAYÉ</option>
+                        <option value="CONFIDENTIEL">CONFIDENTIEL</option>
+                      </SelectInput>
                     </div>
                   </div>
                 )}

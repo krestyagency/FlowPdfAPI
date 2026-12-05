@@ -38,6 +38,14 @@ export async function savePdfBuffer(buffer: Buffer): Promise<{ storageKey: strin
   return { storageKey, fullPath };
 }
 
+export async function saveZipBuffer(buffer: Buffer): Promise<{ storageKey: string; fullPath: string }> {
+  await ensureStorageDir();
+  const storageKey = `${crypto.randomUUID()}.zip`;
+  const fullPath = resolveSafeStoragePath(storageKey);
+  await fs.writeFile(fullPath, buffer);
+  return { storageKey, fullPath };
+}
+
 export async function readPdfBuffer(storageKey: string): Promise<Buffer> {
   const fullPath = resolveSafeStoragePath(storageKey);
   return fs.readFile(fullPath);

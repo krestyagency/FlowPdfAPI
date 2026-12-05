@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Download, Eye, ExternalLink, FileCheck2, FileText, Play } from 'lucide-react';
+import {
+  Barcode,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  FileCheck2,
+  FileText,
+  Play,
+  QrCode,
+  Scissors,
+} from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
 import { GenerationStepper } from '../components/GenerationStepper.tsx';
 import { PdfPreviewModal } from '../components/PdfPreviewModal.tsx';
@@ -54,6 +65,9 @@ export function GeneratePdfPage() {
   const [pageFormat, setPageFormat] = useState<'A4' | 'Letter' | 'Legal'>('A4');
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [outputMode, setOutputMode] = useState<'json' | 'binary'>('json');
+  const [watermarkPreset, setWatermarkPreset] = useState<string>('');
+  const [customWatermark, setCustomWatermark] = useState<string>('');
+  const [showPageNumbers, setShowPageNumbers] = useState<boolean>(false);
 
   const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -144,6 +158,9 @@ export function GeneratePdfPage() {
     };
   }, [search, notify]);
 
+  const resolvedWatermark =
+    watermarkPreset === '__custom__' ? customWatermark.trim() : watermarkPreset;
+
   // Debounced live HTML preview via server sanitizer for exact parity with PDF rendering
   useEffect(() => {
     const selectedTpl = templates.find((t) => t.id === selectedTemplateId);
@@ -178,6 +195,9 @@ export function GeneratePdfPage() {
             headerHtml: headerSource,
             footerHtml: footerSource,
             data: parsedData,
+            ...(resolvedWatermark ? { watermark: resolvedWatermark } : {}),
+            showPageNumbers,
+            title: title.trim() || 'Aperçu PDF',
           }),
         });
         setLivePreviewHtml(res.fullDocumentHtml);
@@ -188,7 +208,18 @@ export function GeneratePdfPage() {
     }, 320);
 
     return () => window.clearTimeout(timer);
-  }, [mode, rawHtml, rawCss, includeJsonData, jsonText, selectedTemplateId, templates]);
+  }, [
+    mode,
+    rawHtml,
+    rawCss,
+    includeJsonData,
+    jsonText,
+    selectedTemplateId,
+    templates,
+    resolvedWatermark,
+    showPageNumbers,
+    title,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -244,6 +275,8 @@ export function GeneratePdfPage() {
       if (title.trim()) payload.title = title.trim();
       if (pageFormat !== 'A4') payload.pageFormat = pageFormat;
       if (orientation !== 'portrait') payload.orientation = orientation;
+      if (resolvedWatermark) payload.watermark = resolvedWatermark;
+      if (showPageNumbers) payload.showPageNumbers = true;
 
       if (includeJsonData && jsonText.trim() && jsonText.trim() !== '{}') {
         try {
@@ -275,6 +308,8 @@ export function GeneratePdfPage() {
       data: parsedData,
       pageFormat,
       orientation,
+      ...(resolvedWatermark ? { watermark: resolvedWatermark } : {}),
+      ...(showPageNumbers ? { showPageNumbers: true } : {}),
       output: outputMode,
     };
   };
@@ -393,12 +428,16 @@ export function GeneratePdfPage() {
           ...(rawCss.trim() ? { css: rawCss } : {}),
           ...(title.trim() ? { title: title.trim() } : {}),
           pageFormat,
+          ...(resolvedWatermark ? { watermark: resolvedWatermark } : {}),
+          ...(showPageNumbers ? { showPageNumbers: true } : {}),
           output: outputMode,
         }
       : {
           templateId: selectedTemplateId || 'UUID_MODELE',
           ...(title.trim() ? { title: title.trim() } : {}),
           pageFormat,
+          ...(resolvedWatermark ? { watermark: resolvedWatermark } : {}),
+          ...(showPageNumbers ? { showPageNumbers: true } : {}),
           output: outputMode,
           data: '...',
         };
@@ -479,9 +518,43 @@ export function GeneratePdfPage() {
             {mode === 'html' ? (
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="gen-raw-html" className="block text-xs font-medium text-[#274B51] mb-1.5">
-                    Contenu HTML brut <span className="text-red-600">*</span>
-                  </label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label htmlFor="gen-raw-html" className="block text-xs font-medium text-[#274B51]">
+                      Contenu HTML brut <span className="text-red-600">*</span>
+                    </label>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRawHtml((prev) => `${prev}\n<div style="margin-top:12px;">{{qr "https://flowpdf.fr/doc" size=92}}</div>`)
+                        }
+                        className="h-6 px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#0D4A52] bg-[#E8F3F1] hover:bg-[#D8ECE9] rounded-md transition-colors whitespace-nowrap"
+                      >
+                        <QrCode className="w-3 h-3" strokeWidth={1.75} />
+                        <span>+ QR Code</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRawHtml((prev) => `${prev}\n<div style="margin-top:12px;">{{barcode "3760012345678" format="code128"}}</div>`)
+                        }
+                        className="h-6 px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#0D4A52] bg-[#E8F3F1] hover:bg-[#D8ECE9] rounded-md transition-colors whitespace-nowrap"
+                      >
+                        <Barcode className="w-3 h-3" strokeWidth={1.75} />
+                        <span>+ Code-barres</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRawHtml((prev) => `${prev}\n<div class="page-break"></div>`)
+                        }
+                        className="h-6 px-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#3F6368] bg-[#F1F6F6] hover:bg-[#E4EFEF] rounded-md transition-colors whitespace-nowrap"
+                      >
+                        <Scissors className="w-3 h-3" strokeWidth={1.75} />
+                        <span>+ Saut de page</span>
+                      </button>
+                    </div>
+                  </div>
                   <textarea
                     id="gen-raw-html"
                     value={rawHtml}
@@ -492,7 +565,8 @@ export function GeneratePdfPage() {
                     className="w-full p-3 font-mono text-xs bg-[#082429] text-[#E6F3F2] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0F766E]"
                   />
                   <p className="text-[11px] text-[#59777C] mt-1">
-                    Seul le champ <code className="font-mono text-[#0D2B30]">html</code> est requis. Aucune variable n’est imposée.
+                    Compatible balises dynamiques : <code className="font-mono text-[#0D2B30]">{'{{qr "..."}}'}</code> et{' '}
+                    <code className="font-mono text-[#0D2B30]">{'{{barcode "..."}}'}</code>.
                   </p>
                 </div>
                 <div>
@@ -584,6 +658,49 @@ export function GeneratePdfPage() {
                   <option value="json">JSON + URL</option>
                   <option value="binary">Binaire PDF</option>
                 </SelectInput>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-[#EAF1F1]">
+              <div>
+                <label htmlFor="gen-watermark" className="block text-xs font-medium text-[#274B51] mb-1.5">
+                  Filigrane (optionnel)
+                </label>
+                <div className="flex items-center gap-2">
+                  <SelectInput
+                    id="gen-watermark"
+                    value={watermarkPreset}
+                    onChange={(e) => setWatermarkPreset(e.target.value)}
+                  >
+                    <option value="">Aucun filigrane</option>
+                    <option value="BROUILLON">BROUILLON</option>
+                    <option value="PAYÉ">PAYÉ</option>
+                    <option value="CONFIDENTIEL">CONFIDENTIEL</option>
+                    <option value="COPIE">COPIE</option>
+                    <option value="__custom__">Texte personnalisé...</option>
+                  </SelectInput>
+                  {watermarkPreset === '__custom__' && (
+                    <TextInput
+                      type="text"
+                      value={customWatermark}
+                      onChange={(e) => setCustomWatermark(e.target.value)}
+                      placeholder="Ex : VALIDÉ"
+                      maxLength={40}
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-end pb-1.5">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-[#274B51] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showPageNumbers}
+                    onChange={(e) => setShowPageNumbers(e.target.checked)}
+                    className="rounded border-[#9EBDBD] text-[#0D4A52] focus:ring-[#0F766E]"
+                  />
+                  <span>Afficher la pagination automatique (Page X / Y)</span>
+                </label>
               </div>
             </div>
 

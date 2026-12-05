@@ -67,6 +67,22 @@ export const templateSchema = z.object({
   margins: marginsSchema,
 });
 
+const watermarkSchema = z
+  .union([
+    z.string().trim().max(64),
+    z.object({
+      text: z.string().trim().max(64),
+      color: z
+        .string()
+        .trim()
+        .regex(/^#[0-9a-fA-F]{3,8}$/, 'Couleur hexadécimale invalide')
+        .optional(),
+      opacity: z.number().min(0.04).max(0.45).optional(),
+      fontSize: z.number().int().min(24).max(110).optional(),
+    }),
+  ])
+  .optional();
+
 export const generatePdfSchema = z
   .object({
     templateId: z.string().uuid('ID de modèle invalide').optional(),
@@ -90,6 +106,8 @@ export const generatePdfSchema = z
     pageFormat: z.enum(['A4', 'Letter', 'Legal']).optional().default('A4'),
     orientation: z.enum(['portrait', 'landscape']).optional().default('portrait'),
     margins: marginsSchema.optional(),
+    watermark: watermarkSchema,
+    showPageNumbers: z.boolean().optional().default(false),
     output: z.enum(['json', 'binary']).optional().default('json'),
   })
   .refine((val) => Boolean(val.html || val.templateId || val.url), {
@@ -116,3 +134,44 @@ export const adminUpdateUserSchema = z.object({
   trialStatus: z.enum(['active', 'expired', 'exempt']).optional(),
   trialEndsAt: z.string().datetime().optional(),
 });
+
+const batchItemSchema = z.object({
+  title: z.string().trim().max(160).optional(),
+  data: z.record(z.string(), z.unknown()).optional().default({}),
+});
+
+export const createBatchSchema = z
+  .object({
+    name: z.string().trim().max(120).optional(),
+    templateId: z.string().uuid('ID de modèle invalide').optional(),
+    html: z
+      .string()
+      .trim()
+      .min(1, 'Le champ "html" ne peut pas être vide.')
+      .max(524_288, 'Le HTML ne doit pas dépasser 512 Ko')
+      .optional(),
+    css: z.string().max(131_072, 'Le CSS ne doit pas dépasser 128 Ko').optional().default(''),
+    headerHtml: z.string().max(32_768).optional().default(''),
+    footerHtml: z.string().max(32_768).optional().default(''),
+    items: z
+      .array(batchItemSchema)
+      .min(1, 'Le lot doit contenir au moins 1 document.')
+      .max(100, 'Un lot est limité à 100 documents maximum par requête.'),
+    pageFormat: z.enum(['A4', 'Letter', 'Legal']).optional().default('A4'),
+    orientation: z.enum(['portrait', 'landscape']).optional().default('portrait'),
+    margins: marginsSchema.optional(),
+    watermark: watermarkSchema,
+    showPageNumbers: z.boolean().optional().default(false),
+    webhookUrl: z
+      .string()
+      .trim()
+      .url('URL Webhook invalide')
+      .max(2048)
+      .optional()
+      .or(z.literal('')),
+    webhookSecret: z.string().trim().max(128).optional(),
+    sync: z.boolean().optional().default(false),
+  })
+  .refine((val) => Boolean(val.html || val.templateId), {
+    message: 'Un "templateId" ou du code "html" est requis pour lancer un lot.',
+  });

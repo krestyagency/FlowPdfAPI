@@ -7,10 +7,12 @@ import { ensureMigrationsApplied } from './migrate.ts';
 import {
   apiKeys,
   auditLogs,
+  batchJobs,
   generations,
   roles,
   templates,
   users,
+  type BatchItemResult,
   type TemplateMargins,
 } from './schema.ts';
 import { STARTER_TEMPLATES } from './seedDefaults.ts';
@@ -117,6 +119,45 @@ export interface AuditLogRecord {
   ipAddress: string | null;
   metadata: Record<string, unknown>;
   createdAt: Date;
+}
+
+export type BatchStatus = 'queued' | 'processing' | 'completed' | 'partial' | 'failed';
+export type BatchWebhookStatus = 'none' | 'pending' | 'delivered' | 'failed';
+
+export interface BatchWatermark {
+  text: string;
+  color: string;
+  opacity: number;
+  fontSize: number;
+}
+
+export interface BatchJobRecord {
+  id: string;
+  userId: string;
+  templateId: string | null;
+  name: string;
+  sourceType: 'template' | 'html';
+  status: BatchStatus;
+  totalItems: number;
+  completedItems: number;
+  failedItems: number;
+  webhookUrl: string;
+  webhookSecret: string;
+  webhookStatus: BatchWebhookStatus;
+  webhookAttempts: number;
+  webhookLastError: string | null;
+  zipStorageKey: string;
+  zipFileName: string;
+  zipSizeBytes: number;
+  pageFormat: 'A4' | 'Letter' | 'Legal';
+  orientation: 'portrait' | 'landscape';
+  watermark: BatchWatermark | null;
+  showPageNumbers: boolean;
+  items: BatchItemResult[];
+  expiresAt: Date;
+  completedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface FlowPdfRepository {
@@ -237,6 +278,41 @@ export interface FlowPdfRepository {
     metadata?: Record<string, unknown>;
   }): Promise<AuditLogRecord>;
   listAuditLogs(limit?: number): Promise<AuditLogRecord[]>;
+
+  createBatchJob(input: {
+    userId: string;
+    templateId: string | null;
+    name: string;
+    sourceType: 'template' | 'html';
+    totalItems: number;
+    webhookUrl?: string;
+    webhookSecret?: string;
+    pageFormat: 'A4' | 'Letter' | 'Legal';
+    orientation: 'portrait' | 'landscape';
+    watermark: BatchWatermark | null;
+    showPageNumbers: boolean;
+    items: BatchItemResult[];
+    expiresAt: Date;
+  }): Promise<BatchJobRecord>;
+  listBatchJobsByUser(userId: string, limit?: number): Promise<BatchJobRecord[]>;
+  findBatchJobById(id: string): Promise<BatchJobRecord | null>;
+  updateBatchJob(
+    id: string,
+    patch: Partial<{
+      status: BatchStatus;
+      completedItems: number;
+      failedItems: number;
+      webhookStatus: BatchWebhookStatus;
+      webhookAttempts: number;
+      webhookLastError: string | null;
+      zipStorageKey: string;
+      zipFileName: string;
+      zipSizeBytes: number;
+      items: BatchItemResult[];
+      completedAt: Date | null;
+    }>
+  ): Promise<BatchJobRecord | null>;
+  deleteBatchJob(id: string, userId: string): Promise<BatchJobRecord | null>;
 
   getSystemStats(): Promise<{
     totalUsers: number;
@@ -841,6 +917,120 @@ class PostgresRepository implements FlowPdfRepository {
       .limit(limit);
   }
 
+  private mapBatchRow(b: typeof batchJobs.$inferSelect): BatchJobRecord {
+    return {
+      ...b,
+      sourceType: b.sourceType === 'html' ? 'html' : 'template',
+      status: (['queued', 'processing', 'completed', 'partial', 'failed'].includes(b.status)
+        ? b.status
+        : 'queued') as BatchStatus,
+      webhookStatus: (['none', 'pending', 'delivered', 'failed'].includes(b.webhookStatus)
+        ? b.webhookStatus
+        : 'none') as BatchWebhookStatus,
+      pageFormat: (['A4', 'Letter', 'Legal'].includes(b.pageFormat) ? b.pageFormat : 'A4') as
+        | 'A4'
+        | 'Letter'
+        | 'Legal',
+      orientation: b.orientation === 'landscape' ? 'landscape' : 'portrait',
+      watermark: b.watermark ?? null,
+      items: Array.isArray(b.items) ? b.items : [],
+    };
+  }
+
+  async createBatchJob(input: {
+    userId: string;
+    templateId: string | null;
+    name: string;
+    sourceType: 'template' | 'html';
+    totalItems: number;
+    webhookUrl?: string;
+    webhookSecret?: string;
+    pageFormat: 'A4' | 'Letter' | 'Legal';
+    orientation: 'portrait' | 'landscape';
+    watermark: BatchWatermark | null;
+    showPageNumbers: boolean;
+    items: BatchItemResult[];
+    expiresAt: Date;
+  }): Promise<BatchJobRecord> {
+    await ensureMigrationsApplied();
+    const webhookUrl = input.webhookUrl?.trim() || '';
+    const [inserted] = await this.db
+      .insert(batchJobs)
+      .values({
+        userId: input.userId,
+        templateId: input.templateId,
+        name: input.name,
+        sourceType: input.sourceType,
+        status: 'queued',
+        totalItems: input.totalItems,
+        completedItems: 0,
+        failedItems: 0,
+        webhookUrl,
+        webhookSecret: input.webhookSecret || '',
+        webhookStatus: webhookUrl ? 'pending' : 'none',
+        webhookAttempts: 0,
+        pageFormat: input.pageFormat,
+        orientation: input.orientation,
+        watermark: input.watermark,
+        showPageNumbers: input.showPageNumbers,
+        items: input.items,
+        expiresAt: input.expiresAt,
+      })
+      .returning();
+    return this.mapBatchRow(inserted);
+  }
+
+  async listBatchJobsByUser(userId: string, limit = 30): Promise<BatchJobRecord[]> {
+    await ensureMigrationsApplied();
+    const rows = await this.db
+      .select()
+      .from(batchJobs)
+      .where(eq(batchJobs.userId, userId))
+      .orderBy(desc(batchJobs.createdAt))
+      .limit(limit);
+    return rows.map((r) => this.mapBatchRow(r));
+  }
+
+  async findBatchJobById(id: string): Promise<BatchJobRecord | null> {
+    await ensureMigrationsApplied();
+    const rows = await this.db.select().from(batchJobs).where(eq(batchJobs.id, id)).limit(1);
+    return rows[0] ? this.mapBatchRow(rows[0]) : null;
+  }
+
+  async updateBatchJob(
+    id: string,
+    patch: Partial<{
+      status: BatchStatus;
+      completedItems: number;
+      failedItems: number;
+      webhookStatus: BatchWebhookStatus;
+      webhookAttempts: number;
+      webhookLastError: string | null;
+      zipStorageKey: string;
+      zipFileName: string;
+      zipSizeBytes: number;
+      items: BatchItemResult[];
+      completedAt: Date | null;
+    }>
+  ): Promise<BatchJobRecord | null> {
+    await ensureMigrationsApplied();
+    const [updated] = await this.db
+      .update(batchJobs)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(batchJobs.id, id))
+      .returning();
+    return updated ? this.mapBatchRow(updated) : null;
+  }
+
+  async deleteBatchJob(id: string, userId: string): Promise<BatchJobRecord | null> {
+    await ensureMigrationsApplied();
+    const deleted = await this.db
+      .delete(batchJobs)
+      .where(and(eq(batchJobs.id, id), eq(batchJobs.userId, userId)))
+      .returning();
+    return deleted[0] ? this.mapBatchRow(deleted[0]) : null;
+  }
+
   async getSystemStats() {
     const [uRow] = await this.db.select({ value: count() }).from(users);
     const [auRow] = await this.db
@@ -866,6 +1056,7 @@ interface LocalStoreData {
   generations: GenerationRecord[];
   apiKeys: ApiKeyRecord[];
   auditLogs: AuditLogRecord[];
+  batchJobs?: BatchJobRecord[];
 }
 
 export class LocalFallbackRepository implements FlowPdfRepository {
@@ -876,6 +1067,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     generations: [],
     apiKeys: [],
     auditLogs: [],
+    batchJobs: [],
   };
   private loaded = false;
 
@@ -936,6 +1128,9 @@ export class LocalFallbackRepository implements FlowPdfRepository {
           this.reviveDates(k, ['lastUsedAt', 'expiresAt', 'revokedAt', 'createdAt'])
         ),
         auditLogs: (parsed.auditLogs || []).map((a) => this.reviveDates(a, ['createdAt'])),
+        batchJobs: (parsed.batchJobs || []).map((b) =>
+          this.reviveDates(b, ['expiresAt', 'completedAt', 'createdAt', 'updatedAt'])
+        ),
       };
     } catch {
       // Fresh local store
@@ -1395,6 +1590,105 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     return [...this.data.auditLogs]
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, limit);
+  }
+
+  async createBatchJob(input: {
+    userId: string;
+    templateId: string | null;
+    name: string;
+    sourceType: 'template' | 'html';
+    totalItems: number;
+    webhookUrl?: string;
+    webhookSecret?: string;
+    pageFormat: 'A4' | 'Letter' | 'Legal';
+    orientation: 'portrait' | 'landscape';
+    watermark: BatchWatermark | null;
+    showPageNumbers: boolean;
+    items: BatchItemResult[];
+    expiresAt: Date;
+  }): Promise<BatchJobRecord> {
+    await this.ensureLoaded();
+    const now = new Date();
+    const webhookUrl = input.webhookUrl?.trim() || '';
+    const batch: BatchJobRecord = {
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      templateId: input.templateId,
+      name: input.name,
+      sourceType: input.sourceType,
+      status: 'queued',
+      totalItems: input.totalItems,
+      completedItems: 0,
+      failedItems: 0,
+      webhookUrl,
+      webhookSecret: input.webhookSecret || '',
+      webhookStatus: webhookUrl ? 'pending' : 'none',
+      webhookAttempts: 0,
+      webhookLastError: null,
+      zipStorageKey: '',
+      zipFileName: '',
+      zipSizeBytes: 0,
+      pageFormat: input.pageFormat,
+      orientation: input.orientation,
+      watermark: input.watermark,
+      showPageNumbers: input.showPageNumbers,
+      items: input.items,
+      expiresAt: input.expiresAt,
+      completedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    if (!this.data.batchJobs) this.data.batchJobs = [];
+    this.data.batchJobs.push(batch);
+    await this.persist();
+    return batch;
+  }
+
+  async listBatchJobsByUser(userId: string, limit = 30): Promise<BatchJobRecord[]> {
+    await this.ensureLoaded();
+    return (this.data.batchJobs || [])
+      .filter((b) => b.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
+  async findBatchJobById(id: string): Promise<BatchJobRecord | null> {
+    await this.ensureLoaded();
+    return (this.data.batchJobs || []).find((b) => b.id === id) ?? null;
+  }
+
+  async updateBatchJob(
+    id: string,
+    patch: Partial<{
+      status: BatchStatus;
+      completedItems: number;
+      failedItems: number;
+      webhookStatus: BatchWebhookStatus;
+      webhookAttempts: number;
+      webhookLastError: string | null;
+      zipStorageKey: string;
+      zipFileName: string;
+      zipSizeBytes: number;
+      items: BatchItemResult[];
+      completedAt: Date | null;
+    }>
+  ): Promise<BatchJobRecord | null> {
+    await this.ensureLoaded();
+    const batch = (this.data.batchJobs || []).find((b) => b.id === id);
+    if (!batch) return null;
+    Object.assign(batch, patch, { updatedAt: new Date() });
+    await this.persist();
+    return batch;
+  }
+
+  async deleteBatchJob(id: string, userId: string): Promise<BatchJobRecord | null> {
+    await this.ensureLoaded();
+    if (!this.data.batchJobs) return null;
+    const idx = this.data.batchJobs.findIndex((b) => b.id === id && b.userId === userId);
+    if (idx === -1) return null;
+    const [removed] = this.data.batchJobs.splice(idx, 1);
+    await this.persist();
+    return removed;
   }
 
   async getSystemStats() {

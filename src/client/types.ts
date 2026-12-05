@@ -120,3 +120,49 @@ export interface AdminStats {
   totalGenerations: number;
   totalApiKeys: number;
 }
+
+export interface WatermarkPayload {
+  text: string;
+  color?: string;
+  opacity?: number;
+  fontSize?: number;
+}
+
+export interface BatchItemResult {
+  index: number;
+  title: string;
+  status: 'pending' | 'completed' | 'failed';
+  generationId?: string | null;
+  fileName?: string | null;
+  fileSizeBytes?: number;
+  errorMessage?: string | null;
+}
+
+export interface BatchJob {
+  id: string;
+  templateId: string | null;
+  name: string;
+  sourceType: 'template' | 'html';
+  status: 'queued' | 'processing' | 'completed' | 'partial' | 'failed';
+  totalItems: number;
+  completedItems: number;
+  failedItems: number;
+  webhookUrl: string | null;
+  hasWebhookSecret: boolean;
+  webhookStatus: 'none' | 'pending' | 'delivered' | 'failed';
+  webhookAttempts: number;
+  webhookLastError: string | null;
+  zipAvailable: boolean;
+  zipFileName: string | null;
+  zipSizeBytes: number;
+  zipDownloadUrl: string | null;
+  pageFormat: 'A4' | 'Letter' | 'Legal';
+  orientation: 'portrait' | 'landscape';
+  watermark: WatermarkPayload | null;
+  showPageNumbers: boolean;
+  items: BatchItemResult[];
+  expiresAt: string;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

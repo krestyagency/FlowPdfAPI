@@ -5,6 +5,7 @@ import { ToastProvider } from './client/context/ToastContext.tsx';
 import { RouterProvider, useRouter } from './client/lib/router.tsx';
 import { AdminPage } from './client/pages/AdminPage.tsx';
 import { ApiDocsPage } from './client/pages/ApiDocsPage.tsx';
+import { BatchesPage } from './client/pages/BatchesPage.tsx';
 import { DashboardPage } from './client/pages/DashboardPage.tsx';
 import { GeneratePdfPage } from './client/pages/GeneratePdfPage.tsx';
 import { HistoryPage } from './client/pages/HistoryPage.tsx';
@@ -81,6 +82,7 @@ function AppRoutes() {
   }
 
   if (pathname === '/generate') return <GeneratePdfPage />;
+  if (pathname === '/batches') return <BatchesPage />;
   if (pathname === '/history') return <HistoryPage />;
   if (pathname === '/settings') return <SettingsPage />;
   if (pathname === '/admin') return <AdminPage />;

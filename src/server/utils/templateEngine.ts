@@ -1,6 +1,25 @@
+import { expandDynamicCodeShortcodes } from './codeGenerator.ts';
 import { scanHtmlForBlockedUrls, validateExternalUrlSyntax } from './ssrfGuard.ts';
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export interface WatermarkConfig {
+  text: string;
+  color: string;
+  opacity: number;
+  fontSize: number;
+}
+
+export type WatermarkInput =
+  | string
+  | {
+      text?: string;
+      color?: string;
+      opacity?: number;
+      fontSize?: number;
+    }
+  | null
+  | undefined;
 
 export function escapeHtml(value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -31,6 +50,36 @@ export function resolveDataPath(context: unknown, rawPath: string): unknown {
     current = (current as Record<string, unknown>)[segment];
   }
   return current;
+}
+
+export function normalizeWatermark(input: WatermarkInput): WatermarkConfig | null {
+  if (!input) return null;
+  if (typeof input === 'string') {
+    const cleanText = input.trim().slice(0, 64);
+    if (!cleanText) return null;
+    return {
+      text: cleanText,
+      color: '#0F766E',
+      opacity: 0.12,
+      fontSize: 64,
+    };
+  }
+
+  const cleanText = typeof input.text === 'string' ? input.text.trim().slice(0, 64) : '';
+  if (!cleanText) return null;
+
+  const rawColor = typeof input.color === 'string' ? input.color.trim() : '';
+  const color = /^#[0-9a-fA-F]{3,8}$/.test(rawColor) ? rawColor : '#0F766E';
+  const rawOpacity = typeof input.opacity === 'number' && Number.isFinite(input.opacity)
+    ? input.opacity
+    : 0.12;
+  const opacity = Math.min(0.45, Math.max(0.04, rawOpacity));
+  const rawFontSize = typeof input.fontSize === 'number' && Number.isFinite(input.fontSize)
+    ? input.fontSize
+    : 64;
+  const fontSize = Math.min(110, Math.max(24, Math.round(rawFontSize)));
+
+  return { text: cleanText, color, opacity, fontSize };
 }
 
 function renderTemplateBlock(template: string, scope: unknown, rootData: unknown, depth = 0): string {
@@ -65,8 +114,24 @@ function renderTemplateBlock(template: string, scope: unknown, rootData: unknown
     }
   );
 
-  // 3. Handle {{variable}} with strict HTML escaping
+  // 3. Resolve unquoted variable arguments in {{qr path ...}} and {{barcode path ...}}
+  output = output.replace(
+    /\{\{\s*(qr|barcode)\s+([a-zA-Z0-9_.]+)([^}]*)\}\}/gi,
+    (full, kind: string, keyPath: string, rest: string) => {
+      const val = resolveDataPath(scope, keyPath) ?? resolveDataPath(rootData, keyPath);
+      if (val === undefined || val === null || val === '') return '';
+      const strVal =
+        typeof val === 'object' ? JSON.stringify(val) : String(val);
+      const escapedAttr = strVal.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      return `{{${kind.toLowerCase()} "${escapedAttr}"${rest}}}`;
+    }
+  );
+
+  // 4. Handle {{variable}} with strict HTML escaping (preserve pageNumber/totalPages tokens for headers/footers)
   output = output.replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_full, keyPath: string) => {
+    if (keyPath === 'pageNumber' || keyPath === 'totalPages') {
+      return `{{${keyPath}}}`;
+    }
     const val = resolveDataPath(scope, keyPath) ?? resolveDataPath(rootData, keyPath);
     if (val === undefined || val === null) return '';
     if (typeof val === 'object') return escapeHtml(JSON.stringify(val));
@@ -130,22 +195,118 @@ export function sanitizeCss(css: string): string {
   return clean;
 }
 
-export function validateAndPrepareDocument(input: {
+function formatHeaderFooterTokens(html: string, forBrowserPreview: boolean): string {
+  if (!html) return '';
+  if (forBrowserPreview) {
+    return html
+      .replace(/\{\{\s*pageNumber\s*\}\}/g, '1')
+      .replace(/\{\{\s*totalPages\s*\}\}/g, '1')
+      .replace(/<span\b[^>]*class\s*=\s*["'][^"']*pageNumber[^"']*["'][^>]*>\s*<\/span>/gi, '1')
+      .replace(/<span\b[^>]*class\s*=\s*["'][^"']*totalPages[^"']*["'][^>]*>\s*<\/span>/gi, '1');
+  }
+  return html
+    .replace(/\{\{\s*pageNumber\s*\}\}/g, '<span class="pageNumber"></span>')
+    .replace(/\{\{\s*totalPages\s*\}\}/g, '<span class="totalPages"></span>');
+}
+
+function buildPrintUtilityCss(watermark: WatermarkConfig | null): string {
+  const baseHelpers = `
+.page-break, .flowpdf-page-break { page-break-before: always; break-before: page; }
+.avoid-break, .flowpdf-avoid-break { break-inside: avoid; page-break-inside: avoid; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+.flowpdf-qr, .flowpdf-barcode { vertical-align: middle; }`;
+
+  if (!watermark) return baseHelpers.trim();
+
+  return `${baseHelpers}
+.flowpdf-watermark {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-32deg);
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: ${watermark.fontSize}px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: ${watermark.color};
+  opacity: ${watermark.opacity};
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  z-index: 9999;
+}`.trim();
+}
+
+function buildWatermarkElement(watermark: WatermarkConfig | null): string {
+  if (!watermark) return '';
+  return `<div class="flowpdf-watermark" aria-hidden="true">${escapeHtml(watermark.text)}</div>`;
+}
+
+function assembleDocumentHtml(
+  bodyHtml: string,
+  css: string,
+  watermark: WatermarkConfig | null,
+  includePrintHelpers: boolean
+): string {
+  const helperCss = includePrintHelpers ? buildPrintUtilityCss(watermark) : '';
+  const combinedCss = [helperCss, css].filter(Boolean).join('\n');
+  const watermarkEl = buildWatermarkElement(watermark);
+
+  const isFullHtmlDoc = /<html[\s>]/i.test(bodyHtml);
+  if (isFullHtmlDoc) {
+    let doc = combinedCss
+      ? bodyHtml.replace(/<\/head>/i, `<style>${combinedCss}</style></head>`)
+      : bodyHtml;
+    if (watermarkEl) {
+      if (/<body\b[^>]*>/i.test(doc)) {
+        doc = doc.replace(/<body\b[^>]*>/i, (m) => `${m}\n${watermarkEl}`);
+      } else {
+        doc = `${watermarkEl}\n${doc}`;
+      }
+    }
+    return doc;
+  }
+
+  return `<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <style>${combinedCss}</style>
+</head>
+<body>
+${watermarkEl}${bodyHtml}
+</body>
+</html>`;
+}
+
+export interface PrepareDocumentInput {
   html: string;
   css?: string;
   headerHtml?: string;
   footerHtml?: string;
   data?: Record<string, unknown>;
   skipInterpolation?: boolean;
-}): {
+  watermark?: WatermarkInput;
+  showPageNumbers?: boolean;
+  title?: string;
+  forBrowserPreview?: boolean;
+}
+
+export interface PreparedDocumentOutput {
   bodyHtml: string;
   css: string;
   headerHtml: string;
   footerHtml: string;
   fullDocumentHtml: string;
-} {
+  watermark: WatermarkConfig | null;
+}
+
+export function validateAndPrepareDocument(input: PrepareDocumentInput): PreparedDocumentOutput {
   const data = input.data ?? {};
   const shouldInterpolate = !input.skipInterpolation;
+  const watermark = normalizeWatermark(input.watermark);
 
   const rawHtml = shouldInterpolate ? interpolateTemplate(input.html, data) : input.html;
   const rawHeader = input.headerHtml
@@ -153,11 +314,18 @@ export function validateAndPrepareDocument(input: {
       ? interpolateTemplate(input.headerHtml, data)
       : input.headerHtml
     : '';
-  const rawFooter = input.footerHtml
+
+  let rawFooter = input.footerHtml
     ? shouldInterpolate
       ? interpolateTemplate(input.footerHtml, data)
       : input.footerHtml
     : '';
+
+  if (input.showPageNumbers && !rawFooter.trim()) {
+    const safeTitle = escapeHtml(input.title?.trim() || 'Document PDF');
+    rawFooter = `<div style="width:100%;font-family:Arial,Helvetica,sans-serif;font-size:8.5px;color:#59777C;padding:0 15mm;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;"><span>${safeTitle}</span><span>Page {{pageNumber}} / {{totalPages}}</span></div>`;
+  }
+
   const rawCss = input.css || '';
 
   const blockedUrls = [
@@ -173,24 +341,59 @@ export function validateAndPrepareDocument(input: {
 
   const bodyHtml = sanitizeHtml(rawHtml);
   const css = sanitizeCss(rawCss);
-  const headerHtml = sanitizeHtml(rawHeader);
-  const footerHtml = sanitizeHtml(rawFooter);
+  const headerHtml = formatHeaderFooterTokens(
+    sanitizeHtml(rawHeader),
+    Boolean(input.forBrowserPreview)
+  );
+  const footerHtml = formatHeaderFooterTokens(
+    sanitizeHtml(rawFooter),
+    Boolean(input.forBrowserPreview)
+  );
 
-  const isFullHtmlDoc = /<html[\s>]/i.test(bodyHtml);
-  const fullDocumentHtml = isFullHtmlDoc
-    ? css
-      ? bodyHtml.replace(/<\/head>/i, `<style>${css}</style></head>`)
-      : bodyHtml
-    : `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <style>${css}</style>
-</head>
-<body>
-${bodyHtml}
-</body>
-</html>`;
+  // Preserve exact <style>{css}</style> behavior when no watermark/page-break helpers are needed
+  const includePrintHelpers = Boolean(
+    watermark ||
+      bodyHtml.includes('page-break') ||
+      bodyHtml.includes('avoid-break') ||
+      bodyHtml.includes('flowpdf-')
+  );
 
-  return { bodyHtml, css, headerHtml, footerHtml, fullDocumentHtml };
+  const fullDocumentHtml = assembleDocumentHtml(bodyHtml, css, watermark, includePrintHelpers);
+
+  return { bodyHtml, css, headerHtml, footerHtml, fullDocumentHtml, watermark };
+}
+
+export async function prepareDocumentWithAssets(
+  input: PrepareDocumentInput
+): Promise<PreparedDocumentOutput> {
+  const prepared = validateAndPrepareDocument(input);
+  const [expandedBody, expandedHeader, expandedFooter] = await Promise.all([
+    expandDynamicCodeShortcodes(prepared.bodyHtml),
+    prepared.headerHtml ? expandDynamicCodeShortcodes(prepared.headerHtml) : Promise.resolve(''),
+    prepared.footerHtml ? expandDynamicCodeShortcodes(prepared.footerHtml) : Promise.resolve(''),
+  ]);
+
+  const bodyChanged = expandedBody !== prepared.bodyHtml;
+  const fullDocumentHtml = bodyChanged
+    ? assembleDocumentHtml(
+        expandedBody,
+        prepared.css,
+        prepared.watermark,
+        Boolean(
+          prepared.watermark ||
+            expandedBody.includes('page-break') ||
+            expandedBody.includes('avoid-break') ||
+            expandedBody.includes('flowpdf-')
+        )
+      )
+    : prepared.fullDocumentHtml;
+
+  return {
+    bodyHtml: expandedBody,
+    css: prepared.css,
+    headerHtml: expandedHeader,
+    footerHtml: expandedFooter,
+    fullDocumentHtml,
+    watermark: prepared.watermark,
+  };
 }

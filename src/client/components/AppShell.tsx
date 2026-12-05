@@ -9,6 +9,7 @@ import {
   FilePlus2,
   Globe,
   History,
+  Layers,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -76,6 +77,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
     { label: 'Tableau de bord', path: '/dashboard', icon: LayoutDashboard },
     { label: 'Modèles PDF', path: '/templates', icon: FileCode2 },
     { label: 'Générer un PDF', path: '/generate', icon: FilePlus2 },
+    { label: 'Lots & Webhooks', path: '/batches', icon: Layers },
     { label: 'Historique', path: '/history', icon: History },
   ];
 

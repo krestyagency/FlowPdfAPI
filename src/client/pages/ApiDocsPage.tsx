@@ -29,7 +29,8 @@ const NAV_SECTIONS: DocNavSection[] = [
   { id: 'endpoints', label: 'Paramètres REST' },
   { id: 'n8n', label: 'Intégration n8n' },
   { id: 'curl-examples', label: 'Exemples cURL & SDK' },
-  { id: 'template-api', label: 'Modèles dynamiques' },
+  { id: 'template-api', label: 'Modèles, QR & Pagination' },
+  { id: 'batches', label: 'Lots & Webhooks' },
   { id: 'http-codes', label: 'Codes de réponse HTTP' },
 ];
 
@@ -429,6 +430,18 @@ console.log(data.status);`,
       desc: 'Orientation des pages du document (par défaut : portrait).',
     },
     {
+      name: 'watermark',
+      type: 'string | object',
+      req: 'Optionnel',
+      desc: 'Filigrane diagonal appliqué sur chaque page (ex. "CONFIDENTIEL" ou { text, color, opacity, fontSize }).',
+    },
+    {
+      name: 'showPageNumbers',
+      type: 'boolean',
+      req: 'Optionnel',
+      desc: 'Ajoute automatiquement un pied de page paginé « Page X / Y » si aucun footerHtml personnalisé n’est défini.',
+    },
+    {
       name: 'output',
       type: 'json | binary',
       req: 'Optionnel',
@@ -436,18 +449,53 @@ console.log(data.status);`,
     },
   ];
 
+  const batchRequestCurl = `curl -X POST "${baseUrl}/api/v1/batches" \\
+  -H "Authorization: Bearer fpdf_live_VOTRE_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "name": "Factures Décembre",
+    "templateId": "UUID_DU_MODELE",
+    "watermark": { "text": "PAYÉ", "color": "#0F766E", "opacity": 0.12 },
+    "showPageNumbers": true,
+    "webhookUrl": "https://votre-api.exemple/webhooks/flowpdf",
+    "items": [
+      { "title": "Facture FAC-001", "data": { "client": { "name": "Studio Horizon" } } },
+      { "title": "Facture FAC-002", "data": { "client": { "name": "Atelier Nord" } } }
+    ]
+  }'`;
+
+  const webhookVerifyJs = `import crypto from "node:crypto";
+
+export function verifyFlowPdfWebhook(rawBody, signatureHeader, webhookSecret) {
+  const expected = "sha256=" + crypto
+    .createHmac("sha256", webhookSecret)
+    .update(rawBody, "utf8")
+    .digest("hex");
+
+  return crypto.timingSafeEqual(
+    Buffer.from(expected),
+    Buffer.from(signatureHeader || "")
+  );
+}`;
+
   const httpCodes = [
     {
       code: '201',
       status: 'Created',
       tone: 'text-[#0F766E]',
-      desc: 'Document PDF généré avec succès (flux binaire PDF ou métadonnées JSON avec URL temporaire).',
+      desc: 'Document PDF ou lot synchrone généré avec succès (flux binaire PDF ou métadonnées JSON).',
+    },
+    {
+      code: '202',
+      status: 'Accepted',
+      tone: 'text-[#0F766E]',
+      desc: 'Lot PDF asynchrone accepté et mis en file d’attente ; suivez l’état via statusUrl ou webhook.',
     },
     {
       code: '400',
       status: 'Bad Request',
       tone: 'text-amber-700',
-      desc: 'Source absente (html, url ou templateId), JSON invalide ou balise bloquée par l’assainissement.',
+      desc: 'Source absente (html, url ou templateId), JSON invalide ou balise/URL bloquée par l’assainissement.',
     },
     {
       code: '401',
@@ -459,13 +507,13 @@ console.log(data.status);`,
       code: '404',
       status: 'Not Found',
       tone: 'text-amber-700',
-      desc: 'Modèle templateId ou document PDF introuvable pour ce compte.',
+      desc: 'Modèle templateId, lot ou document PDF introuvable pour ce compte.',
     },
     {
       code: '410',
       status: 'Gone',
       tone: 'text-amber-700',
-      desc: 'Fichier PDF temporaire expiré et purgé automatiquement du stockage.',
+      desc: 'Fichier PDF ou archive ZIP temporaire expiré et purgé automatiquement du stockage.',
     },
     {
       code: '413',
@@ -803,8 +851,8 @@ console.log(data.status);`,
             {/* Reusable Handlebars Template API Section */}
             <SectionCard
               id="template-api"
-              title="Génération à partir d’un modèle enregistré"
-              description="Injectez vos données métier JSON dans un modèle HTML/CSS sauvegardé avec variables Handlebars."
+              title="Modèles dynamiques, QR Codes, Barcodes & Pagination"
+              description="Injectez vos données JSON, générez des codes scannables natifs et maîtrisez les documents multi-pages."
               headerRight={
                 <div className="flex items-center gap-1 p-1 bg-[#EAF2F2] border border-[#D4E2E2] rounded-xl">
                   {(
@@ -829,34 +877,34 @@ console.log(data.status);`,
                 </div>
               }
             >
-              <div className="space-y-4">
+              <div className="space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pb-4 border-b border-[#EAF1F1] text-xs">
                   <div>
-                    <p className="font-semibold text-[#0D2B30]">Variables simples</p>
+                    <p className="font-semibold text-[#0D2B30]">Variables & Boucles</p>
                     <p className="text-[#59777C] mt-1 leading-relaxed">
                       Utilisez <code className="font-mono text-[#0F766E]">{'{{client.name}}'}</code>{' '}
-                      pour injecter des valeurs imbriquées.
+                      et <code className="font-mono text-[#0F766E]">{'{{#each items}}'}</code> pour
+                      vos tableaux dynamiques.
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-[#0D2B30]">Boucles de lignes</p>
+                    <p className="font-semibold text-[#0D2B30]">QR Codes & Codes-barres</p>
                     <p className="text-[#59777C] mt-1 leading-relaxed">
-                      Utilisez <code className="font-mono text-[#0F766E]">{'{{#each items}}'}</code>{' '}
-                      pour générer des lignes de facture ou devis.
+                      Insérez <code className="font-mono text-[#0F766E]">{'{{qr url size=110}}'}</code>{' '}
+                      ou{' '}
+                      <code className="font-mono text-[#0F766E]">
+                        {'{{barcode sku format="code128"}}'}
+                      </code>{' '}
+                      (EAN-13, UPC-A, DataMatrix, PDF417).
                     </p>
                   </div>
                   <div>
-                    <p className="font-semibold text-[#0D2B30]">Identifiant modèle</p>
+                    <p className="font-semibold text-[#0D2B30]">Multi-pages & Filigrane</p>
                     <p className="text-[#59777C] mt-1 leading-relaxed">
-                      Copiez l’UUID depuis l’onglet{' '}
-                      <button
-                        type="button"
-                        onClick={() => navigate('/templates#templates-list')}
-                        className="font-semibold text-[#0F766E] hover:underline"
-                      >
-                        Modèles PDF
-                      </button>
-                      .
+                      Classes CSS <code className="font-mono text-[#0F766E]">.page-break</code>,{' '}
+                      <code className="font-mono text-[#0F766E]">.avoid-break</code> et jetons{' '}
+                      <code className="font-mono text-[#0F766E]">{'{{pageNumber}}'}</code> /{' '}
+                      <code className="font-mono text-[#0F766E]">{'{{totalPages}}'}</code>.
                     </p>
                   </div>
                 </div>
@@ -868,6 +916,66 @@ console.log(data.status);`,
                   code={templateLang === 'curl' ? templateRequestCurl : templateRequestJs}
                   toastMessage="Exemple template API copié"
                 />
+              </div>
+            </SectionCard>
+
+            {/* Batch PDF Generation & Webhooks */}
+            <SectionCard
+              id="batches"
+              title="Génération par lot (Batch), Archive ZIP & Webhooks"
+              description="Traitez jusqu’à 100 documents en un seul appel, récupérez une archive ZIP et recevez une notification signée HMAC-SHA256."
+              headerRight={
+                <button
+                  type="button"
+                  onClick={() => navigate('/batches')}
+                  className="text-xs font-semibold text-[#0F766E] hover:underline whitespace-nowrap"
+                >
+                  Ouvrir Lots & Webhooks →
+                </button>
+              }
+            >
+              <div className="space-y-5">
+                <div className="border border-[#DCE7E7] rounded-xl overflow-hidden grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#EAF1F1] bg-[#F8FBFB] text-xs">
+                  <div className="p-3.5">
+                    <p className="font-mono font-semibold text-[#0D2B30]">POST /api/v1/batches</p>
+                    <p className="text-[#59777C] mt-1">
+                      Lance un lot (1 à 100 éléments). Ajoutez <code className="font-mono">sync: true</code>{' '}
+                      (≤ 25 items) pour attendre la fin.
+                    </p>
+                  </div>
+                  <div className="p-3.5">
+                    <p className="font-mono font-semibold text-[#0D2B30]">GET /api/v1/batches/:id/zip</p>
+                    <p className="text-[#59777C] mt-1">
+                      Télécharge l’archive <code className="font-mono">.zip</code> regroupant tous les
+                      PDF réussis du lot.
+                    </p>
+                  </div>
+                  <div className="p-3.5">
+                    <p className="font-mono font-semibold text-[#0D2B30]">X-FlowPDF-Signature</p>
+                    <p className="text-[#59777C] mt-1">
+                      Signature <code className="font-mono">sha256=...</code> envoyée sur{' '}
+                      <code className="font-mono">batch.completed</code> /{' '}
+                      <code className="font-mono">batch.failed</code>.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+                  <div className="xl:col-span-7 flex flex-col">
+                    <CodeBlock
+                      title="POST /api/v1/batches · Création de lot avec webhook"
+                      code={batchRequestCurl}
+                      toastMessage="Requête Batch cURL copiée"
+                    />
+                  </div>
+                  <div className="xl:col-span-5 flex flex-col">
+                    <CodeBlock
+                      title="Node.js · Vérification signature HMAC Webhook"
+                      code={webhookVerifyJs}
+                      toastMessage="Code vérification HMAC copié"
+                    />
+                  </div>
+                </div>
               </div>
             </SectionCard>
 

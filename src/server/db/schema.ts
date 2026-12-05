@@ -116,3 +116,49 @@ export const auditLogs = pgTable('audit_logs', {
   metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export interface BatchItemResult {
+  index: number;
+  title: string;
+  status: 'pending' | 'completed' | 'failed';
+  generationId?: string | null;
+  fileName?: string | null;
+  fileSizeBytes?: number;
+  errorMessage?: string | null;
+}
+
+export const batchJobs = pgTable('batch_jobs', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  templateId: uuid('template_id').references(() => templates.id, { onDelete: 'set null' }),
+  name: text('name').notNull(),
+  sourceType: text('source_type').notNull().default('template'),
+  status: text('status').notNull().default('queued'),
+  totalItems: integer('total_items').notNull().default(0),
+  completedItems: integer('completed_items').notNull().default(0),
+  failedItems: integer('failed_items').notNull().default(0),
+  webhookUrl: text('webhook_url').notNull().default(''),
+  webhookSecret: text('webhook_secret').notNull().default(''),
+  webhookStatus: text('webhook_status').notNull().default('none'),
+  webhookAttempts: integer('webhook_attempts').notNull().default(0),
+  webhookLastError: text('webhook_last_error'),
+  zipStorageKey: text('zip_storage_key').notNull().default(''),
+  zipFileName: text('zip_file_name').notNull().default(''),
+  zipSizeBytes: integer('zip_size_bytes').notNull().default(0),
+  pageFormat: text('page_format').notNull().default('A4'),
+  orientation: text('orientation').notNull().default('portrait'),
+  watermark: jsonb('watermark').$type<{
+    text: string;
+    color: string;
+    opacity: number;
+    fontSize: number;
+  } | null>(),
+  showPageNumbers: boolean('show_page_numbers').notNull().default(false),
+  items: jsonb('items').$type<BatchItemResult[]>().notNull().default([]),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});

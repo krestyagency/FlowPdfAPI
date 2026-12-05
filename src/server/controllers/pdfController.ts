@@ -19,7 +19,10 @@ import {
   testStorageAccess,
 } from '../utils/storage.ts';
 import { assertSafeUrlAsync } from '../utils/ssrfGuard.ts';
-import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
+import {
+  prepareDocumentWithAssets,
+  type WatermarkInput,
+} from '../utils/templateEngine.ts';
 import { computeUserTrialState } from '../utils/trial.ts';
 import { fetchPublicUrlHtml } from '../utils/urlLoader.ts';
 
@@ -112,6 +115,8 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     pageFormat?: 'A4' | 'Letter' | 'Legal';
     orientation?: 'portrait' | 'landscape';
     margins?: { top: string; right: string; bottom: string; left: string };
+    watermark?: WatermarkInput;
+    showPageNumbers?: boolean;
     output?: 'json' | 'binary';
   };
 
@@ -216,13 +221,16 @@ export async function generatePdf(req: AuthenticatedRequest, res: Response, next
     step = 'prepare_and_sanitize_html';
     let prepared;
     try {
-      prepared = validateAndPrepareDocument({
+      prepared = await prepareDocumentWithAssets({
         html: sourceHtml,
         css: sourceCss,
         headerHtml: sourceHeader,
         footerHtml: sourceFooter,
         data: body.data || {},
         skipInterpolation,
+        watermark: body.watermark,
+        showPageNumbers: Boolean(body.showPageNumbers),
+        title: resolvedTitle,
       });
     } catch (err) {
       throw new AppError(
@@ -426,7 +434,7 @@ export async function diagnosePdfPipeline(
     stages.storage = 'ok';
 
     step = 'prepare_and_sanitize_html';
-    const prepared = validateAndPrepareDocument({
+    const prepared = await prepareDocumentWithAssets({
       html: body.html || '<h1>Diagnostic FlowPDF</h1>',
       css: body.css || '',
       headerHtml: body.headerHtml || '',

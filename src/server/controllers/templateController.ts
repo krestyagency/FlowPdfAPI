@@ -3,7 +3,11 @@ import { getRepository } from '../db/repository.ts';
 import { STARTER_TEMPLATES } from '../db/seedDefaults.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import { AppError } from '../middleware/errorHandler.ts';
-import { validateAndPrepareDocument } from '../utils/templateEngine.ts';
+import {
+  prepareDocumentWithAssets,
+  validateAndPrepareDocument,
+  type WatermarkInput,
+} from '../utils/templateEngine.ts';
 
 export async function listTemplates(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
@@ -184,24 +188,40 @@ export async function duplicateTemplate(req: AuthenticatedRequest, res: Response
 
 export async function previewTemplate(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
-    const { htmlContent, cssContent, headerHtml, footerHtml, data } = req.body as {
+    const {
+      htmlContent,
+      cssContent,
+      headerHtml,
+      footerHtml,
+      data,
+      watermark,
+      showPageNumbers,
+      title,
+    } = req.body as {
       htmlContent: string;
       cssContent?: string;
       headerHtml?: string;
       footerHtml?: string;
       data?: Record<string, unknown>;
+      watermark?: WatermarkInput;
+      showPageNumbers?: boolean;
+      title?: string;
     };
 
     if (typeof htmlContent !== 'string') {
       throw new AppError(400, 'htmlContent requis', 'VALIDATION_ERROR');
     }
 
-    const prepared = validateAndPrepareDocument({
+    const prepared = await prepareDocumentWithAssets({
       html: htmlContent,
       css: cssContent || '',
       headerHtml: headerHtml || '',
       footerHtml: footerHtml || '',
       data: data && typeof data === 'object' ? data : {},
+      watermark,
+      showPageNumbers: Boolean(showPageNumbers),
+      title: title || 'Aperçu PDF',
+      forBrowserPreview: true,
     });
 
     res.json({
