@@ -80,14 +80,14 @@ export function buildTemplatePreviewHtml(tpl: {
   const data = tpl.sampleJson || {};
   const body = stripUnsafeHtml(renderBlock(tpl.htmlContent, data, data, 0));
   const safeCss = (tpl.cssContent || '').replace(/<\/style/gi, '');
-  const pad = tpl.orientation === 'landscape' ? '16px' : '22px';
+  const pad = tpl.orientation === 'landscape' ? '24px 30px' : '28px 34px';
 
   return `<!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <style>
-    html, body { background: #ffffff; margin: 0; padding: ${pad}; overflow: hidden; }
+    html, body { background: #ffffff; margin: 0; padding: ${pad}; overflow: hidden; box-sizing: border-box; }
     ${safeCss}
   </style>
 </head>

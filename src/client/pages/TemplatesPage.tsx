@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Copy,
   Download,
@@ -38,28 +38,78 @@ function TemplateThumbnail({
   cssContent,
   sampleJson,
   orientation,
+  onClick,
 }: {
   htmlContent: string;
   cssContent: string;
   sampleJson: Record<string, unknown>;
   orientation: 'portrait' | 'landscape';
+  onClick?: () => void;
 }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(340);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateWidth = () => {
+      const next = el.clientWidth;
+      if (next > 0) setContainerWidth(next);
+    };
+    updateWidth();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateWidth);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const srcDoc = useMemo(
     () => buildTemplatePreviewHtml({ htmlContent, cssContent, sampleJson, orientation }),
     [htmlContent, cssContent, sampleJson, orientation]
   );
 
-  const pageWidth = orientation === 'landscape' ? 1020 : 760;
-  const scale = orientation === 'landscape' ? 0.28 : 0.34;
+  const pageWidth = orientation === 'landscape' ? 1122 : 794;
+  const pageHeight = orientation === 'landscape' ? 794 : 1122;
+  const sidePadding = 20;
+  const targetWidth = Math.max(200, containerWidth - sidePadding);
+  const scale = targetWidth / pageWidth;
+  const scaledHeight = Math.round(pageHeight * scale);
 
   return (
-    <div className="relative h-44 bg-[#EAF2F2] border-b border-[#DCE7E7] overflow-hidden select-none">
-      <div className="absolute inset-x-0 top-3 flex justify-center pointer-events-none">
+    <div
+      ref={containerRef}
+      onClick={onClick}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      title={onClick ? 'Cliquer pour agrandir l’aperçu' : undefined}
+      className={`relative h-56 bg-[#EAF2F2] border-b border-[#DCE7E7] overflow-hidden select-none px-2.5 pt-2.5 flex justify-center ${
+        onClick ? 'cursor-pointer group' : ''
+      }`}
+    >
+      <div
+        className="relative shrink-0 bg-white border border-[#D4E2E2] rounded-t-md shadow-[0_4px_16px_rgba(7,33,38,0.08)] overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5"
+        style={{
+          width: `${targetWidth}px`,
+          height: `${scaledHeight}px`,
+        }}
+      >
         <div
-          className="bg-white border border-[#DCE7E7] shadow-[0_4px_14px_rgba(7,33,38,0.08)] overflow-hidden origin-top"
+          className="absolute top-0 left-0 origin-top-left pointer-events-none"
           style={{
             width: `${pageWidth}px`,
-            height: orientation === 'landscape' ? '720px' : '1060px',
+            height: `${pageHeight}px`,
             transform: `scale(${scale})`,
           }}
         >
@@ -68,7 +118,7 @@ function TemplateThumbnail({
             sandbox=""
             srcDoc={srcDoc}
             tabIndex={-1}
-            className="w-full h-full border-0 pointer-events-none"
+            className="w-full h-full border-0 pointer-events-none block"
           />
         </div>
       </div>
@@ -348,6 +398,7 @@ export function TemplatesPage() {
                       cssContent={tpl.cssContent}
                       sampleJson={tpl.sampleJson}
                       orientation={tpl.orientation}
+                      onClick={() => openMinePreview(tpl)}
                     />
                     <div className="p-4 pb-0">
                       <div className="text-[11px] font-medium text-[#59777C] flex items-center gap-1.5">
@@ -443,6 +494,7 @@ export function TemplatesPage() {
                       cssContent={tpl.cssContent}
                       sampleJson={tpl.sampleJson}
                       orientation={tpl.orientation}
+                      onClick={() => openCatalogPreview(tpl)}
                     />
                     <div className="p-4 pb-0">
                       <div className="text-[11px] font-medium text-[#59777C] flex items-center gap-1.5">
