@@ -3,6 +3,7 @@ import { ErrorBoundary } from './client/components/ErrorBoundary.tsx';
 import { AuthProvider, useAuth } from './client/context/AuthContext.tsx';
 import { ToastProvider } from './client/context/ToastContext.tsx';
 import { RouterProvider, useRouter } from './client/lib/router.tsx';
+import { applyRouteSeo } from './client/lib/seo.ts';
 import { AdminPage } from './client/pages/AdminPage.tsx';
 import { ApiDocsPage } from './client/pages/ApiDocsPage.tsx';
 import { BatchesPage } from './client/pages/BatchesPage.tsx';
@@ -29,6 +30,10 @@ function AppRoutes() {
   const isLoginRoute = pathname === '/login' || pathname === '/connexion';
   const isRegisterRoute = pathname === '/register' || pathname === '/inscription';
   const isAuthPage = isLoginRoute || isRegisterRoute;
+
+  useEffect(() => {
+    applyRouteSeo(pathname);
+  }, [pathname]);
 
   useEffect(() => {
     if (loading) return;

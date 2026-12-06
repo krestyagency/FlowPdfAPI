@@ -271,7 +271,7 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         <button
           type="button"
           onClick={() => handleNav('/dashboard')}
-          title={collapsed ? 'FlowPDF API — Tableau de bord' : undefined}
+          title={collapsed ? 'FlowPDF API | Tableau de bord' : undefined}
           className="flex items-center gap-2.5 text-left rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
         >
           <BrandLogo variant="light" className="w-7 h-7 shrink-0" />
