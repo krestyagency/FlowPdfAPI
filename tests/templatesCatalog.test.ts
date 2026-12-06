@@ -35,8 +35,10 @@ describe('Bibliothèque de modèles PDF prêts à l’emploi', () => {
   });
 
   it('prépare tous les modèles STARTER_TEMPLATES sans balises résiduelles ni URL bloquée', () => {
-    assert.equal(STARTER_TEMPLATES.length, 6);
+    assert.equal(STARTER_TEMPLATES.length, 20);
+    const countsByCategory = new Map<string, number>();
     for (const tpl of STARTER_TEMPLATES) {
+      countsByCategory.set(tpl.category, (countsByCategory.get(tpl.category) ?? 0) + 1);
       const prepared = validateAndPrepareDocument({
         html: tpl.htmlContent,
         css: tpl.cssContent,
@@ -61,6 +63,11 @@ describe('Bibliothèque de modèles PDF prêts à l’emploi', () => {
         `Balise non interpolée dans footer de ${tpl.slug}`
       );
     }
+    assert.equal(countsByCategory.get('CV'), 5);
+    assert.equal(countsByCategory.size, 4);
+    for (const count of countsByCategory.values()) {
+      assert.equal(count, 5);
+    }
   });
 
   it('liste, importe et génère des PDF valides depuis les modèles prêts à l’emploi', async () => {
@@ -84,7 +91,7 @@ describe('Bibliothèque de modèles PDF prêts à l’emploi', () => {
     });
     assert.equal(catalogRes.status, 200);
     const catalogJson = (await catalogRes.json()) as { catalog: Array<{ slug: string }> };
-    assert.equal(catalogJson.catalog.length, 6);
+    assert.equal(catalogJson.catalog.length, 20);
 
     const missingImport = await fetch(`${baseUrl}/api/templates/catalog/inconnu-xyz/import`, {
       method: 'POST',

@@ -247,7 +247,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  placeholder="Facturation, Rapports, RH..."
+                  placeholder="Facturation, Commercial & Contrats, Rapports & Certificats, CV..."
                 />
               </div>
 

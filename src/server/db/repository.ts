@@ -15,7 +15,7 @@ import {
   type BatchItemResult,
   type TemplateMargins,
 } from './schema.ts';
-import { STARTER_TEMPLATES } from './seedDefaults.ts';
+import { INITIAL_USER_STARTER_SLUGS, STARTER_TEMPLATES } from './seedDefaults.ts';
 import { env } from '../config/env.ts';
 import { computeDefaultTrialWindow, type TrialStatus } from '../utils/trial.ts';
 
@@ -603,7 +603,9 @@ class PostgresRepository implements FlowPdfRepository {
   }
 
   async seedStarterTemplatesForUser(userId: string): Promise<void> {
+    const starterSet = new Set<string>(INITIAL_USER_STARTER_SLUGS);
     for (const tpl of STARTER_TEMPLATES) {
+      if (!starterSet.has(tpl.slug)) continue;
       await this.createTemplate({
         userId,
         ...tpl,
@@ -1322,7 +1324,9 @@ export class LocalFallbackRepository implements FlowPdfRepository {
   }
 
   async seedStarterTemplatesForUser(userId: string): Promise<void> {
+    const starterSet = new Set<string>(INITIAL_USER_STARTER_SLUGS);
     for (const tpl of STARTER_TEMPLATES) {
+      if (!starterSet.has(tpl.slug)) continue;
       await this.createTemplate({ userId, ...tpl, isPublic: false });
     }
   }

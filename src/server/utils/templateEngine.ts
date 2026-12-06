@@ -82,27 +82,75 @@ export function normalizeWatermark(input: WatermarkInput): WatermarkConfig | nul
   return { text: cleanText, color, opacity, fontSize };
 }
 
+function replaceBalancedEach(
+  input: string,
+  handler: (keyPath: string, inner: string) => string
+): string {
+  const openRe = /\{\{#each\s+([a-zA-Z0-9_.]+)\s*\}\}/g;
+  const tagRe = /\{\{#each\s+[a-zA-Z0-9_.]+\s*\}\}|\{\{\/each\}\}/g;
+  let result = '';
+  let cursor = 0;
+
+  while (cursor < input.length) {
+    openRe.lastIndex = cursor;
+    const openMatch = openRe.exec(input);
+    if (!openMatch) {
+      result += input.slice(cursor);
+      break;
+    }
+
+    const startIdx = openMatch.index;
+    const innerStart = startIdx + openMatch[0].length;
+    tagRe.lastIndex = innerStart;
+
+    let depth = 1;
+    let closeStart = -1;
+    let closeEnd = -1;
+    let t: RegExpExecArray | null;
+    while ((t = tagRe.exec(input)) !== null) {
+      if (t[0].startsWith('{{#each')) {
+        depth += 1;
+      } else {
+        depth -= 1;
+        if (depth === 0) {
+          closeStart = t.index;
+          closeEnd = t.index + t[0].length;
+          break;
+        }
+      }
+    }
+
+    if (closeStart === -1) {
+      result += input.slice(cursor);
+      break;
+    }
+
+    result += input.slice(cursor, startIdx);
+    result += handler(openMatch[1], input.slice(innerStart, closeStart));
+    cursor = closeEnd;
+  }
+
+  return result;
+}
+
 function renderTemplateBlock(template: string, scope: unknown, rootData: unknown, depth = 0): string {
   if (depth > 8) return template;
 
-  // 1. Handle {{#each key}}...{{/each}}
-  let output = template.replace(
-    /\{\{#each\s+([a-zA-Z0-9_.]+)\s*\}\}([\s\S]*?)\{\{\/each\}\}/g,
-    (_full, keyPath: string, inner: string) => {
-      const list = resolveDataPath(scope, keyPath) ?? resolveDataPath(rootData, keyPath);
-      if (!Array.isArray(list)) return '';
-      return list
-        .slice(0, 500)
-        .map((item) => {
-          const itemScope =
-            item && typeof item === 'object' && !Array.isArray(item)
-              ? { ...(item as Record<string, unknown>), this: item }
-              : { this: item };
-          return renderTemplateBlock(inner, itemScope, rootData, depth + 1);
-        })
-        .join('');
-    }
-  );
+  // 1. Handle {{#each key}}...{{/each}} including nested loops
+  let output = replaceBalancedEach(template, (keyPath, inner) => {
+    const list = resolveDataPath(scope, keyPath) ?? resolveDataPath(rootData, keyPath);
+    if (!Array.isArray(list)) return '';
+    return list
+      .slice(0, 500)
+      .map((item) => {
+        const itemScope =
+          item && typeof item === 'object' && !Array.isArray(item)
+            ? { ...(item as Record<string, unknown>), this: item }
+            : { this: item };
+        return renderTemplateBlock(inner, itemScope, rootData, depth + 1);
+      })
+      .join('');
+  });
 
   // 2. Handle {{#if key}}...{{/if}}
   output = output.replace(
