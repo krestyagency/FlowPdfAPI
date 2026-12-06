@@ -231,7 +231,7 @@ export function TemplatesPage() {
       setPreviewTarget(null);
       if (openGenerate) {
         notify('Modèle prêt à l’emploi importé', 'success', item.name);
-        navigate(`/generate?templateId=${res.template.id}`);
+        navigate(`/dashboard/generate?templateId=${res.template.id}`);
       } else {
         notify('Ajouté à vos modèles', 'success', item.name);
         setActiveTab('mine');
@@ -314,7 +314,7 @@ export function TemplatesPage() {
             </button>
           </div>
 
-          <Button variant="secondary" size="md" onClick={() => navigate('/templates/new')}>
+          <Button variant="secondary" size="md" onClick={() => navigate('/dashboard/templates/new')}>
             <Plus className="w-4 h-4" strokeWidth={1.75} />
             <span>Nouveau modèle</span>
           </Button>
@@ -376,7 +376,7 @@ export function TemplatesPage() {
                     <Button variant="primary" size="sm" onClick={() => setActiveTab('catalog')}>
                       <span>Explorer la bibliothèque</span>
                     </Button>
-                    <Button variant="secondary" size="sm" onClick={() => navigate('/templates/new')}>
+                    <Button variant="secondary" size="sm" onClick={() => navigate('/dashboard/templates/new')}>
                       <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Créer un modèle</span>
                     </Button>
@@ -421,7 +421,7 @@ export function TemplatesPage() {
                     <Button
                       variant="primary"
                       size="sm"
-                      onClick={() => navigate(`/generate?templateId=${tpl.id}`)}
+                      onClick={() => navigate(`/dashboard/generate?templateId=${tpl.id}`)}
                     >
                       <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Utiliser</span>
@@ -439,7 +439,7 @@ export function TemplatesPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => navigate(`/templates/${tpl.id}/edit`)}
+                        onClick={() => navigate(`/dashboard/templates/${tpl.id}/edit`)}
                         title="Modifier"
                         aria-label={`Modifier ${tpl.name}`}
                         className="p-1.5 text-[#527075] hover:text-[#0B3137] hover:bg-[#EAF2F2] rounded-lg transition-colors"
@@ -607,7 +607,7 @@ export function TemplatesPage() {
                     onClick={() => {
                       const id = previewTarget.mineTemplate!.id;
                       setPreviewTarget(null);
-                      navigate(`/templates/${id}/edit`);
+                      navigate(`/dashboard/templates/${id}/edit`);
                     }}
                   >
                     <Edit3 className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -619,7 +619,7 @@ export function TemplatesPage() {
                     onClick={() => {
                       const id = previewTarget.mineTemplate!.id;
                       setPreviewTarget(null);
-                      navigate(`/generate?templateId=${id}`);
+                      navigate(`/dashboard/generate?templateId=${id}`);
                     }}
                   >
                     <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.75} />

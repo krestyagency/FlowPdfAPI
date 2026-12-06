@@ -613,7 +613,7 @@ export function HistoryPage() {
                 onClick={() => {
                   const id = detailDoc.id;
                   setDetailDoc(null);
-                  navigate(`/generate?generationId=${id}`);
+                  navigate(`/dashboard/generate?generationId=${id}`);
                 }}
               >
                 <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />

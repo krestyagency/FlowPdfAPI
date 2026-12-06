@@ -415,25 +415,25 @@ export function DashboardPage() {
     {
       label: 'Générer un document PDF',
       sub: 'HTML brut ou modèle enregistré',
-      path: '/generate#generator-source',
+      path: '/dashboard/generate#generator-source',
       icon: FilePlus2,
     },
     {
       label: 'Créer un modèle HTML',
       sub: 'Variables JSON et mise en page',
-      path: '/templates/new#template-editor',
+      path: '/dashboard/templates/new#template-editor',
       icon: FileCode2,
     },
     {
       label: 'Gérer les clés d’API',
       sub: 'Authentification Bearer REST',
-      path: '/settings#api-keys',
+      path: '/dashboard/settings#api-keys',
       icon: KeyRound,
     },
     {
       label: 'Exemples cURL & n8n',
       sub: 'Intégration workflow automatisé',
-      path: '/api-docs#n8n',
+      path: '/dashboard/api-docs#n8n',
       icon: BookOpen,
     },
   ];
@@ -571,7 +571,7 @@ export function DashboardPage() {
               </p>
               <button
                 type="button"
-                onClick={() => navigate('/templates?tab=catalog#templates-library')}
+                onClick={() => navigate('/dashboard/templates?tab=catalog#templates-library')}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F766E] hover:text-[#0B3137] transition-colors"
               >
                 <span>Ouvrir la bibliothèque</span>
@@ -601,7 +601,7 @@ export function DashboardPage() {
               </p>
               <button
                 type="button"
-                onClick={() => navigate('/settings#api-keys')}
+                onClick={() => navigate('/dashboard/settings#api-keys')}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F766E] hover:text-[#0B3137] transition-colors"
               >
                 <span>
@@ -718,7 +718,7 @@ export function DashboardPage() {
               <span className="text-[#59777C]">HTML, Modèles JSON et URL REST</span>
               <button
                 type="button"
-                onClick={() => navigate('/generate#generator-source')}
+                onClick={() => navigate('/dashboard/generate#generator-source')}
                 className="font-semibold text-[#0F766E] hover:text-[#0B3137] transition-colors whitespace-nowrap"
               >
                 Nouveau PDF
@@ -855,7 +855,7 @@ export function DashboardPage() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/history#history-table')}
+                onClick={() => navigate('/dashboard/history#history-table')}
                 aria-label="Consulter l'historique détaillé"
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 shrink-0"
               >
@@ -881,7 +881,7 @@ export function DashboardPage() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/history?status=completed&availability=active#history-table')}
+                onClick={() => navigate('/dashboard/history?status=completed&availability=active#history-table')}
                 aria-label="Voir les fichiers disponibles"
                 className="p-2 rounded-xl bg-white hover:bg-[#F3F8F8] active:scale-95 text-[#0D4A52] border border-[#CBE2DC] transition-all duration-200 shrink-0"
               >
@@ -905,7 +905,7 @@ export function DashboardPage() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/api-docs#overview')}
+                onClick={() => navigate('/dashboard/api-docs#overview')}
                 aria-label="Ouvrir la documentation API"
                 className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all duration-200 shrink-0"
               >
@@ -916,7 +916,7 @@ export function DashboardPage() {
             <div className="flex flex-wrap items-center gap-2.5 relative z-10">
               <button
                 type="button"
-                onClick={() => navigate('/generate#generator-source')}
+                onClick={() => navigate('/dashboard/generate#generator-source')}
                 className="h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-xs font-semibold inline-flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap"
               >
                 <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.9} />
@@ -924,7 +924,7 @@ export function DashboardPage() {
               </button>
               <button
                 type="button"
-                onClick={() => navigate('/api-docs#n8n')}
+                onClick={() => navigate('/dashboard/api-docs#n8n')}
                 className="h-9 px-4 rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.98] border border-white/20 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-all duration-200 whitespace-nowrap"
               >
                 <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -943,7 +943,7 @@ export function DashboardPage() {
             headerRight={
               <button
                 type="button"
-                onClick={() => navigate('/history#history-table')}
+                onClick={() => navigate('/dashboard/history#history-table')}
                 className="text-xs font-semibold text-[#0F766E] hover:text-[#0B3137] transition-colors"
               >
                 Tout afficher
@@ -975,7 +975,7 @@ export function DashboardPage() {
                       Effacer le filtre
                     </Button>
                   ) : (
-                    <Button variant="primary" size="sm" onClick={() => navigate('/generate#generator-source')}>
+                    <Button variant="primary" size="sm" onClick={() => navigate('/dashboard/generate#generator-source')}>
                       <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.75} />
                       <span>Générer un premier PDF</span>
                     </Button>

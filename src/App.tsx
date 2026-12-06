@@ -21,22 +21,46 @@ import { SettingsPage } from './client/pages/SettingsPage.tsx';
 import { TemplateEditorPage } from './client/pages/TemplateEditorPage.tsx';
 import { TemplatesPage } from './client/pages/TemplatesPage.tsx';
 
+function isLegacyWorkspacePath(pathname: string): boolean {
+  return (
+    pathname === '/templates' ||
+    pathname === '/templates/new' ||
+    /^\/templates\/[^/]+\/edit$/.test(pathname) ||
+    pathname === '/generate' ||
+    pathname === '/batches' ||
+    pathname === '/history' ||
+    pathname === '/settings' ||
+    pathname === '/admin' ||
+    pathname === '/api-docs'
+  );
+}
+
 function AppRoutes() {
   const { user, loading, authRequired } = useAuth();
-  const { pathname, navigate } = useRouter();
+  const { pathname, search, hash, navigate } = useRouter();
 
   const isPublicLanding =
     pathname === '/' || pathname === '/offres' || pathname === '/tarifs';
   const isLoginRoute = pathname === '/login' || pathname === '/connexion';
   const isRegisterRoute = pathname === '/register' || pathname === '/inscription';
   const isAuthPage = isLoginRoute || isRegisterRoute;
+  const legacyWorkspaceRedirect = isLegacyWorkspacePath(pathname);
 
   useEffect(() => {
-    applyRouteSeo(pathname);
-  }, [pathname]);
+    const resolvedPath = legacyWorkspaceRedirect ? `/dashboard${pathname}` : pathname;
+    applyRouteSeo(resolvedPath);
+  }, [pathname, legacyWorkspaceRedirect]);
 
   useEffect(() => {
     if (loading) return;
+    if (legacyWorkspaceRedirect) {
+      if (authRequired && !user) {
+        navigate('/login', true);
+      } else {
+        navigate(`/dashboard${pathname}${search}${hash}`, true);
+      }
+      return;
+    }
     if (!authRequired) {
       if (isAuthPage) {
         navigate('/dashboard', true);
@@ -45,12 +69,28 @@ function AppRoutes() {
     }
     if (!user && !isPublicLanding && !isAuthPage && pathname !== '/error-500') {
       navigate('/login', true);
-    } else if (user && user.mustChangePassword && pathname !== '/settings' && !isPublicLanding) {
-      navigate('/settings', true);
+    } else if (
+      user &&
+      user.mustChangePassword &&
+      pathname !== '/dashboard/settings' &&
+      !isPublicLanding
+    ) {
+      navigate('/dashboard/settings', true);
     } else if (user && isAuthPage && !user.mustChangePassword) {
       navigate('/dashboard', true);
     }
-  }, [loading, user, authRequired, isPublicLanding, isAuthPage, pathname, navigate]);
+  }, [
+    loading,
+    user,
+    authRequired,
+    isPublicLanding,
+    isAuthPage,
+    legacyWorkspaceRedirect,
+    pathname,
+    search,
+    hash,
+    navigate,
+  ]);
 
   if (pathname === '/') return <HomePage />;
   if (pathname === '/offres') return <OffersPage />;
@@ -78,20 +118,20 @@ function AppRoutes() {
   }
 
   if (pathname === '/dashboard' || isAuthPage) return <DashboardPage />;
-  if (pathname === '/templates') return <TemplatesPage />;
-  if (pathname === '/templates/new') return <TemplateEditorPage />;
+  if (pathname === '/dashboard/templates') return <TemplatesPage />;
+  if (pathname === '/dashboard/templates/new') return <TemplateEditorPage />;
 
-  const editMatch = /^\/templates\/([^/]+)\/edit$/.exec(pathname);
+  const editMatch = /^\/dashboard\/templates\/([^/]+)\/edit$/.exec(pathname);
   if (editMatch) {
     return <TemplateEditorPage templateId={editMatch[1]} />;
   }
 
-  if (pathname === '/generate') return <GeneratePdfPage />;
-  if (pathname === '/batches') return <BatchesPage />;
-  if (pathname === '/history') return <HistoryPage />;
-  if (pathname === '/settings') return <SettingsPage />;
-  if (pathname === '/admin') return <AdminPage />;
-  if (pathname === '/api-docs') return <ApiDocsPage />;
+  if (pathname === '/dashboard/generate') return <GeneratePdfPage />;
+  if (pathname === '/dashboard/batches') return <BatchesPage />;
+  if (pathname === '/dashboard/history') return <HistoryPage />;
+  if (pathname === '/dashboard/settings') return <SettingsPage />;
+  if (pathname === '/dashboard/admin') return <AdminPage />;
+  if (pathname === '/dashboard/api-docs') return <ApiDocsPage />;
 
   return <NotFoundPage />;
 }

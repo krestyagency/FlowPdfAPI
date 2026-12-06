@@ -46,42 +46,42 @@ const ROUTE_SEO_MAP: Record<string, RouteSeoMetadata> = {
     description:
       'Suivez vos générations PDF, votre quota mensuel, vos clés API actives et vos derniers documents depuis le tableau de bord FlowPDF API.',
   },
-  '/templates': {
+  '/dashboard/templates': {
     title: 'FlowPDF API | Modèles PDF',
     description:
       'Parcourez la bibliothèque de 20 modèles PDF professionnels (factures, devis, rapports, CV) ou créez vos propres gabarits HTML/CSS.',
   },
-  '/templates/new': {
+  '/dashboard/templates/new': {
     title: 'FlowPDF API | Nouveau modèle',
     description:
       'Concevez un nouveau modèle PDF HTML/CSS avec variables JSON dynamiques, codes QR, codes-barres et aperçu en temps réel.',
   },
-  '/generate': {
+  '/dashboard/generate': {
     title: 'FlowPDF API | Génération',
     description:
       'Générez instantanément des documents PDF à partir de HTML brut, de vos modèles enregistrés ou de données JSON.',
   },
-  '/batches': {
+  '/dashboard/batches': {
     title: 'FlowPDF API | Lots & Webhooks',
     description:
       'Lancez des générations PDF en lot depuis CSV ou JSON, téléchargez l’archive ZIP et recevez vos webhooks signés HMAC-SHA256.',
   },
-  '/history': {
+  '/dashboard/history': {
     title: 'FlowPDF API | Historique',
     description:
       'Consultez l’historique de vos documents PDF générés, les temps de rendu et les liens de téléchargement temporaires.',
   },
-  '/settings': {
+  '/dashboard/settings': {
     title: 'FlowPDF API | Paramètres',
     description:
       'Gérez votre profil, votre mot de passe et vos clés d’API Bearer pour vos automatisations n8n et backends.',
   },
-  '/admin': {
+  '/dashboard/admin': {
     title: 'FlowPDF API | Administration',
     description:
       'Administrez les utilisateurs, les quotas mensuels et les journaux d’activité de la plateforme FlowPDF API.',
   },
-  '/api-docs': {
+  '/dashboard/api-docs': {
     title: 'FlowPDF API | Documentation API',
     description:
       'Explorez la documentation complète de l’API REST FlowPDF : endpoints, exemples cURL, intégration n8n, codes QR et webhooks.',
@@ -96,7 +96,7 @@ export function resolveRouteSeo(pathname: string): RouteSeoMetadata {
   if (ROUTE_SEO_MAP[pathname]) {
     return ROUTE_SEO_MAP[pathname];
   }
-  if (/^\/templates\/[^/]+\/edit$/.test(pathname)) {
+  if (/^\/dashboard\/templates\/[^/]+\/edit$/.test(pathname)) {
     return {
       title: 'FlowPDF API | Éditeur de modèle',
       description:

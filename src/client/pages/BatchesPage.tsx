@@ -905,7 +905,7 @@ export function BatchesPage() {
                                       <button
                                         type="button"
                                         onClick={() =>
-                                          navigate(`/generate?generationId=${item.generationId}`)
+                                          navigate(`/dashboard/generate?generationId=${item.generationId}`)
                                         }
                                         className="text-xs font-medium text-[#0F766E] hover:underline"
                                       >

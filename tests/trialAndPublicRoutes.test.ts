@@ -271,6 +271,13 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
         '/register',
         '/inscription',
         '/dashboard',
+        '/dashboard/templates',
+        '/dashboard/generate',
+        '/dashboard/batches',
+        '/dashboard/history',
+        '/dashboard/settings',
+        '/dashboard/admin',
+        '/dashboard/api-docs',
       ];
       for (const route of routes) {
         const res = await fetch(`${spaUrl}${route}`);

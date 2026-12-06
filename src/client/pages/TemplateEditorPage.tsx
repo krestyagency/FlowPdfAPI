@@ -97,7 +97,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
         setMargins(t.margins);
       } catch (err) {
         notify('Modèle introuvable', 'error', err instanceof Error ? err.message : undefined);
-        navigate('/templates', true);
+        navigate('/dashboard/templates', true);
       } finally {
         if (active) setLoading(false);
       }
@@ -187,7 +187,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
           body: JSON.stringify(payload),
         });
         notify('Modèle créé', 'success');
-        navigate(`/templates/${res.template.id}/edit`, true);
+        navigate(`/dashboard/templates/${res.template.id}/edit`, true);
       }
     } catch (err) {
       const msg = err instanceof ApiClientError ? err.message : 'Erreur lors de la sauvegarde.';
@@ -205,7 +205,7 @@ export function TemplateEditorPage({ templateId }: { templateId?: string }) {
         <div className="space-y-5">
           {/* Action bar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/templates#templates-library')}>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard/templates#templates-library')}>
               <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Retour aux modèles</span>
             </Button>

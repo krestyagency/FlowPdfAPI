@@ -128,9 +128,9 @@ export function ApiDocsPage() {
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      window.history.replaceState(null, '', `/api-docs#${id}`);
+      window.history.replaceState(null, '', `/dashboard/api-docs#${id}`);
     } else {
-      navigate(`/api-docs#${id}`);
+      navigate(`/dashboard/api-docs#${id}`);
     }
   };
 
@@ -540,7 +540,7 @@ export function verifyFlowPdfWebhook(rawBody, signatureHeader, webhookSecret) {
       breadcrumb="Documentation API"
       primaryAction={{
         label: 'Mes clés API',
-        onClick: () => navigate('/settings#api-tokens'),
+        onClick: () => navigate('/dashboard/settings#api-tokens'),
       }}
     >
       <div className="space-y-6">
@@ -567,12 +567,12 @@ export function verifyFlowPdfWebhook(rawBody, signatureHeader, webhookSecret) {
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => navigate('/generate#generator-source')}
+                onClick={() => navigate('/dashboard/generate#generator-source')}
               >
                 <FilePlus2 className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span>Tester dans le générateur</span>
               </Button>
-              <Button variant="primary" size="sm" onClick={() => navigate('/settings#api-tokens')}>
+              <Button variant="primary" size="sm" onClick={() => navigate('/dashboard/settings#api-tokens')}>
                 <KeyRound className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
                 <span>Gérer mes clés API</span>
               </Button>
@@ -927,7 +927,7 @@ export function verifyFlowPdfWebhook(rawBody, signatureHeader, webhookSecret) {
               headerRight={
                 <button
                   type="button"
-                  onClick={() => navigate('/batches')}
+                  onClick={() => navigate('/dashboard/batches')}
                   className="text-xs font-semibold text-[#0F766E] hover:underline whitespace-nowrap"
                 >
                   Ouvrir Lots & Webhooks →
@@ -1074,7 +1074,7 @@ export function verifyFlowPdfWebhook(rawBody, signatureHeader, webhookSecret) {
               <div className="space-y-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => navigate('/settings#api-tokens')}
+                  onClick={() => navigate('/dashboard/settings#api-tokens')}
                   className="w-full h-9 px-3.5 rounded-xl bg-[#0F766E] hover:bg-[#12897F] text-white text-xs font-medium flex items-center justify-between transition-colors whitespace-nowrap"
                 >
                   <span className="inline-flex items-center gap-2">
@@ -1086,7 +1086,7 @@ export function verifyFlowPdfWebhook(rawBody, signatureHeader, webhookSecret) {
 
                 <button
                   type="button"
-                  onClick={() => navigate('/templates#templates-list')}
+                  onClick={() => navigate('/dashboard/templates#templates-list')}
                   className="w-full h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-[#E4F2F2] text-xs font-medium flex items-center justify-between transition-colors whitespace-nowrap"
                 >
                   <span className="inline-flex items-center gap-2">
@@ -1098,7 +1098,7 @@ export function verifyFlowPdfWebhook(rawBody, signatureHeader, webhookSecret) {
 
                 <button
                   type="button"
-                  onClick={() => navigate('/generate#generator-source')}
+                  onClick={() => navigate('/dashboard/generate#generator-source')}
                   className="w-full h-9 px-3.5 rounded-xl bg-white/10 hover:bg-white/15 text-[#E4F2F2] text-xs font-medium flex items-center justify-between transition-colors whitespace-nowrap"
                 >
                   <span className="inline-flex items-center gap-2">
