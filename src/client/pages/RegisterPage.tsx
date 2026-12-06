@@ -40,7 +40,7 @@ export function RegisterPage() {
         selectedPlanInfo
           ? `${selectedPlanInfo.name} sélectionnée · Accès immédiat à votre espace.`
           : user.role === 'admin'
-            ? 'Essai gratuit de 7 jours activé · Droits administrateur.'
+            ? 'Compte administrateur activé · Accès permanent sans essai limité.'
             : 'Essai gratuit de 7 jours activé · Modèles de démarrage ajoutés.'
       );
       navigate('/dashboard', true);

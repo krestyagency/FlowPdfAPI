@@ -10,7 +10,10 @@ export interface UserTrialState {
   isExpired: boolean;
 }
 
-export function computeDefaultTrialWindow(fromDate = new Date()): {
+export function computeDefaultTrialWindow(
+  fromDate = new Date(),
+  roleName: 'admin' | 'user' = 'user'
+): {
   trialStartedAt: Date;
   trialEndsAt: Date;
   trialStatus: TrialStatus;
@@ -20,19 +23,20 @@ export function computeDefaultTrialWindow(fromDate = new Date()): {
   return {
     trialStartedAt,
     trialEndsAt,
-    trialStatus: 'active',
+    trialStatus: roleName === 'admin' ? 'exempt' : 'active',
   };
 }
 
 export function computeUserTrialState(
   input: {
+    roleName?: string;
     trialStartedAt: Date;
     trialEndsAt: Date;
     trialStatus: TrialStatus;
   },
   now = new Date()
 ): UserTrialState {
-  if (input.trialStatus === 'exempt') {
+  if (input.roleName === 'admin' || input.trialStatus === 'exempt') {
     return {
       status: 'exempt',
       startedAt: input.trialStartedAt,

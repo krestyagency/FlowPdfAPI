@@ -165,7 +165,10 @@ export function BatchesPage() {
   const { notify } = useToast();
   const { user, refreshUser } = useAuth();
   const { navigate } = useRouter();
-  const isTrialExpired = Boolean(user?.trial?.isExpired);
+  const isTrialExpired =
+    user?.role !== 'admin' &&
+    user?.trial?.status !== 'exempt' &&
+    Boolean(user?.trial?.isExpired);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [templates, setTemplates] = useState<PdfTemplate[]>([]);

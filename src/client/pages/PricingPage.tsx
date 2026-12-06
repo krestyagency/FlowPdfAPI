@@ -193,10 +193,17 @@ export function PricingPage() {
 
           <RevealText immediate delay={230}>
             <div className="mt-6 max-w-3xl mx-auto text-left">
-              <AlertBanner variant="info" title="Essai gratuit actif · Paiement en ligne bientôt disponible">
-                Aucun moyen de paiement n’est demandé aujourd’hui : votre compte bénéficie
-                immédiatement de 7 jours d’essai gratuit avant l’activation de la facturation en ligne.
-              </AlertBanner>
+              {user?.role === 'admin' ? (
+                <AlertBanner variant="info" title="Compte administrateur · Accès permanent actif">
+                  Votre compte administrateur dispose d’un accès complet sans période d’essai.
+                  Les formules ci-dessous s’appliquent aux comptes utilisateurs standards.
+                </AlertBanner>
+              ) : (
+                <AlertBanner variant="info" title="Essai gratuit actif · Paiement en ligne bientôt disponible">
+                  Aucun moyen de paiement n’est demandé aujourd’hui : votre compte bénéficie
+                  immédiatement de 7 jours d’essai gratuit avant l’activation de la facturation en ligne.
+                </AlertBanner>
+              )}
             </div>
           </RevealText>
         </div>

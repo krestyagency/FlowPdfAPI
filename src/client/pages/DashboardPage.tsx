@@ -442,7 +442,7 @@ export function DashboardPage() {
     <AppShell breadcrumb="Tableau de bord">
       <div id="overview" className="scroll-mt-24 space-y-5">
         {/* Expired trial notice */}
-        {user?.trial?.isExpired && (
+        {user?.role !== 'admin' && user?.trial?.status !== 'exempt' && user?.trial?.isExpired && (
           <AlertBanner variant="warning" title="Essai gratuit de 7 jours expiré">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span>
@@ -474,7 +474,11 @@ export function DashboardPage() {
             <p className="text-xs text-[#527075] mt-1 truncate">
               {user?.company ? `${user.company} · ` : ''}
               {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'} ·{' '}
-              {user?.trial ? (
+              {user?.role === 'admin' ? (
+                <span>Accès complet permanent (sans période d’essai)</span>
+              ) : user?.trial?.status === 'exempt' ? (
+                <span>Accès permanent (exempté d’essai)</span>
+              ) : user?.trial ? (
                 user.trial.isExpired ? (
                   <span className="text-amber-700 font-medium">
                     Essai expiré le {new Date(user.trial.endsAt).toLocaleDateString('fr-FR')}

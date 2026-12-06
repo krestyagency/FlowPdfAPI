@@ -47,7 +47,10 @@ export function GeneratePdfPage() {
   const { search, navigate } = useRouter();
   const { notify } = useToast();
   const { user, refreshUser } = useAuth();
-  const isTrialExpired = Boolean(user?.trial?.isExpired);
+  const isTrialExpired =
+    user?.role !== 'admin' &&
+    user?.trial?.status !== 'exempt' &&
+    Boolean(user?.trial?.isExpired);
 
   const urlParams = new URLSearchParams(search);
   const initialTemplateParam = urlParams.get('templateId');

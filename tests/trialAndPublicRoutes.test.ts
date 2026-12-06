@@ -60,6 +60,7 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
 
     const expiredState = computeUserTrialState(
       {
+        roleName: 'user',
         trialStartedAt: window.trialStartedAt,
         trialEndsAt: window.trialEndsAt,
         trialStatus: 'active',
@@ -69,10 +70,23 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
     assert.equal(expiredState.status, 'expired');
     assert.equal(expiredState.isExpired, true);
     assert.equal(expiredState.daysRemaining, 0);
+
+    const adminState = computeUserTrialState(
+      {
+        roleName: 'admin',
+        trialStartedAt: window.trialStartedAt,
+        trialEndsAt: window.trialEndsAt,
+        trialStatus: 'active',
+      },
+      new Date('2026-12-09T10:00:00.000Z')
+    );
+    assert.equal(adminState.status, 'exempt');
+    assert.equal(adminState.isExpired, false);
+    assert.equal(adminState.daysRemaining, 0);
   });
 
-  it('attribue un essai gratuit de 7 jours à l’inscription et bloque la génération PDF après expiration', async () => {
-    // 1. Premier utilisateur (admin)
+  it('attribue un essai gratuit de 7 jours aux utilisateurs (et exempte les admins) puis bloque après expiration', async () => {
+    // 1. Premier utilisateur (admin) — exempté d'essai gratuit
     const adminReg = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -98,9 +112,9 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
       };
     };
     assert.equal(adminData.user.role, 'admin');
-    assert.equal(adminData.user.trial.status, 'active');
+    assert.equal(adminData.user.trial.status, 'exempt');
     assert.equal(adminData.user.trial.isExpired, false);
-    assert.equal(adminData.user.trial.daysRemaining, 7);
+    assert.equal(adminData.user.trial.daysRemaining, 0);
 
     // 2. Second utilisateur (standard)
     const userReg = await fetch(`${baseUrl}/api/auth/register`, {

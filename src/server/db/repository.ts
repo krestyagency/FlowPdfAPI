@@ -443,7 +443,7 @@ class PostgresRepository implements FlowPdfRepository {
   }): Promise<UserRecord> {
     const roleMap = await this.ensureRolesExist();
     const roleId = roleMap[input.roleName];
-    const defaults = computeDefaultTrialWindow();
+    const defaults = computeDefaultTrialWindow(new Date(), input.roleName);
     const [inserted] = await this.db
       .insert(users)
       .values({
@@ -1180,7 +1180,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       throw new Error('Un compte existe déjà avec cette adresse e-mail.');
     }
     const now = new Date();
-    const defaults = computeDefaultTrialWindow(now);
+    const defaults = computeDefaultTrialWindow(now, input.roleName);
     const user: UserRecord = {
       id: crypto.randomUUID(),
       email: lower,

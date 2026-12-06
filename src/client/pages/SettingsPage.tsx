@@ -309,21 +309,34 @@ export function SettingsPage() {
                 </p>
               </div>
               <div>
-                <p className="text-[#59777C]">Essai gratuit (7 jours)</p>
-                {user?.trial ? (
-                  <p
-                    className={`font-medium mt-0.5 ${
-                      user.trial.isExpired ? 'text-amber-700' : 'text-[#0D2B30]'
-                    }`}
-                  >
-                    {user.trial.isExpired
-                      ? `Expiré le ${new Date(user.trial.endsAt).toLocaleDateString('fr-FR')}`
-                      : `${user.trial.daysRemaining} j restant(s) · fin le ${new Date(
-                          user.trial.endsAt
-                        ).toLocaleDateString('fr-FR')}`}
-                  </p>
+                {user?.role === 'admin' || user?.trial?.status === 'exempt' ? (
+                  <>
+                    <p className="text-[#59777C]">Statut du compte</p>
+                    <p className="text-[#0D2B30] font-medium mt-0.5">
+                      {user?.role === 'admin'
+                        ? 'Accès permanent (Admin)'
+                        : 'Accès permanent (Exempté)'}
+                    </p>
+                  </>
                 ) : (
-                  <p className="text-[#0D2B30] font-medium mt-0.5">Actif</p>
+                  <>
+                    <p className="text-[#59777C]">Essai gratuit (7 jours)</p>
+                    {user?.trial ? (
+                      <p
+                        className={`font-medium mt-0.5 ${
+                          user.trial.isExpired ? 'text-amber-700' : 'text-[#0D2B30]'
+                        }`}
+                      >
+                        {user.trial.isExpired
+                          ? `Expiré le ${new Date(user.trial.endsAt).toLocaleDateString('fr-FR')}`
+                          : `${user.trial.daysRemaining} j restant(s) · fin le ${new Date(
+                              user.trial.endsAt
+                            ).toLocaleDateString('fr-FR')}`}
+                      </p>
+                    ) : (
+                      <p className="text-[#0D2B30] font-medium mt-0.5">Actif</p>
+                    )}
+                  </>
                 )}
               </div>
             </div>

@@ -2,7 +2,7 @@ import type { Response, NextFunction } from 'express';
 import { getRepository } from '../db/repository.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import { AppError } from '../middleware/errorHandler.ts';
-import { computeUserTrialState, type TrialStatus } from '../utils/trial.ts';
+import { computeDefaultTrialWindow, computeUserTrialState, type TrialStatus } from '../utils/trial.ts';
 
 export async function getAdminOverview(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
   try {
@@ -52,7 +52,33 @@ export async function adminUpdateUser(req: AuthenticatedRequest, res: Response, 
     }
 
     const repo = getRepository();
+    const existing = await repo.findUserById(targetId);
+    if (!existing) {
+      throw new AppError(404, 'Utilisateur introuvable.', 'USER_NOT_FOUND');
+    }
+
+    let roleTrialPatch: Partial<{
+      trialStartedAt: Date;
+      trialEndsAt: Date;
+      trialStatus: TrialStatus;
+    }> = {};
+
+    if (body.roleName === 'admin' && body.trialStatus === undefined) {
+      roleTrialPatch = { trialStatus: 'exempt' };
+    } else if (
+      body.roleName === 'user' &&
+      existing.roleName === 'admin' &&
+      body.trialStatus === undefined
+    ) {
+      if (body.trialEndsAt !== undefined) {
+        roleTrialPatch = { trialStatus: 'active' };
+      } else {
+        roleTrialPatch = computeDefaultTrialWindow();
+      }
+    }
+
     const updated = await repo.updateUser(targetId, {
+      ...roleTrialPatch,
       ...(body.roleName !== undefined ? { roleName: body.roleName } : {}),
       ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
       ...(body.monthlyQuota !== undefined ? { monthlyQuota: body.monthlyQuota } : {}),
