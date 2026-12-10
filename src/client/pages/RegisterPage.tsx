@@ -46,7 +46,7 @@ export function RegisterPage() {
             : 'Essai gratuit de 7 jours activé · Modèles de démarrage ajoutés.'
       );
       if (selectedPlanId === 'starter' || selectedPlanId === 'pro') {
-        navigate(`/dashboard/settings?subscribe=${selectedPlanId}#billing`, true);
+        navigate(`/dashboard/subscription?subscribe=${selectedPlanId}`, true);
       } else {
         navigate('/dashboard', true);
       }

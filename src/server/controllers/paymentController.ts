@@ -427,7 +427,7 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
         },
       });
 
-      const returnUrl = `${env.appUrl}/dashboard/settings?payment_id=${encodeURIComponent(tx.id)}&saspay_return=1#billing`;
+      const returnUrl = `${env.appUrl}/dashboard/subscription?payment_id=${encodeURIComponent(tx.id)}&saspay_return=1`;
 
       try {
         if (body.flowType === 'checkout_session') {

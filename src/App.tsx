@@ -21,6 +21,7 @@ import { PublicDocsPage } from './client/pages/PublicDocsPage.tsx';
 import { RegisterPage } from './client/pages/RegisterPage.tsx';
 import { ServerErrorPage } from './client/pages/ServerErrorPage.tsx';
 import { SettingsPage } from './client/pages/SettingsPage.tsx';
+import { SubscriptionPage } from './client/pages/SubscriptionPage.tsx';
 import { TemplateEditorPage } from './client/pages/TemplateEditorPage.tsx';
 import { TemplatesPage } from './client/pages/TemplatesPage.tsx';
 import { TermsPage } from './client/pages/TermsPage.tsx';
@@ -34,6 +35,7 @@ function isLegacyWorkspacePath(pathname: string): boolean {
     pathname === '/generate' ||
     pathname === '/batches' ||
     pathname === '/history' ||
+    pathname === '/subscription' ||
     pathname === '/settings' ||
     pathname === '/admin' ||
     pathname === '/api-docs'
@@ -147,6 +149,7 @@ function AppRoutes() {
   if (pathname === '/dashboard/generate') return <GeneratePdfPage />;
   if (pathname === '/dashboard/batches') return <BatchesPage />;
   if (pathname === '/dashboard/history') return <HistoryPage />;
+  if (pathname === '/dashboard/subscription') return <SubscriptionPage />;
   if (pathname === '/dashboard/settings') return <SettingsPage />;
   if (pathname === '/dashboard/admin') return <AdminPage />;
   if (pathname === '/dashboard/api-docs') return <ApiDocsPage />;

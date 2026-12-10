@@ -538,7 +538,7 @@ export function PricingPage() {
           onClose={() => setCheckoutPlanId(null)}
           onSuccess={() => {
             setCheckoutPlanId(null);
-            navigate('/dashboard/settings#billing');
+            navigate('/dashboard/subscription');
           }}
         />
       )}

@@ -3,8 +3,6 @@ import {
   Ban,
   Camera,
   Copy,
-  CreditCard,
-  ExternalLink,
   Eye,
   EyeOff,
   KeyRound,
@@ -15,7 +13,6 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell.tsx';
 import { ProfilePhotoModal } from '../components/ProfilePhotoModal.tsx';
-import { SasPayCheckoutModal } from '../components/SasPayCheckoutModal.tsx';
 import { UserAvatar } from '../components/UserAvatar.tsx';
 import {
   AlertBanner,
@@ -29,7 +26,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { ApiClientError, apiRequest } from '../lib/api.ts';
 import { useRouter } from '../lib/router.tsx';
-import type { ApiKeyItem, PaymentTransactionItem, SasPayPlanId, User } from '../types.ts';
+import type { ApiKeyItem, User } from '../types.ts';
 
 interface FeedbackState {
   variant: 'success' | 'error' | 'info';
@@ -55,13 +52,6 @@ export function SettingsPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileFeedback, setProfileFeedback] = useState<FeedbackState | null>(null);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
-
-  // Billing / SasPay state
-  const [payments, setPayments] = useState<PaymentTransactionItem[]>([]);
-  const [loadingPayments, setLoadingPayments] = useState(true);
-  const [billingFeedback, setBillingFeedback] = useState<FeedbackState | null>(null);
-  const [checkoutPlanId, setCheckoutPlanId] = useState<SasPayPlanId | null>(null);
-  const [verifyingPaymentId, setVerifyingPaymentId] = useState<string | null>(null);
 
   // Password state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -101,118 +91,20 @@ export function SettingsPage() {
     }
   }, []);
 
-  const loadPayments = useCallback(async () => {
-    try {
-      const res = await apiRequest<{ payments: PaymentTransactionItem[] }>('/api/payments/saspay');
-      setPayments(res.payments);
-    } catch {
-      // Ignore silent load errors when SasPay is not yet used
-    } finally {
-      setLoadingPayments(false);
-    }
-  }, []);
-
   useEffect(() => {
     loadKeys();
-    loadPayments();
-  }, [loadKeys, loadPayments]);
-
-  const handleVerifyPayment = useCallback(
-    async (txId: string) => {
-      setVerifyingPaymentId(txId);
-      setBillingFeedback(null);
-      try {
-        const res = await apiRequest<{
-          payment: PaymentTransactionItem;
-          fulfilledNow: boolean;
-        }>(`/api/payments/saspay/${txId}/verify`);
-        await loadPayments();
-        if (res.payment.status === 'SUCCESS') {
-          await refreshUser();
-          setBillingFeedback({
-            variant: 'success',
-            message: `Paiement confirmé (${res.payment.planName}). Votre quota de ${
-              res.payment.planId === 'pro' ? '5 000' : '1 000'
-            } PDF/mois est actif.`,
-          });
-          notify('Paiement confirmé', 'success', res.payment.planName);
-        } else if (res.payment.status === 'PENDING') {
-          setBillingFeedback({
-            variant: 'info',
-            message: 'Paiement encore en attente de confirmation chez SasPay.',
-          });
-        } else {
-          setBillingFeedback({
-            variant: 'error',
-            message:
-              res.payment.lastErrorMessage ||
-              `Statut du paiement : ${res.payment.status}.`,
-          });
-        }
-      } catch (err) {
-        setBillingFeedback({
-          variant: 'error',
-          message: err instanceof Error ? err.message : 'Vérification SasPay impossible.',
-        });
-      } finally {
-        setVerifyingPaymentId(null);
-      }
-    },
-    [loadPayments, notify, refreshUser]
-  );
-
-  const handleRetryPayment = async (txId: string) => {
-    setVerifyingPaymentId(txId);
-    setBillingFeedback(null);
-    try {
-      const res = await apiRequest<{
-        payment: PaymentTransactionItem;
-        redirectUrl: string | null;
-      }>(`/api/payments/saspay/${txId}/retry`, { method: 'POST' });
-      if (res.redirectUrl) {
-        window.location.assign(res.redirectUrl);
-        return;
-      }
-      await loadPayments();
-      setBillingFeedback({
-        variant: 'info',
-        message: 'Nouvelle tentative envoyée à SasPay.',
-      });
-    } catch (err) {
-      setBillingFeedback({
-        variant: 'error',
-        message: err instanceof Error ? err.message : 'Relance impossible.',
-      });
-    } finally {
-      setVerifyingPaymentId(null);
-    }
-  };
+  }, [loadKeys]);
 
   useEffect(() => {
     const params = new URLSearchParams(search);
-    const subscribe = params.get('subscribe');
-    const paymentId = params.get('payment_id');
-    const isSasPayReturn = params.get('saspay_return') === '1';
-    const isSasPayCancel = params.get('saspay_cancel') === '1';
-
-    if (subscribe === 'starter' || subscribe === 'pro') {
-      setCheckoutPlanId(subscribe);
-      navigate('/dashboard/settings#billing', true);
-      return;
+    if (
+      params.has('subscribe') ||
+      (params.has('payment_id') &&
+        (params.get('saspay_return') === '1' || params.get('saspay_cancel') === '1'))
+    ) {
+      navigate(`/dashboard/subscription${search}`, true);
     }
-
-    if (paymentId && (isSasPayReturn || isSasPayCancel)) {
-      if (isSasPayCancel) {
-        setBillingFeedback({
-          variant: 'info',
-          message: 'Le paiement SasPay a été annulé avant finalisation.',
-        });
-      } else {
-        handleVerifyPayment(paymentId);
-      }
-      navigate('/dashboard/settings#billing', true);
-    }
-  }, [search, navigate, handleVerifyPayment]);
+  }, [search, navigate]);
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
@@ -506,162 +398,6 @@ export function SettingsPage() {
           </div>
         </SectionCard>
 
-        {/* 1b. Abonnement & Paiements SasPay */}
-        <SectionCard
-          id="billing"
-          title="Abonnement & Paiements SasPay"
-          description="Passez à l’Offre de base (1 000 PDF/mois) ou professionnelle (5 000 PDF/mois) par Mobile Money ou carte."
-        >
-          <div className="space-y-4">
-            {billingFeedback && (
-              <AlertBanner
-                variant={billingFeedback.variant}
-                onDismiss={() => setBillingFeedback(null)}
-              >
-                {billingFeedback.message}
-              </AlertBanner>
-            )}
-
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F6FAFA] border border-[#DCE7E7]">
-              <div className="space-y-1 text-xs">
-                <p className="text-[#59777C]">Formule actuelle</p>
-                <p className="font-display text-base font-bold text-[#0D2B30]">
-                  {user?.planId === 'pro'
-                    ? 'Offre professionnelle (9 $/mois)'
-                    : user?.planId === 'starter'
-                      ? 'Offre de base (6 $/mois)'
-                      : user?.role === 'admin'
-                        ? 'Administrateur (Accès permanent)'
-                        : 'Essai gratuit (7 jours)'}
-                </p>
-                <p className="text-[#4B6B70]">
-                  Quota mensuel : <strong className="font-mono text-[#0D2B30]">{user?.monthlyQuota ?? 250} PDF</strong>
-                  {user?.planExpiresAt && user.planId !== 'trial' && (
-                    <span>
-                      {' '}
-                      · Valide jusqu’au{' '}
-                      <strong className="font-mono text-[#0D2B30]">
-                        {new Date(user.planExpiresAt).toLocaleDateString('fr-FR')}
-                      </strong>
-                    </span>
-                  )}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setCheckoutPlanId('starter')}
-                >
-                  <CreditCard className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>{user?.planId === 'starter' ? 'Renouveler Base · 6 $' : 'Offre de base · 6 $'}</span>
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => setCheckoutPlanId('pro')}
-                >
-                  <CreditCard className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>{user?.planId === 'pro' ? 'Renouveler Pro · 9 $' : 'Offre Pro · 9 $'}</span>
-                </Button>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h4 className="text-xs font-semibold text-[#0D2B30]">Historique des paiements</h4>
-                <button
-                  type="button"
-                  onClick={loadPayments}
-                  className="text-[11px] font-medium text-[#0F766E] hover:underline"
-                >
-                  Actualiser
-                </button>
-              </div>
-
-              {loadingPayments ? (
-                <div className="h-12 bg-[#EAF2F2] rounded-xl animate-pulse" />
-              ) : payments.length === 0 ? (
-                <p className="text-xs text-[#59777C] py-2">
-                  Aucune transaction SasPay enregistrée pour le moment.
-                </p>
-              ) : (
-                <div className="divide-y divide-[#EAF1F1] border border-[#DCE7E7] rounded-xl overflow-hidden">
-                  {payments.map((p) => (
-                    <div
-                      key={p.id}
-                      className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white text-xs"
-                    >
-                      <div className="space-y-0.5 min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-[#0D2B30]">{p.planName}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded font-mono text-[11px] font-semibold ${
-                              p.status === 'SUCCESS'
-                                ? 'bg-[#E2F5EE] text-[#0F766E]'
-                                : p.status === 'FAILED' || p.status === 'CANCELLED' || p.status === 'EXPIRED'
-                                  ? 'bg-red-50 text-red-700'
-                                  : 'bg-amber-50 text-amber-800'
-                            }`}
-                          >
-                            {p.status}
-                          </span>
-                          <span className="font-mono text-[#274B51]">
-                            {p.charged || p.amount} {p.currency}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-[#59777C] truncate">
-                          {new Date(p.createdAt).toLocaleString('fr-FR')}
-                          {p.network ? ` · ${p.network}` : ' · Checkout SasPay'}
-                          {p.netAmount ? ` · Net ${p.netAmount} ${p.currency}` : ''}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        {p.checkoutUrl && p.status === 'PENDING' && (
-                          <a
-                            href={p.checkoutUrl}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCE7E7] text-[11px] font-medium text-[#0D2B30] hover:bg-[#F5F9F9]"
-                          >
-                            <span>Ouvrir</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
-                        {p.status === 'FAILED' && p.saspayPaymentId && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={verifyingPaymentId === p.id}
-                            onClick={() => handleRetryPayment(p.id)}
-                          >
-                            Réessayer
-                          </Button>
-                        )}
-                        {p.status !== 'SUCCESS' && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={verifyingPaymentId === p.id}
-                            onClick={() => handleVerifyPayment(p.id)}
-                          >
-                            <RefreshCw
-                              className={`w-3 h-3 ${
-                                verifyingPaymentId === p.id ? 'animate-spin' : ''
-                              }`}
-                            />
-                            <span>Vérifier</span>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </SectionCard>
-
         {/* 2. Authentification */}
         <SectionCard id="auth-section" title="Authentification">
           {authRequired ? (
@@ -951,17 +687,6 @@ export function SettingsPage() {
       />
 
       <ProfilePhotoModal open={photoModalOpen} onClose={() => setPhotoModalOpen(false)} />
-
-      {checkoutPlanId && (
-        <SasPayCheckoutModal
-          open={Boolean(checkoutPlanId)}
-          planId={checkoutPlanId}
-          onClose={() => setCheckoutPlanId(null)}
-          onSuccess={() => {
-            loadPayments();
-          }}
-        />
-      )}
     </AppShell>
   );
 }

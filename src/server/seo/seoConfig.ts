@@ -189,6 +189,11 @@ const PRIVATE_ROUTE_TITLES: Record<string, { title: string; description: string 
     description:
       'Consultez l’historique de vos documents PDF générés, les temps de rendu et les liens de téléchargement temporaires.',
   },
+  '/dashboard/subscription': {
+    title: 'FlowPDF API | Abonnement',
+    description:
+      'Gérez votre abonnement FlowPDF API, votre quota mensuel et vos paiements Mobile Money ou carte via SasPay.',
+  },
   '/dashboard/settings': {
     title: 'FlowPDF API | Paramètres',
     description:

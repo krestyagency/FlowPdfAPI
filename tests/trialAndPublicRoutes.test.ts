@@ -280,6 +280,7 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
         '/dashboard/generate',
         '/dashboard/batches',
         '/dashboard/history',
+        '/dashboard/subscription',
         '/dashboard/settings',
         '/dashboard/admin',
         '/dashboard/api-docs',

@@ -456,7 +456,7 @@ export function DashboardPage() {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => navigate('/dashboard/settings#billing')}
+                onClick={() => navigate('/dashboard/subscription')}
                 className="shrink-0"
               >
                 Activer une offre

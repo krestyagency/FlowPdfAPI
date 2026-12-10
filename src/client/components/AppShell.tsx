@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronsUpDown,
+  CreditCard,
   FileCode2,
   FilePlus2,
   Globe,
@@ -73,15 +74,13 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
   const sidebarProfileRef = useRef<HTMLDivElement>(null);
   const hoverCloseTimerRef = useRef<number | null>(null);
 
-  const mainNavItems = [
+  const navItems = [
     { label: 'Tableau de bord', path: '/dashboard', icon: LayoutDashboard },
     { label: 'Modèles PDF', path: '/dashboard/templates', icon: FileCode2 },
     { label: 'Générer un PDF', path: '/dashboard/generate', icon: FilePlus2 },
     { label: 'Lots & Webhooks', path: '/dashboard/batches', icon: Layers },
     { label: 'Historique', path: '/dashboard/history', icon: History },
-  ];
-
-  const settingsNavItems = [
+    { label: 'Abonnement', path: '/dashboard/subscription', icon: CreditCard },
     { label: 'Documentation API', path: '/dashboard/api-docs', icon: BookOpen },
     { label: 'Paramètres', path: '/dashboard/settings', icon: Settings },
     ...(user?.role === 'admin'
@@ -291,31 +290,13 @@ export function AppShell({ breadcrumb, primaryAction, children }: AppShellProps)
         </button>
       </div>
 
-      {/* Navigation groups */}
+      {/* Navigation links aligned in a single flat list */}
       <nav
-        className="flex-1 py-4 pl-3 pr-0 overflow-y-auto overflow-x-hidden space-y-5"
+        className="flex-1 py-4 pl-3 pr-0 overflow-y-auto overflow-x-hidden"
         aria-label="Navigation principale"
       >
-        <div>
-          {!collapsed && (
-            <p className="px-3.5 pr-4 mb-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#7BA5AA]">
-              ESPACE DE TRAVAIL
-            </p>
-          )}
-          <div className="space-y-1">
-            {mainNavItems.map((item) => renderNavLink(item, collapsed, isDesktop))}
-          </div>
-        </div>
-
-        <div className="pt-4 border-t border-white/10 mr-3 pr-0">
-          {!collapsed && (
-            <p className="px-3.5 mb-2 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#7BA5AA]">
-              CONFIGURATION
-            </p>
-          )}
-          <div className="space-y-1 -mr-3">
-            {settingsNavItems.map((item) => renderNavLink(item, collapsed, isDesktop))}
-          </div>
+        <div className="space-y-1">
+          {navItems.map((item) => renderNavLink(item, collapsed, isDesktop))}
         </div>
       </nav>
 

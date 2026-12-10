@@ -488,7 +488,7 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
     assert.equal(lastCheckoutCall.body?.cancel_url, undefined);
     assert.equal(
       lastCheckoutCall.body?.return_url,
-      `https://flowpdf-api.com/dashboard/settings?payment_id=${encodeURIComponent(initJson.payment.id)}&saspay_return=1#billing`
+      `https://flowpdf-api.com/dashboard/subscription?payment_id=${encodeURIComponent(initJson.payment.id)}&saspay_return=1`
     );
 
     // Tant que verify renvoie PENDING, le quota de userA ne doit pas changer

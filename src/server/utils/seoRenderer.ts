@@ -48,6 +48,7 @@ export function renderRobotsTxt(origin = CANONICAL_ORIGIN): string {
     'Disallow: /connexion',
     'Disallow: /register',
     'Disallow: /inscription',
+    'Disallow: /subscription',
     'Disallow: /settings',
     'Disallow: /admin',
     'Disallow: /templates',
@@ -102,6 +103,7 @@ export function isPrivateNoIndexPath(pathname: string): boolean {
     normalized === '/connexion' ||
     normalized === '/register' ||
     normalized === '/inscription' ||
+    normalized === '/subscription' ||
     normalized === '/settings' ||
     normalized === '/admin' ||
     normalized === '/templates' ||
