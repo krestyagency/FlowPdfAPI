@@ -17,6 +17,8 @@ export interface User {
   role: UserRole;
   isActive: boolean;
   mustChangePassword?: boolean;
+  hasPassword?: boolean;
+  googleLinked?: boolean;
   monthlyQuota: number;
   monthlyUsed?: number;
   trial?: UserTrialState;

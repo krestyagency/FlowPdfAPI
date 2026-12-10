@@ -27,7 +27,8 @@ export const roles = pgTable('roles', {
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
   email: text('email').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
+  passwordHash: text('password_hash'),
+  googleId: text('google_id'),
   fullName: text('full_name').notNull(),
   company: text('company').notNull().default(''),
   avatarUrl: text('avatar_url').notNull().default(''),

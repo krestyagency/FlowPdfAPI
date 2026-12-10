@@ -24,7 +24,8 @@ export type RoleName = 'admin' | 'user';
 export interface UserRecord {
   id: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
+  googleId: string | null;
   fullName: string;
   company: string;
   avatarUrl: string;
@@ -163,10 +164,12 @@ export interface BatchJobRecord {
 export interface FlowPdfRepository {
   countUsers(): Promise<number>;
   findUserByEmail(email: string): Promise<UserRecord | null>;
+  findUserByGoogleId(googleId: string): Promise<UserRecord | null>;
   findUserById(id: string): Promise<UserRecord | null>;
   createUser(input: {
     email: string;
-    passwordHash: string;
+    passwordHash: string | null;
+    googleId?: string | null;
     fullName: string;
     company?: string;
     avatarUrl?: string;
@@ -183,7 +186,8 @@ export interface FlowPdfRepository {
       fullName: string;
       company: string;
       avatarUrl: string;
-      passwordHash: string;
+      passwordHash: string | null;
+      googleId: string | null;
       roleName: RoleName;
       isActive: boolean;
       mustChangePassword: boolean;
@@ -384,7 +388,8 @@ class PostgresRepository implements FlowPdfRepository {
     return {
       id: u.id,
       email: u.email,
-      passwordHash: u.passwordHash,
+      passwordHash: u.passwordHash ?? null,
+      googleId: u.googleId ?? null,
       fullName: u.fullName,
       company: u.company,
       avatarUrl: u.avatarUrl || '',
@@ -415,6 +420,19 @@ class PostgresRepository implements FlowPdfRepository {
     return this.mapUserRow(rows[0].user, roleName);
   }
 
+  async findUserByGoogleId(googleId: string): Promise<UserRecord | null> {
+    await ensureMigrationsApplied();
+    const rows = await this.db
+      .select({ user: users, role: roles })
+      .from(users)
+      .innerJoin(roles, eq(users.roleId, roles.id))
+      .where(eq(users.googleId, googleId))
+      .limit(1);
+    if (!rows.length) return null;
+    const roleName = rows[0].role.name === 'admin' ? 'admin' : 'user';
+    return this.mapUserRow(rows[0].user, roleName);
+  }
+
   async findUserById(id: string): Promise<UserRecord | null> {
     await ensureMigrationsApplied();
     const rows = await this.db
@@ -430,7 +448,8 @@ class PostgresRepository implements FlowPdfRepository {
 
   async createUser(input: {
     email: string;
-    passwordHash: string;
+    passwordHash: string | null;
+    googleId?: string | null;
     fullName: string;
     company?: string;
     avatarUrl?: string;
@@ -448,7 +467,8 @@ class PostgresRepository implements FlowPdfRepository {
       .insert(users)
       .values({
         email: input.email.toLowerCase(),
-        passwordHash: input.passwordHash,
+        passwordHash: input.passwordHash ?? null,
+        googleId: input.googleId ?? null,
         fullName: input.fullName,
         company: input.company || '',
         avatarUrl: input.avatarUrl || '',
@@ -470,7 +490,8 @@ class PostgresRepository implements FlowPdfRepository {
       fullName: string;
       company: string;
       avatarUrl: string;
-      passwordHash: string;
+      passwordHash: string | null;
+      googleId: string | null;
       roleName: RoleName;
       isActive: boolean;
       mustChangePassword: boolean;
@@ -487,6 +508,7 @@ class PostgresRepository implements FlowPdfRepository {
     if (patch.company !== undefined) updateValues.company = patch.company;
     if (patch.avatarUrl !== undefined) updateValues.avatarUrl = patch.avatarUrl;
     if (patch.passwordHash !== undefined) updateValues.passwordHash = patch.passwordHash;
+    if (patch.googleId !== undefined) updateValues.googleId = patch.googleId;
     if (patch.isActive !== undefined) updateValues.isActive = patch.isActive;
     if (patch.mustChangePassword !== undefined) updateValues.mustChangePassword = patch.mustChangePassword;
     if (patch.monthlyQuota !== undefined) updateValues.monthlyQuota = patch.monthlyQuota;
@@ -1107,6 +1129,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
           const fallbackStart = revived.trialStartedAt || revived.createdAt || new Date();
           return {
             ...revived,
+            passwordHash: revived.passwordHash ?? null,
+            googleId: revived.googleId ?? null,
             avatarUrl: revived.avatarUrl || '',
             trialStartedAt: fallbackStart,
             trialEndsAt:
@@ -1156,6 +1180,11 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     return this.data.users.find((u) => u.email === lower) ?? null;
   }
 
+  async findUserByGoogleId(googleId: string): Promise<UserRecord | null> {
+    await this.ensureLoaded();
+    return this.data.users.find((u) => u.googleId === googleId) ?? null;
+  }
+
   async findUserById(id: string): Promise<UserRecord | null> {
     await this.ensureLoaded();
     return this.data.users.find((u) => u.id === id) ?? null;
@@ -1163,7 +1192,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
 
   async createUser(input: {
     email: string;
-    passwordHash: string;
+    passwordHash: string | null;
+    googleId?: string | null;
     fullName: string;
     company?: string;
     avatarUrl?: string;
@@ -1184,7 +1214,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     const user: UserRecord = {
       id: crypto.randomUUID(),
       email: lower,
-      passwordHash: input.passwordHash,
+      passwordHash: input.passwordHash ?? null,
+      googleId: input.googleId ?? null,
       fullName: input.fullName,
       company: input.company || '',
       avatarUrl: input.avatarUrl || '',
@@ -1210,7 +1241,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       fullName: string;
       company: string;
       avatarUrl: string;
-      passwordHash: string;
+      passwordHash: string | null;
+      googleId: string | null;
       roleName: RoleName;
       isActive: boolean;
       mustChangePassword: boolean;
@@ -1227,6 +1259,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     if (patch.company !== undefined) user.company = patch.company;
     if (patch.avatarUrl !== undefined) user.avatarUrl = patch.avatarUrl;
     if (patch.passwordHash !== undefined) user.passwordHash = patch.passwordHash;
+    if (patch.googleId !== undefined) user.googleId = patch.googleId;
     if (patch.roleName !== undefined) {
       user.roleName = patch.roleName;
       user.roleId = patch.roleName === 'admin' ? 1 : 2;

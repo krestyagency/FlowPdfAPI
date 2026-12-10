@@ -7,6 +7,7 @@ interface AuthContextValue {
   loading: boolean;
   hasUsers: boolean | null;
   authRequired: boolean;
+  googleOAuthEnabled: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: {
     email: string;
@@ -26,6 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [hasUsers, setHasUsers] = useState<boolean | null>(null);
   const [authRequired, setAuthRequired] = useState<boolean>(true);
+  const [googleOAuthEnabled, setGoogleOAuthEnabled] = useState<boolean>(false);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -49,7 +51,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const [meResult, setupResult] = await Promise.allSettled([
           apiRequest<{ user: User; token: string; authRequired?: boolean }>('/api/auth/me'),
-          apiRequest<{ hasUsers: boolean; authRequired?: boolean }>('/api/auth/setup-status'),
+          apiRequest<{ hasUsers: boolean; authRequired?: boolean; googleOAuthEnabled?: boolean }>(
+            '/api/auth/setup-status'
+          ),
         ]);
         if (!mounted) return;
 
@@ -57,6 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setHasUsers(setupResult.value.hasUsers);
           if (typeof setupResult.value.authRequired === 'boolean') {
             setAuthRequired(setupResult.value.authRequired);
+          }
+          if (typeof setupResult.value.googleOAuthEnabled === 'boolean') {
+            setGoogleOAuthEnabled(setupResult.value.googleOAuthEnabled);
           }
         }
 
@@ -121,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         hasUsers,
         authRequired,
+        googleOAuthEnabled,
         login,
         register,
         logout,

@@ -67,6 +67,7 @@ export function createApp(options?: { serveSpa?: boolean }) {
       contentSecurityPolicy: false, // Handled cleanly for Vite SPA + PDF iframe preview
       frameguard: false, // Allow AI Studio preview iframe embedding
       crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     })
   );
 

@@ -1,11 +1,25 @@
 import type { Request, Response, NextFunction } from 'express';
 import { env } from '../config/env.ts';
-import { getRepository, type UserRecord } from '../db/repository.ts';
+import { getRepository, type FlowPdfRepository, type UserRecord } from '../db/repository.ts';
 import type { AuthenticatedRequest } from '../middleware/auth.ts';
 import { SESSION_COOKIE_NAME } from '../middleware/auth.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { hashPassword, verifyPassword } from '../utils/crypto.ts';
 import { extractSafeServerError } from '../utils/dbError.ts';
+import {
+  GOOGLE_CALLBACK_PATH,
+  OAUTH_STATE_COOKIE_NAME,
+  buildGoogleAuthorizeUrl,
+  consumeGoogleOAuthState,
+  createGoogleOAuthState,
+  exchangeGoogleCodeForProfile,
+  isGoogleOAuthEnabled,
+  isRequestHttps,
+  renderGoogleOAuthPopupHtml,
+  resolveGoogleRedirectUri,
+  type GoogleOAuthFlowMode,
+  type GoogleUserProfile,
+} from '../utils/googleOAuth.ts';
 import { signSessionToken } from '../utils/jwt.ts';
 import { logger } from '../utils/logger.ts';
 import { OPEN_ACCESS_PASSWORD_MARKER } from '../utils/openAccessUser.ts';
@@ -21,6 +35,8 @@ function serializeUser(user: UserRecord, monthlyUsed?: number) {
     role: user.roleName,
     isActive: user.isActive,
     mustChangePassword: user.mustChangePassword,
+    hasPassword: Boolean(user.passwordHash && user.passwordHash !== OPEN_ACCESS_PASSWORD_MARKER),
+    googleLinked: Boolean(user.googleId),
     monthlyQuota: user.monthlyQuota,
     ...(monthlyUsed !== undefined ? { monthlyUsed } : {}),
     trial: computeUserTrialState(user),
@@ -29,7 +45,7 @@ function serializeUser(user: UserRecord, monthlyUsed?: number) {
 }
 
 function setSessionCookie(req: Request, res: Response, token: string) {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isRequestHttps(req);
   const maxAgeSec = 7 * 24 * 60 * 60;
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
@@ -39,13 +55,13 @@ function setSessionCookie(req: Request, res: Response, token: string) {
     isHttps ? 'SameSite=None' : 'SameSite=Lax',
   ];
   if (isHttps) {
-    parts.push('Secure', 'Partitioned');
+    parts.push('Secure');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  res.append('Set-Cookie', parts.join('; '));
 }
 
 function clearSessionCookie(req: Request, res: Response) {
-  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = isRequestHttps(req);
   const parts = [
     `${SESSION_COOKIE_NAME}=`,
     'Path=/',
@@ -54,16 +70,50 @@ function clearSessionCookie(req: Request, res: Response) {
     isHttps ? 'SameSite=None' : 'SameSite=Lax',
   ];
   if (isHttps) {
-    parts.push('Secure', 'Partitioned');
+    parts.push('Secure');
   }
-  res.setHeader('Set-Cookie', parts.join('; '));
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function setOAuthStateCookie(req: Request, res: Response, nonce: string) {
+  const isHttps = isRequestHttps(req);
+  const parts = [
+    `${OAUTH_STATE_COOKIE_NAME}=${encodeURIComponent(nonce)}`,
+    `Path=${GOOGLE_CALLBACK_PATH}`,
+    'HttpOnly',
+    'Max-Age=600',
+    isHttps ? 'SameSite=None' : 'SameSite=Lax',
+  ];
+  if (isHttps) {
+    parts.push('Secure');
+  }
+  res.append('Set-Cookie', parts.join('; '));
+}
+
+function clearOAuthStateCookie(req: Request, res: Response) {
+  const isHttps = isRequestHttps(req);
+  const parts = [
+    `${OAUTH_STATE_COOKIE_NAME}=`,
+    `Path=${GOOGLE_CALLBACK_PATH}`,
+    'HttpOnly',
+    'Max-Age=0',
+    isHttps ? 'SameSite=None' : 'SameSite=Lax',
+  ];
+  if (isHttps) {
+    parts.push('Secure');
+  }
+  res.append('Set-Cookie', parts.join('; '));
 }
 
 export async function getSetupStatus(_req: Request, res: Response, next: NextFunction) {
   try {
     const repo = getRepository();
     const userCount = await repo.countUsers();
-    res.json({ hasUsers: userCount > 0, authRequired: env.authRequired });
+    res.json({
+      hasUsers: userCount > 0,
+      authRequired: env.authRequired,
+      googleOAuthEnabled: isGoogleOAuthEnabled(),
+    });
   } catch (err) {
     next(err);
   }
@@ -175,7 +225,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     const repo = getRepository();
     const user = await repo.findUserByEmail(email);
 
-    if (!user) {
+    if (!user || !user.passwordHash) {
       throw new AppError(401, 'Identifiants incorrects.', 'INVALID_CREDENTIALS');
     }
 
@@ -219,6 +269,230 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     next(err);
   }
 }
+
+export async function resolveOrCreateGoogleUser(
+  repo: FlowPdfRepository,
+  profile: GoogleUserProfile,
+  ipAddress: string | null
+): Promise<UserRecord> {
+  if (!profile.emailVerified) {
+    throw new AppError(
+      403,
+      'Votre adresse e-mail Google doit être vérifiée pour vous connecter.',
+      'GOOGLE_EMAIL_UNVERIFIED'
+    );
+  }
+
+  // 1. Existing user already linked via google_id
+  let user = await repo.findUserByGoogleId(profile.sub);
+  if (user) {
+    if (!user.isActive) {
+      throw new AppError(403, 'Ce compte a été suspendu par un administrateur.', 'ACCOUNT_DISABLED');
+    }
+    if (!user.avatarUrl && profile.pictureUrl) {
+      user = (await repo.updateUser(user.id, { avatarUrl: profile.pictureUrl })) || user;
+    }
+    await repo.createAuditLog({
+      userId: user.id,
+      action: 'user.login_google',
+      resourceType: 'user',
+      resourceId: user.id,
+      ipAddress,
+    });
+    return user;
+  }
+
+  // 2. Existing user matching the same verified email -> link Google account
+  const existingByEmail = await repo.findUserByEmail(profile.email);
+  if (existingByEmail) {
+    if (!existingByEmail.isActive) {
+      throw new AppError(403, 'Ce compte a été suspendu par un administrateur.', 'ACCOUNT_DISABLED');
+    }
+    if (existingByEmail.googleId && existingByEmail.googleId !== profile.sub) {
+      throw new AppError(
+        409,
+        'Cette adresse e-mail est déjà associée à un autre compte Google.',
+        'GOOGLE_ACCOUNT_CONFLICT'
+      );
+    }
+
+    const patch: {
+      googleId: string;
+      avatarUrl?: string;
+      fullName?: string;
+      mustChangePassword?: boolean;
+    } = {
+      googleId: profile.sub,
+      mustChangePassword: false,
+    };
+    if (!existingByEmail.avatarUrl && profile.pictureUrl) {
+      patch.avatarUrl = profile.pictureUrl;
+    }
+    if (!existingByEmail.fullName && profile.fullName) {
+      patch.fullName = profile.fullName;
+    }
+
+    const linked = await repo.updateUser(existingByEmail.id, patch);
+    const resolved = linked || existingByEmail;
+
+    await repo.createAuditLog({
+      userId: resolved.id,
+      action: 'user.google_linked',
+      resourceType: 'user',
+      resourceId: resolved.id,
+      ipAddress,
+    });
+    return resolved;
+  }
+
+  // 3. New user -> create without password (nullable password_hash)
+  const existingUsers = await repo.listUsers();
+  const realUsersCount = existingUsers.filter(
+    (u) => u.passwordHash !== OPEN_ACCESS_PASSWORD_MARKER
+  ).length;
+  const isInitialAdmin =
+    realUsersCount === 0 || (Boolean(env.adminEmail) && profile.email === env.adminEmail);
+  const roleName = isInitialAdmin ? 'admin' : 'user';
+
+  const created = await repo.createUser({
+    email: profile.email,
+    passwordHash: null,
+    googleId: profile.sub,
+    fullName: profile.fullName,
+    company: '',
+    avatarUrl: profile.pictureUrl,
+    roleName,
+    monthlyQuota: env.defaultMonthlyQuota,
+    mustChangePassword: false,
+  });
+
+  await repo.seedStarterTemplatesForUser(created.id);
+  await repo.createAuditLog({
+    userId: created.id,
+    action: 'user.register_google',
+    resourceType: 'user',
+    resourceId: created.id,
+    ipAddress,
+    metadata: { role: roleName, provider: 'google' },
+  });
+
+  logger.info('Nouvel utilisateur inscrit via Google OAuth', {
+    userId: created.id,
+    role: created.roleName,
+  });
+
+  return created;
+}
+
+export function getGoogleAuthUrl(req: Request, res: Response, next: NextFunction) {
+  try {
+    if (!isGoogleOAuthEnabled()) {
+      throw new AppError(
+        503,
+        'La connexion Google OAuth n’est pas encore configurée sur ce serveur.',
+        'GOOGLE_OAUTH_NOT_CONFIGURED'
+      );
+    }
+
+    const flowParam = String(req.query.flow || 'redirect').toLowerCase();
+    const flow: GoogleOAuthFlowMode = flowParam === 'popup' ? 'popup' : 'redirect';
+    const redirectUri = resolveGoogleRedirectUri(req);
+    const { state, nonce, codeChallenge } = createGoogleOAuthState({ redirectUri, flow });
+
+    setOAuthStateCookie(req, res, nonce);
+    const url = buildGoogleAuthorizeUrl({ redirectUri, state, codeChallenge });
+
+    res.json({ url, flow });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export function createGoogleCallbackHandler(
+  profileExchanger = exchangeGoogleCodeForProfile
+) {
+  return async function handleGoogleCallback(req: Request, res: Response) {
+    const incomingState = typeof req.query.state === 'string' ? req.query.state : undefined;
+    const incomingCode = typeof req.query.code === 'string' ? req.query.code : undefined;
+    const incomingError = typeof req.query.error === 'string' ? req.query.error : undefined;
+    const cookieNonce = req.cookies?.[OAUTH_STATE_COOKIE_NAME]
+      ? String(req.cookies[OAUTH_STATE_COOKIE_NAME])
+      : undefined;
+
+    clearOAuthStateCookie(req, res);
+
+    const stateEntry = consumeGoogleOAuthState(incomingState, cookieNonce);
+    const flow: GoogleOAuthFlowMode = stateEntry?.flow || 'redirect';
+
+    const sendErrorResponse = (status: number, message: string) => {
+      if (flow === 'popup') {
+        return res
+          .status(status)
+          .type('text/html; charset=utf-8')
+          .send(renderGoogleOAuthPopupHtml(false, message));
+      }
+      return res.redirect(302, `/login?oauth_error=${encodeURIComponent(message)}`);
+    };
+
+    if (incomingError) {
+      const msg =
+        incomingError === 'access_denied'
+          ? 'Connexion Google annulée.'
+          : 'L’autorisation Google a échoué.';
+      return sendErrorResponse(400, msg);
+    }
+
+    if (!stateEntry || !incomingCode) {
+      return sendErrorResponse(
+        400,
+        'Session OAuth invalide ou expirée. Veuillez réessayer la connexion avec Google.'
+      );
+    }
+
+    try {
+      void env.jwtSecret;
+      const profile = await profileExchanger({
+        code: incomingCode,
+        codeVerifier: stateEntry.codeVerifier,
+        redirectUri: stateEntry.redirectUri,
+      });
+
+      const repo = getRepository();
+      const user = await resolveOrCreateGoogleUser(repo, profile, req.ip || null);
+
+      const token = await signSessionToken({
+        sub: user.id,
+        email: user.email,
+        role: user.roleName,
+      });
+
+      setSessionCookie(req, res, token);
+
+      if (flow === 'popup') {
+        return res
+          .status(200)
+          .type('text/html; charset=utf-8')
+          .send(renderGoogleOAuthPopupHtml(true));
+      }
+
+      return res.redirect(302, '/dashboard');
+    } catch (err) {
+      const safeMessage =
+        err instanceof AppError
+          ? err.message
+          : 'Impossible de finaliser la connexion Google. Veuillez réessayer.';
+      const status = err instanceof AppError ? err.statusCode : 500;
+      logger.error('Échec sur GET /api/auth/google/callback', {
+        path: req.originalUrl,
+        statusCode: status,
+        ...extractSafeServerError(err),
+      });
+      return sendErrorResponse(status >= 500 ? 500 : status, safeMessage);
+    }
+  };
+}
+
+export const handleGoogleCallback = createGoogleCallbackHandler();
 
 export async function logout(req: Request, res: Response) {
   clearSessionCookie(req, res);
@@ -298,13 +572,21 @@ export async function changePassword(req: AuthenticatedRequest, res: Response, n
   try {
     const user = req.currentUser!;
     const { currentPassword, newPassword } = req.body as {
-      currentPassword: string;
+      currentPassword?: string;
       newPassword: string;
     };
 
-    const valid = await verifyPassword(currentPassword, user.passwordHash);
-    if (!valid) {
-      throw new AppError(400, 'Le mot de passe actuel est incorrect.', 'INVALID_PASSWORD');
+    const hasExistingPassword = Boolean(
+      user.passwordHash && user.passwordHash !== OPEN_ACCESS_PASSWORD_MARKER
+    );
+    if (hasExistingPassword) {
+      if (!currentPassword) {
+        throw new AppError(400, 'Le mot de passe actuel est requis.', 'CURRENT_PASSWORD_REQUIRED');
+      }
+      const valid = await verifyPassword(currentPassword, user.passwordHash!);
+      if (!valid) {
+        throw new AppError(400, 'Le mot de passe actuel est incorrect.', 'INVALID_PASSWORD');
+      }
     }
 
     const passwordHash = await hashPassword(newPassword);

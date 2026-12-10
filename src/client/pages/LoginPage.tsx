@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Lock, Mail } from 'lucide-react';
 import { AppLink } from '../components/AppLink.tsx';
 import { BrandLogo } from '../components/BrandLogo.tsx';
+import { GoogleSignInButton } from '../components/GoogleSignInButton.tsx';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { AlertBanner, Button, INPUT_CLASS } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
@@ -12,12 +13,22 @@ import { useRouter } from '../lib/router.tsx';
 export function LoginPage() {
   const { login, hasUsers } = useAuth();
   const { notify } = useToast();
-  const { navigate } = useRouter();
+  const { navigate, search } = useRouter();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    return new URLSearchParams(search).get('oauth_error');
+  });
+
+  useEffect(() => {
+    const oauthErr = new URLSearchParams(search).get('oauth_error');
+    if (oauthErr) {
+      setError(oauthErr);
+      navigate('/login', true);
+    }
+  }, [navigate, search]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -91,12 +102,23 @@ export function LoginPage() {
             )}
 
             {error && (
-              <AlertBanner variant="error" className="mt-5">
+              <AlertBanner variant="error" className="mt-5" onDismiss={() => setError(null)}>
                 {error}
               </AlertBanner>
             )}
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <div className="mt-5">
+              <GoogleSignInButton onError={setError} disabled={submitting} />
+              <div className="relative my-5 flex items-center">
+                <div className="flex-grow border-t border-[#DCE7E7]" />
+                <span className="mx-3 shrink-0 text-[11px] font-medium uppercase tracking-wider text-[#6B888D]">
+                  ou par e-mail
+                </span>
+                <div className="flex-grow border-t border-[#DCE7E7]" />
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="login-email" className="block text-xs font-medium text-[#274B51] mb-1.5">
                   Adresse e-mail

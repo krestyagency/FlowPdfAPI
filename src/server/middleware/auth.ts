@@ -23,7 +23,8 @@ function isOriginAllowedForCookieMutation(req: Request): boolean {
     return true;
   }
   const origin = req.headers.origin;
-  const host = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+  const rawHost = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host || '';
+  const host = rawHost.split(',')[0].trim();
   if (!origin || !host) return false;
   try {
     return new URL(origin).host === host;

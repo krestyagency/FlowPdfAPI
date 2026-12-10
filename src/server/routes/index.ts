@@ -3,8 +3,10 @@ import { getAdminOverview, adminUpdateUser } from '../controllers/adminControlle
 import { createApiKey, deleteApiKey, listApiKeys, revokeApiKey } from '../controllers/apiKeyController.ts';
 import {
   changePassword,
+  getGoogleAuthUrl,
   getMe,
   getSetupStatus,
+  handleGoogleCallback,
   login,
   logout,
   register,
@@ -98,6 +100,9 @@ export function createRouter(): Router {
 
   // Auth routes
   router.get('/api/auth/setup-status', getSetupStatus);
+  router.get('/api/auth/google/url', authRateLimiter, getGoogleAuthUrl);
+  router.get('/api/auth/google/callback', handleGoogleCallback);
+  router.get('/api/auth/google/callback/', handleGoogleCallback);
   router.post('/api/auth/register', authRateLimiter, validateBody(registerSchema), register);
   router.post('/api/auth/login', authRateLimiter, validateBody(loginSchema), login);
   router.post('/api/auth/logout', logout);

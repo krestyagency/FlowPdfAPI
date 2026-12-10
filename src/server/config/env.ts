@@ -37,7 +37,9 @@ export const env = {
     return isAuthRequired();
   },
   port: parsePositiveInt(process.env.PORT, 3000),
-  appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, ''),
+  get appUrl(): string {
+    return (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+  },
   apiUrl: (process.env.API_URL || 'http://localhost:3000/api/v1').replace(/\/+$/, ''),
   corsOrigin: process.env.CORS_ORIGIN || '',
   databaseUrl: process.env.DATABASE_URL?.trim() || '',
@@ -54,4 +56,13 @@ export const env = {
   rateLimitMaxRequests: parsePositiveInt(process.env.RATE_LIMIT_MAX_REQUESTS, 60),
   defaultMonthlyQuota: parsePositiveInt(process.env.DEFAULT_MONTHLY_QUOTA, 250),
   adminEmail: process.env.ADMIN_EMAIL?.trim().toLowerCase() || '',
+  get googleClientId(): string {
+    return process.env.GOOGLE_CLIENT_ID?.trim() || '';
+  },
+  get googleClientSecret(): string {
+    return process.env.GOOGLE_CLIENT_SECRET?.trim() || '';
+  },
+  get googleRedirectUri(): string {
+    return process.env.GOOGLE_REDIRECT_URI?.trim() || '';
+  },
 };

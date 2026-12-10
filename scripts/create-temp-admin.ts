@@ -81,7 +81,9 @@ async function main() {
       process.exitCode = 1;
       return;
     }
-    const ok = await verifyPassword(password, existing.passwordHash);
+    const ok = existing.passwordHash
+      ? await verifyPassword(password, existing.passwordHash)
+      : false;
     console.log(
       JSON.stringify({
         status: ok ? 'login_verified' : 'invalid_credentials',
@@ -102,7 +104,9 @@ async function main() {
 
   const existing = await repo.findUserByEmail(email);
   if (existing) {
-    const passwordMatches = await verifyPassword(password, existing.passwordHash);
+    const passwordMatches = existing.passwordHash
+      ? await verifyPassword(password, existing.passwordHash)
+      : false;
     console.log(
       JSON.stringify({
         status: 'already_exists',
@@ -139,7 +143,9 @@ async function main() {
 
   // Vérification immédiate du hash stocké en base sans jamais journaliser le mot de passe
   const persisted = await repo.findUserByEmail(email);
-  const loginVerified = persisted ? await verifyPassword(password, persisted.passwordHash) : false;
+  const loginVerified = persisted?.passwordHash
+    ? await verifyPassword(password, persisted.passwordHash)
+    : false;
 
   console.log(
     JSON.stringify({

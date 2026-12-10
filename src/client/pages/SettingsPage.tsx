@@ -389,6 +389,21 @@ export function SettingsPage() {
         <SectionCard id="auth-section" title="Authentification">
           {authRequired ? (
             <div className="space-y-4">
+              {user?.googleLinked && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#EAF1F1] text-xs">
+                  <span className="text-[#4B6B70] font-medium">Connexion Google (OAuth 2.0)</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#0F766E]">
+                    Compte Google lié
+                  </span>
+                </div>
+              )}
+
+              {user?.hasPassword === false && (
+                <AlertBanner variant="info">
+                  Votre compte utilise actuellement la connexion Google. Vous pouvez définir un mot de passe ci-dessous si vous souhaitez aussi vous connecter par e-mail.
+                </AlertBanner>
+              )}
+
               {authFeedback && (
                 <AlertBanner
                   variant={authFeedback.variant}
@@ -400,24 +415,32 @@ export function SettingsPage() {
 
               <form
                 onSubmit={handleChangePassword}
-                className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end"
+                className={`grid grid-cols-1 ${
+                  user?.hasPassword === false
+                    ? 'sm:grid-cols-[1fr_auto]'
+                    : 'sm:grid-cols-[1fr_1fr_auto]'
+                } gap-3 items-end`}
               >
-                <div>
-                  <label htmlFor="pwd-current" className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Mot de passe actuel
-                  </label>
-                  <TextInput
-                    id="pwd-current"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                  />
-                </div>
+                {user?.hasPassword !== false && (
+                  <div>
+                    <label htmlFor="pwd-current" className="block text-xs font-medium text-slate-700 mb-1.5">
+                      Mot de passe actuel
+                    </label>
+                    <TextInput
+                      id="pwd-current"
+                      type="password"
+                      required
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                    />
+                  </div>
+                )}
                 <div>
                   <label htmlFor="pwd-new" className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Nouveau mot de passe (min. 8 car.)
+                    {user?.hasPassword === false
+                      ? 'Définir un mot de passe (min. 8 car.)'
+                      : 'Nouveau mot de passe (min. 8 car.)'}
                   </label>
                   <TextInput
                     id="pwd-new"
@@ -430,7 +453,11 @@ export function SettingsPage() {
                   />
                 </div>
                 <Button type="submit" variant="secondary" size="md" disabled={savingPassword}>
-                  {savingPassword ? 'Mise à jour...' : 'Mettre à jour'}
+                  {savingPassword
+                    ? 'Enregistrement...'
+                    : user?.hasPassword === false
+                      ? 'Définir le mot de passe'
+                      : 'Mettre à jour'}
                 </Button>
               </form>
             </div>
