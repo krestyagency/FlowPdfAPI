@@ -66,9 +66,9 @@ export const DOCS_FAQ: FaqEntry[] = [
 export const PUBLIC_INDEXABLE_ROUTES: SeoRouteMeta[] = [
   {
     path: '/',
-    title: 'FlowPDF API | Génération HTML vers PDF par API REST',
+    title: 'FlowPDF API | Fonctionnalités HTML vers PDF et API REST',
     description:
-      'Générez des PDF haute précision depuis vos modèles HTML/CSS et données JSON via notre API REST Chromium, lots ZIP et intégration n8n. Essai gratuit 7 j.',
+      'Explorez toutes les fonctionnalités de FlowPDF API : moteur Chromium, 20 modèles HTML/CSS, QR codes, lots ZIP, webhooks HMAC et intégration n8n. Essai gratuit 7 j.',
     indexable: true,
     changefreq: 'weekly',
     priority: '1.0',

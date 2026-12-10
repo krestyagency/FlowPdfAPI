@@ -126,8 +126,7 @@ function renderSharedShell(mainHtml: string): string {
         <span>FlowPDF API</span>
       </a>
       <nav aria-label="Navigation publique" class="flex items-center gap-6 text-sm font-medium">
-        <a href="/">Accueil</a>
-        <a href="/offres">Offres</a>
+        <a href="/">Fonctionnalités</a>
         <a href="/cas-usage">Cas d’usage</a>
         <a href="/documentation">Documentation</a>
         <a href="/tarifs">Tarifs</a>
@@ -152,10 +151,10 @@ function renderSharedShell(mainHtml: string): string {
         <div class="lg:col-span-2">
           <h2 class="text-xs font-semibold text-white mb-3">Produit</h2>
           <nav aria-label="Produit" class="flex flex-col gap-2 text-sm text-[#BEE2DF]">
-            <a href="/">Accueil</a>
-            <a href="/offres">Offres</a>
+            <a href="/">Fonctionnalités</a>
             <a href="/cas-usage">Cas d’usage</a>
             <a href="/tarifs">Tarifs</a>
+            <a href="/offres">Feuille de route</a>
           </nav>
         </div>
         <div class="lg:col-span-2">
@@ -191,34 +190,36 @@ export function renderPublicPrerenderHtml(pathname: string): string {
     return renderSharedShell(`
       <section class="bg-white border-b border-[#DCE7E7]">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <p class="text-xs font-semibold text-[#0F766E]">Plateforme HTML vers PDF · Interface web et API REST</p>
-          <h1 class="font-display text-3xl font-bold text-[#0D2B30] mt-2">Créez des PDF professionnels à partir de votre HTML</h1>
+          <p class="text-xs font-semibold text-[#0F766E]">Fonctionnalités · Moteur HTML vers PDF et API REST</p>
+          <h1 class="font-display text-3xl font-bold text-[#0D2B30] mt-2">Toutes les fonctionnalités pour générer et automatiser vos PDF</h1>
           <p class="text-base text-[#4B6B70] mt-3 max-w-2xl">
             Concevez vos modèles HTML/CSS avec variables dynamiques JSON, codes QR et codes-barres, prévisualisez le rendu en direct et générez vos documents PDF via l’interface ou l’API REST Puppeteer/Chromium.
           </p>
           <div class="mt-5 flex flex-wrap gap-3">
             <a href="/register#register-form">Commencer gratuitement</a>
-            <a href="/offres#capacites">Voir les offres</a>
+            <a href="/tarifs#plans">Voir les tarifs</a>
             <a href="/documentation">Documentation API</a>
           </div>
         </div>
       </section>
       <section class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
-        <h2 class="font-display text-2xl font-bold text-[#0D2B30]">Un workflow direct, de votre code HTML au document PDF final</h2>
+        <h2 class="font-display text-2xl font-bold text-[#0D2B30]">01. Fonctionnalités disponibles maintenant</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <article><h3>Génération PDF depuis HTML brut, CSS ou URL publique</h3><p>Rendu HTML5/CSS ou URL publique sécurisée avec protection SSRF.</p></article>
+          <article><h3>Moteur rapide Puppeteer / Chromium</h3><p>Mise en page fidèle, tableaux, polices, codes QR et codes-barres.</p></article>
+          <article><h3>Génération par lots ZIP &amp; Webhooks HMAC</h3><p>Jusqu’à 100 PDF en lot avec archive ZIP et notifications HMAC-SHA256.</p></article>
+          <article><h3>Bibliothèque de 20 modèles HTML réutilisables</h3><p>Modèles Handlebars prêts à l’emploi en Facturation, Commercial, Rapports et CV.</p></article>
+        </div>
+        <h2 class="font-display text-2xl font-bold text-[#0D2B30]">02. Un workflow direct, de votre code HTML au document PDF final</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <article><h3>HTML brut ou modèle réutilisable</h3><p>Envoyez du HTML via POST /api/v1/pdfs/generate ou utilisez nos 20 modèles professionnels prêts à l’emploi.</p></article>
-          <article><h3>Rendu fidèle via Chromium</h3><p>Assainissement HTML anti-XSS, protection SSRF, formats A4/Letter/Legal et génération par lots ZIP.</p></article>
+          <article><h3>HTML brut ou modèle réutilisable</h3><p>Envoyez du HTML via POST /api/v1/pdfs/generate ou utilisez nos 20 modèles professionnels.</p></article>
+          <article><h3>Rendu fidèle via Chromium</h3><p>Assainissement HTML anti-XSS, protection SSRF, formats A4/Letter/Legal et filigranes.</p></article>
           <article><h3>Aperçu, partage et historique</h3><p>Prévisualisez le PDF dans l’application, récupérez le flux binaire ou connectez vos workflows n8n.</p></article>
         </div>
-        <h2 class="font-display text-2xl font-bold text-[#0D2B30]">Une architecture pensée pour vos équipes et vos automatisations</h2>
-        <div>
-          <h3>Conçu pour les équipes techniques et l’automatisation</h3>
-          <p>Générez factures, devis, rapports, attestations et CV via <a href="/cas-usage">nos cas d’usage B2B</a> et <a href="/documentation">notre documentation API</a>.</p>
-          <h3>Sécurité et maîtrise serveur</h3>
-          <p>Protection SSRF, clés API hachées SHA-256 et purge automatique des fichiers temporaires.</p>
-          <h3>Historique exploitable et traçable</h3>
-          <p>Inspectez les données JSON, téléchargez les archives ZIP et relancez une génération en un clic.</p>
-        </div>
+        <h2 class="font-display text-2xl font-bold text-[#0D2B30]">03. Une architecture pensée pour vos équipes et vos automatisations</h2>
+        <p>Découvrez <a href="/cas-usage">nos cas d’usage B2B</a> et <a href="/documentation">notre documentation API</a>.</p>
+        <h2>04. Évolutions prévues</h2>
+        <p>Conversion Markdown, compression/fusion PDF et gestion des abonnements en ligne.</p>
         <h2>Testez FlowPDF API librement pendant 7 jours, sans carte bancaire</h2>
         <p><a href="/tarifs#plans">Voir les tarifs dès 6 $/mois</a></p>
       </section>

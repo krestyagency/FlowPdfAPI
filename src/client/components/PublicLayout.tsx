@@ -15,8 +15,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { label: 'Accueil', path: '/' },
-    { label: 'Offres', path: '/offres' },
+    { label: 'Fonctionnalités', path: '/' },
     { label: 'Cas d’usage', path: '/cas-usage' },
     { label: 'Documentation', path: '/documentation' },
     { label: 'Tarifs', path: '/tarifs' },
@@ -189,12 +188,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               <ul className="space-y-2.5 text-sm text-[#BEE2DF]">
                 <li>
                   <AppLink href="/" className="hover:text-white transition-colors">
-                    Accueil
-                  </AppLink>
-                </li>
-                <li>
-                  <AppLink href="/offres" className="hover:text-white transition-colors">
-                    Offres
+                    Fonctionnalités
                   </AppLink>
                 </li>
                 <li>
@@ -205,6 +199,11 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 <li>
                   <AppLink href="/tarifs" className="hover:text-white transition-colors">
                     Tarifs
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink href="/offres" className="hover:text-white transition-colors">
+                    Feuille de route
                   </AppLink>
                 </li>
               </ul>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowRight,
   Check,
+  Clock,
   Code2,
   Download,
   FileCheck2,
@@ -151,6 +152,67 @@ const DEMO_SAMPLES: Record<
   },
 };
 
+const AVAILABLE_CAPABILITIES = [
+  {
+    title: 'Génération PDF depuis HTML brut, CSS ou URL publique',
+    description:
+      'Transformez n’importe quel document HTML5/CSS ou une URL publique autorisée (protection SSRF incluse) en PDF haute précision.',
+  },
+  {
+    title: 'Moteur rapide Puppeteer / Chromium',
+    description:
+      'Rendu fidèle des mises en page modernes, tableaux, polices, codes QR {{qr}} et codes-barres {{barcode}}.',
+  },
+  {
+    title: 'Aperçu avant rendu, lecteur intégré et téléchargement',
+    description:
+      'Prévisualisez le HTML sécurisé en direct avant génération, ouvrez le PDF dans l’application, renommez-le ou partagez un lien temporaire.',
+  },
+  {
+    title: 'Génération par lots ZIP & Webhooks HMAC',
+    description:
+      'Produisez jusqu’à 100 PDF en un appel depuis CSV/JSON, téléchargez l’archive ZIP et recevez des notifications signées HMAC-SHA256.',
+  },
+  {
+    title: 'Bibliothèque de 20 modèles HTML réutilisables',
+    description:
+      'Centralisez vos modèles avec variables {{variable}}, conditions {{#if}} et boucles {{#each}}, répartis en Facturation, Commercial, Rapports et CV.',
+  },
+  {
+    title: 'Formats PDF professionnels et filigranes',
+    description:
+      'Prise en charge des formats A4, Letter et Legal, orientation portrait ou paysage, pagination {{pageNumber}} / {{totalPages}} et filigranes.',
+  },
+  {
+    title: 'API REST v1 et intégration n8n',
+    description:
+      'Endpoint POST /api/v1/pdfs/generate avec sortie JSON + URL ou binaire application/pdf, documenté pour cURL et n8n.',
+  },
+  {
+    title: 'Sécurité et gestion des utilisateurs',
+    description:
+      'Clés API hachées SHA-256, sessions JWT et Google OAuth, rôles admin/utilisateur, protection SSRF/XSS, journaux d’audit et purge après 24 h.',
+  },
+];
+
+const UPCOMING_CAPABILITIES = [
+  {
+    title: 'Conversion depuis Markdown',
+    description:
+      'Générez un PDF directement à partir d’un texte Markdown mis en forme automatiquement.',
+  },
+  {
+    title: 'Compression, fusion et protection par mot de passe',
+    description:
+      'Optimisez le poids des fichiers, assemblez plusieurs PDF et chiffrez les documents sensibles.',
+  },
+  {
+    title: 'Gestion des abonnements et paiement en ligne',
+    description:
+      'Activation automatisée des offres payantes, facturation et changement de palier depuis votre espace.',
+  },
+];
+
 export function HomePage() {
   const { user } = useAuth();
   const [activeSample, setActiveSample] = useState<DemoSampleKey>('invoice');
@@ -160,24 +222,25 @@ export function HomePage() {
 
   return (
     <PublicLayout>
-      {/* Hero section (left-aligned per user preference) */}
+      {/* Hero Fonctionnalités */}
       <section id="hero" className="scroll-mt-24 bg-white border-b border-[#DCE7E7]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-12 xl:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-9 items-center">
           <div className="lg:col-span-6 space-y-5">
             <RevealText immediate delay={0}>
               <p className="text-xs font-semibold text-[#0F766E]">
-                Plateforme HTML vers PDF · Interface web et API REST
+                Fonctionnalités · Moteur HTML vers PDF et API REST
               </p>
             </RevealText>
             <RevealText immediate delay={80}>
               <h1 className="font-display text-[clamp(1.9rem,3.6vw,3rem)] font-bold tracking-[-0.03em] leading-[1.1] text-[#0D2B30] text-balance">
-                Créez des PDF professionnels à partir de votre HTML
+                Toutes les fonctionnalités pour générer et automatiser vos PDF
               </h1>
             </RevealText>
             <RevealText immediate delay={160}>
               <p className="text-base text-[#4B6B70] leading-relaxed max-w-xl">
-                Concevez vos modèles HTML/CSS avec variables dynamiques, prévisualisez le rendu en
-                direct et générez vos documents PDF via l’interface ou l’API REST Puppeteer/Chromium.
+                Concevez vos modèles HTML/CSS avec variables dynamiques, codes QR et codes-barres,
+                prévisualisez le rendu en direct et générez vos documents via l’interface ou l’API
+                REST Puppeteer/Chromium.
               </p>
             </RevealText>
 
@@ -191,10 +254,10 @@ export function HomePage() {
                   <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 </AppLink>
                 <AppLink
-                  href="/offres#capacites"
+                  href="/tarifs#plans"
                   className="h-9 px-4 rounded-xl bg-white border border-[#CEDDDD] hover:bg-[#F3F8F8] active:scale-[0.98] text-[#0D2B30] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap"
                 >
-                  <span>Voir les offres</span>
+                  <span>Voir les tarifs</span>
                 </AppLink>
                 <AppLink
                   href="/documentation"
@@ -399,12 +462,51 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Process overview: centered section heading */}
-      <section id="workflow" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      {/* 01. Available capabilities */}
+      <section id="capacites" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-8 space-y-6">
+        <div className="max-w-2xl mx-auto text-center space-y-1.5">
+          <RevealText>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
+              01. Fonctionnalités disponibles maintenant
+            </h2>
+          </RevealText>
+          <RevealText delay={90}>
+            <p className="text-sm text-[#4B6B70]">
+              Incluses dès votre inscription et pendant l’essai gratuit de 7 jours
+            </p>
+          </RevealText>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {AVAILABLE_CAPABILITIES.map((item, idx) => (
+            <div
+              key={item.title}
+              style={{ animationDelay: `${Math.min(idx, 5) * 45}ms` }}
+              className="flow-enter flow-card bg-white border border-[#DCE7E7] rounded-2xl p-5 flex items-start gap-3.5 group"
+            >
+              <div className="w-8 h-8 rounded-xl bg-[#E2F5EE] text-[#0F766E] flex items-center justify-center shrink-0 mt-0.5 transition-transform duration-200 group-hover:scale-105">
+                <Check className="w-4 h-4" strokeWidth={2.1} />
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-display text-sm font-semibold text-[#0D2B30]">
+                    {item.title}
+                  </h3>
+                  <span className="text-[11px] font-medium text-[#0F766E]">· Disponible</span>
+                </div>
+                <p className="text-xs text-[#4B6B70] mt-1.5 leading-relaxed">{item.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 02. Process overview */}
+      <section id="workflow" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="max-w-2xl mx-auto text-center">
           <RevealText>
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
-              Un workflow direct, de votre code HTML au document PDF final
+              02. Un workflow direct, de votre code HTML au document PDF final
             </h2>
           </RevealText>
           <RevealText delay={90}>
@@ -470,12 +572,12 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Core capabilities */}
-      <section id="architecture" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+      {/* Core architecture */}
+      <section id="architecture" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="max-w-2xl mx-auto text-center mb-8">
           <RevealText>
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
-              Une architecture pensée pour vos équipes et vos automatisations
+              03. Une architecture pensée pour vos équipes et vos automatisations
             </h2>
           </RevealText>
           <RevealText delay={90}>
@@ -557,6 +659,40 @@ export function HomePage() {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* 04. Upcoming capabilities */}
+      <section id="feuille-de-route" className="scroll-mt-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-12 space-y-6">
+        <div className="max-w-2xl mx-auto text-center space-y-1.5">
+          <RevealText>
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] text-balance">
+              04. Évolutions prévues
+            </h2>
+          </RevealText>
+          <RevealText delay={90}>
+            <p className="text-sm text-[#4B6B70]">
+              Déploiement progressif sans casser vos intégrations existantes
+            </p>
+          </RevealText>
+        </div>
+
+        <div className="flow-enter flow-enter-delay-1 bg-white border border-[#DCE7E7] rounded-2xl divide-y divide-[#EAF1F1] overflow-hidden">
+          {UPCOMING_CAPABILITIES.map((item) => (
+            <div
+              key={item.title}
+              className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-200 hover:bg-[#F7FAFA]"
+            >
+              <div className="min-w-0">
+                <h3 className="font-display text-sm font-semibold text-[#0D2B30]">{item.title}</h3>
+                <p className="text-xs text-[#4B6B70] mt-1 leading-relaxed">{item.description}</p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#59777C] whitespace-nowrap shrink-0">
+                <Clock className="w-3.5 h-3.5 text-[#7BA5AA]" strokeWidth={1.75} />
+                <span>Bientôt disponible</span>
+              </span>
+            </div>
+          ))}
         </div>
       </section>
 

@@ -46,6 +46,7 @@ function AppRoutes() {
 
   const isPublicLanding =
     pathname === '/' ||
+    pathname === '/fonctionnalites' ||
     pathname === '/offres' ||
     pathname === '/tarifs' ||
     pathname === '/documentation' ||
@@ -104,7 +105,7 @@ function AppRoutes() {
     navigate,
   ]);
 
-  if (pathname === '/') return <HomePage />;
+  if (pathname === '/' || pathname === '/fonctionnalites') return <HomePage />;
   if (pathname === '/offres') return <OffersPage />;
   if (pathname === '/tarifs') return <PricingPage />;
   if (pathname === '/documentation') return <PublicDocsPage />;

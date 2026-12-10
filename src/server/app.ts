@@ -120,6 +120,12 @@ export function createApp(options?: { serveSpa?: boolean }) {
       return res.redirect(301, `${cleanPath}${querySuffix}`);
     }
 
+    if (isReadMethod && normalizeSeoPath(req.path) === '/fonctionnalites') {
+      const queryIndex = req.originalUrl.indexOf('?');
+      const querySuffix = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
+      return res.redirect(301, `/${querySuffix}`);
+    }
+
     if (isPrivateNoIndexPath(req.path)) {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     }
