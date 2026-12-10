@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Building2, Lock, Mail, User } from 'lucide-react';
+import { AppLink } from '../components/AppLink.tsx';
 import { BrandLogo } from '../components/BrandLogo.tsx';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { AlertBanner, Button, INPUT_CLASS } from '../components/ui/Primitives.tsx';
@@ -68,7 +69,7 @@ export function RegisterPage() {
                 Démarrez votre espace de génération PDF en moins d’une minute.
               </h1>
               <p className="text-[#BEE2DF] text-sm mt-3 leading-relaxed">
-                Dès l’inscription, six modèles prêts à l’emploi (facture, devis, rapport, attestation, reçu et fiche produit) sont disponibles dans votre bibliothèque.
+                Dès l’inscription, 20 modèles prêts à l’emploi (facturation, commercial, rapports et CV) sont disponibles dans votre bibliothèque.
               </p>
             </div>
 
@@ -203,13 +204,12 @@ export function RegisterPage() {
 
             <p className="mt-6 text-xs text-[#527075] text-center">
               Déjà inscrit ?{' '}
-              <button
-                type="button"
-                onClick={() => navigate('/login#login-form')}
+              <AppLink
+                href="/login#login-form"
                 className="font-semibold text-[#0F766E] hover:text-[#0B3137] hover:underline"
               >
                 Se connecter
-              </button>
+              </AppLink>
             </p>
           </div>
         </div>

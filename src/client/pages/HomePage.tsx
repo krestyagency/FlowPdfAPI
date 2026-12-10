@@ -9,11 +9,10 @@ import {
   History,
   ShieldCheck,
 } from 'lucide-react';
+import { AppLink } from '../components/AppLink.tsx';
 import { PublicLayout } from '../components/PublicLayout.tsx';
-import { Button } from '../components/ui/Primitives.tsx';
 import { RevealText } from '../components/ui/RevealText.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { useRouter } from '../lib/router.tsx';
 
 type DemoSampleKey = 'invoice' | 'quote';
 
@@ -154,7 +153,6 @@ const DEMO_SAMPLES: Record<
 
 export function HomePage() {
   const { user } = useAuth();
-  const { navigate } = useRouter();
   const [activeSample, setActiveSample] = useState<DemoSampleKey>('invoice');
 
   const sample = DEMO_SAMPLES[activeSample];
@@ -185,13 +183,25 @@ export function HomePage() {
 
             <RevealText immediate delay={230}>
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Button variant="primary" size="md" onClick={() => navigate(primaryTarget)}>
+                <AppLink
+                  href={primaryTarget}
+                  className="h-9 px-4 rounded-xl bg-[#0D4A52] hover:bg-[#0B3C43] active:scale-[0.98] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap"
+                >
                   <span>Commencer gratuitement</span>
                   <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                </Button>
-                <Button variant="secondary" size="md" onClick={() => navigate('/offres#capacites')}>
+                </AppLink>
+                <AppLink
+                  href="/offres#capacites"
+                  className="h-9 px-4 rounded-xl bg-white border border-[#CEDDDD] hover:bg-[#F3F8F8] active:scale-[0.98] text-[#0D2B30] text-sm font-medium inline-flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap"
+                >
                   <span>Voir les offres</span>
-                </Button>
+                </AppLink>
+                <AppLink
+                  href="/documentation"
+                  className="h-9 px-3 rounded-xl text-[#0F766E] hover:text-[#0B3137] hover:bg-[#EAF3F3] text-sm font-medium inline-flex items-center transition-colors whitespace-nowrap"
+                >
+                  Documentation API
+                </AppLink>
               </div>
             </RevealText>
 
@@ -499,7 +509,7 @@ export function HomePage() {
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" strokeWidth={2.2} />
-                <span>6 modèles professionnels prêts à l’emploi</span>
+                <span>20 modèles professionnels prêts à l’emploi</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" strokeWidth={2.2} />
@@ -510,15 +520,23 @@ export function HomePage() {
                 <span>Exemples prêts à copier pour cURL et n8n</span>
               </div>
             </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium">
+              <AppLink href="/cas-usage" className="text-[#0F766E] hover:text-[#0B3137] hover:underline">
+                Découvrir nos cas d’usage B2B →
+              </AppLink>
+              <AppLink href="/documentation" className="text-[#0F766E] hover:text-[#0B3137] hover:underline">
+                Lire la documentation API →
+              </AppLink>
+            </div>
           </div>
 
           <div className="lg:col-span-5 grid grid-cols-1 gap-5">
             <div className="bg-white border border-[#DCE7E7] rounded-2xl p-6 space-y-2 flow-card flow-enter flow-enter-delay-1">
-              <div className="flex items-center gap-2.5 text-[#0D2B30] font-display text-sm font-semibold">
+              <div className="flex items-center gap-2.5 text-[#0D2B30]">
                 <span className="w-7 h-7 rounded-lg bg-[#E5F4EF] text-[#0D4A52] flex items-center justify-center shrink-0">
                   <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
                 </span>
-                <span>Sécurité et maîtrise serveur</span>
+                <h3 className="font-display text-sm font-semibold">Sécurité et maîtrise serveur</h3>
               </div>
               <p className="text-xs text-[#4B6B70] leading-relaxed">
                 Protection SSRF contre les adresses internes, filtrage des balises dangereuses,
@@ -527,11 +545,11 @@ export function HomePage() {
             </div>
 
             <div className="bg-[#E5F2EE] border border-[#CBE2DC] rounded-2xl p-6 space-y-2 flow-card flow-enter flow-enter-delay-2">
-              <div className="flex items-center gap-2.5 text-[#0D2B30] font-display text-sm font-semibold">
+              <div className="flex items-center gap-2.5 text-[#0D2B30]">
                 <span className="w-7 h-7 rounded-lg bg-white text-[#0D4A52] flex items-center justify-center shrink-0">
                   <History className="w-4 h-4" strokeWidth={1.75} />
                 </span>
-                <span>Historique exploitable et traçable</span>
+                <h3 className="font-display text-sm font-semibold">Historique exploitable et traçable</h3>
               </div>
               <p className="text-xs text-[#3C6166] leading-relaxed">
                 Filtrez vos générations réussies ou échouées, renommez vos fichiers, inspectez les
@@ -564,21 +582,19 @@ export function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => navigate(primaryTarget)}
+            <AppLink
+              href={primaryTarget}
               className="h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-sm font-semibold inline-flex items-center gap-2 transition-all duration-200 whitespace-nowrap"
             >
               <span>Commencer gratuitement</span>
               <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/tarifs#plans')}
-              className="h-9 px-4 text-sm font-medium text-white border border-white/25 rounded-xl hover:bg-white/12 active:scale-[0.98] transition-all duration-200 whitespace-nowrap"
+            </AppLink>
+            <AppLink
+              href="/tarifs#plans"
+              className="h-9 px-4 text-sm font-medium text-white border border-white/25 rounded-xl hover:bg-white/12 active:scale-[0.98] inline-flex items-center transition-all duration-200 whitespace-nowrap"
             >
               Voir les tarifs
-            </button>
+            </AppLink>
           </div>
         </div>
       </section>

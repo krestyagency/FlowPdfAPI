@@ -1,9 +1,8 @@
 import { ArrowRight, Check, Clock } from 'lucide-react';
+import { AppLink } from '../components/AppLink.tsx';
 import { PublicLayout } from '../components/PublicLayout.tsx';
-import { Button } from '../components/ui/Primitives.tsx';
 import { RevealText } from '../components/ui/RevealText.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { useRouter } from '../lib/router.tsx';
 
 const AVAILABLE_CAPABILITIES = [
   {
@@ -14,7 +13,7 @@ const AVAILABLE_CAPABILITIES = [
   {
     title: 'Moteur rapide Puppeteer / Chromium',
     description:
-      'Rendu fidèle des mises en page modernes, tableaux, polices et CSS d’impression dans un conteneur isolé.',
+      'Rendu fidèle des mises en page modernes, tableaux, polices, codes QR {{qr}} et codes-barres {{barcode}}.',
   },
   {
     title: 'Aperçu avant rendu, lecteur intégré et téléchargement',
@@ -22,19 +21,19 @@ const AVAILABLE_CAPABILITIES = [
       'Prévisualisez le HTML sécurisé en direct avant génération, ouvrez le PDF dans l’application, renommez-le ou partagez un lien temporaire.',
   },
   {
-    title: 'Historique détaillé des documents',
+    title: 'Génération par lots ZIP & Webhooks HMAC',
     description:
-      'Recherchez, filtrez par statut ou disponibilité, consultez les métadonnées JSON et rejouez une génération existante.',
+      'Produisez jusqu’à 100 PDF en un appel depuis CSV/JSON, téléchargez l’archive ZIP et recevez des notifications signées HMAC-SHA256.',
   },
   {
-    title: 'Modèles HTML réutilisables',
+    title: 'Bibliothèque de 20 modèles HTML réutilisables',
     description:
-      'Centralisez vos modèles avec variables {{variable}}, conditions {{#if}} et boucles {{#each}}, plus 6 modèles professionnels prêts à l’emploi.',
+      'Centralisez vos modèles avec variables {{variable}}, conditions {{#if}} et boucles {{#each}}, répartis en Facturation, Commercial, Rapports et CV.',
   },
   {
-    title: 'Formats PDF professionnels',
+    title: 'Formats PDF professionnels et filigranes',
     description:
-      'Prise en charge des formats A4, Letter et Legal, orientation portrait ou paysage, en-têtes, pieds de page et marges configurables.',
+      'Prise en charge des formats A4, Letter et Legal, orientation portrait ou paysage, pagination {{pageNumber}} / {{totalPages}} et filigranes.',
   },
   {
     title: 'API REST v1 et intégration n8n',
@@ -44,7 +43,7 @@ const AVAILABLE_CAPABILITIES = [
   {
     title: 'Sécurité et gestion des utilisateurs',
     description:
-      'Clés API hachées, sessions JWT, rôles admin/utilisateur, protection SSRF/XSS, journaux d’audit et purge automatique des fichiers expirés.',
+      'Clés API hachées SHA-256, sessions JWT, rôles admin/utilisateur, protection SSRF/XSS, journaux d’audit et purge automatique après 24 h.',
   },
 ];
 
@@ -53,16 +52,6 @@ const UPCOMING_CAPABILITIES = [
     title: 'Conversion depuis Markdown',
     description:
       'Générez un PDF directement à partir d’un texte Markdown mis en forme automatiquement.',
-  },
-  {
-    title: 'En-têtes et numérotation avancée sur HTML brut',
-    description:
-      'Options dédiées de pagination automatique et pieds de page paramétrables directement sur les requêtes HTML brutes.',
-  },
-  {
-    title: 'Webhooks et notifications asynchrones',
-    description:
-      'Recevez un événement signé HMAC sur votre serveur ou workflow lors de la fin ou de l’échec d’une génération.',
   },
   {
     title: 'Compression, fusion et protection par mot de passe',
@@ -78,7 +67,6 @@ const UPCOMING_CAPABILITIES = [
 
 export function OffersPage() {
   const { user } = useAuth();
-  const { navigate } = useRouter();
   const primaryTarget = user ? '/dashboard#overview' : '/register#register-form';
 
   return (
@@ -198,22 +186,25 @@ export function OffersPage() {
             </RevealText>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/tarifs#plans')}
-              className="h-9 px-4 rounded-xl border border-white/25 text-white hover:bg-white/10 active:scale-[0.98] text-sm font-medium transition-all duration-200 whitespace-nowrap"
+            <AppLink
+              href="/documentation"
+              className="h-9 px-4 rounded-xl border border-white/25 text-white hover:bg-white/10 active:scale-[0.98] text-sm font-medium inline-flex items-center transition-all duration-200 whitespace-nowrap"
+            >
+              Documentation API
+            </AppLink>
+            <AppLink
+              href="/tarifs#plans"
+              className="h-9 px-4 rounded-xl border border-white/25 text-white hover:bg-white/10 active:scale-[0.98] text-sm font-medium inline-flex items-center transition-all duration-200 whitespace-nowrap"
             >
               Voir les tarifs
-            </button>
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => navigate(primaryTarget)}
-              className="bg-white text-[#0B3137] border-white hover:bg-[#E7F5F2]"
+            </AppLink>
+            <AppLink
+              href={primaryTarget}
+              className="h-9 px-4 rounded-xl bg-white text-[#0B3137] hover:bg-[#E7F5F2] active:scale-[0.98] text-sm font-semibold inline-flex items-center gap-2 transition-all duration-200 whitespace-nowrap"
             >
               <span>Commencer gratuitement</span>
               <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-            </Button>
+            </AppLink>
           </div>
         </div>
       </section>

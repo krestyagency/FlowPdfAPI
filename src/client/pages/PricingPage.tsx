@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Copy, Minus, X } from 'lucide-react';
+import { PRICING_FAQ } from '../../server/seo/seoConfig.ts';
+import { AppLink } from '../components/AppLink.tsx';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { AlertBanner, Button } from '../components/ui/Primitives.tsx';
 import { RevealText } from '../components/ui/RevealText.tsx';
@@ -35,7 +37,7 @@ const PLANS: PlanCard[] = [
     features: [
       'Accès complet pendant 7 jours',
       'HTML vers PDF & URL vers PDF (Chromium)',
-      '6 modèles professionnels prêts à l’emploi',
+      '20 modèles professionnels prêts à l’emploi',
       'Clé API REST compatible cURL et n8n',
     ],
     ctaLabel: 'Démarrer l’essai gratuit',
@@ -114,7 +116,7 @@ interface ComparisonRow {
 const COMPARISON_ROWS: ComparisonRow[] = [
   { label: 'Volume mensuel de PDF', starter: '1 000 PDF / mois', pro: '5 000 PDF / mois', proHighlight: true },
   { label: 'Modèles HTML/CSS personnalisés', starter: 'Jusqu’à 10 modèles', pro: 'Illimités', proHighlight: true },
-  { label: 'Bibliothèque de 6 modèles prêts à l’emploi', starter: true, pro: true },
+  { label: 'Bibliothèque de 20 modèles prêts à l’emploi', starter: true, pro: true },
   { label: 'Clés API REST (cURL, n8n, backend)', starter: '2 clés actives', pro: 'Illimitées', proHighlight: true },
   { label: 'Génération HTML, URL publique & Modèle JSON', starter: true, pro: true },
   { label: 'Formats A4, Letter, Legal · Portrait & Paysage', starter: true, pro: true },
@@ -326,7 +328,15 @@ export function PricingPage() {
                 </div>
 
                 <div className="pt-2">
-                  {plan.highlighted ? (
+                  {plan.actionType === 'trial' ? (
+                    <AppLink
+                      href={trialTarget}
+                      className="w-full h-9 px-4 rounded-xl bg-[#0D4A52] hover:bg-[#0B3C43] active:scale-[0.98] text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition-all duration-200 whitespace-nowrap"
+                    >
+                      <span>{plan.ctaLabel}</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                    </AppLink>
+                  ) : plan.highlighted ? (
                     <button
                       type="button"
                       onClick={() => handlePlanAction(plan)}
@@ -337,7 +347,7 @@ export function PricingPage() {
                     </button>
                   ) : (
                     <Button
-                      variant={plan.id === 'trial' ? 'primary' : 'secondary'}
+                      variant="secondary"
                       size="md"
                       onClick={() => handlePlanAction(plan)}
                       className="w-full"
@@ -396,6 +406,39 @@ export function PricingPage() {
             </table>
           </div>
         </div>
+
+        {/* FAQ section matching FAQPage JSON-LD */}
+        <section id="faq-tarifs" className="scroll-mt-24 space-y-5">
+          <div className="max-w-2xl mx-auto text-center space-y-1.5">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D2B30]">
+              Questions fréquentes sur les tarifs FlowPDF API
+            </h2>
+            <p className="text-xs sm:text-sm text-[#59777C]">
+              Toutes les réponses sur l’essai gratuit, les quotas API et la conservation des PDF.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {PRICING_FAQ.map((faq) => (
+              <article
+                key={faq.question}
+                className="bg-white border border-[#DCE7E7] rounded-2xl p-5 space-y-2"
+              >
+                <h3 className="font-display text-sm font-semibold text-[#0D2B30]">
+                  {faq.question}
+                </h3>
+                <p className="text-xs text-[#4B6B70] leading-relaxed">{faq.answer}</p>
+              </article>
+            ))}
+          </div>
+          <div className="text-center pt-2">
+            <AppLink
+              href="/documentation"
+              className="text-xs font-semibold text-[#0F766E] hover:text-[#0B3137] hover:underline"
+            >
+              Consulter la documentation technique de l’API v1 →
+            </AppLink>
+          </div>
+        </section>
       </section>
 
       {selectedOfferModal && (

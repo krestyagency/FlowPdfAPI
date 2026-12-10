@@ -1,0 +1,36 @@
+User-agent: *
+Allow: /
+Allow: /offres
+Allow: /tarifs
+Allow: /documentation
+Allow: /cas-usage
+Allow: /mentions-legales
+Allow: /confidentialite
+Allow: /assets/
+Allow: /favicon.svg
+Allow: /favicon-48.png
+Allow: /favicon-96.png
+Allow: /favicon-192.png
+Allow: /og-flowpdf-api.png
+
+# Routes applicatives privées et endpoints internes
+Disallow: /dashboard
+Disallow: /dashboard/
+Disallow: /app
+Disallow: /app/
+Disallow: /login
+Disallow: /connexion
+Disallow: /register
+Disallow: /inscription
+Disallow: /settings
+Disallow: /admin
+Disallow: /templates
+Disallow: /generate
+Disallow: /batches
+Disallow: /history
+Disallow: /api-docs
+Disallow: /api/
+Disallow: /health
+Disallow: /error-500
+
+Sitemap: https://flowpdf-api.com/sitemap.xml

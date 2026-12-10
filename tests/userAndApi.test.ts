@@ -298,7 +298,10 @@ describe('Intégration API FlowPDF (utilisateurs, modèles, génération PDF, s�
           assert.equal(res.status, 200, `Route ${route} doit retourner 200`);
           assert.ok(res.headers.get('content-type')?.includes('text/html'));
           const html = await res.text();
-          assert.ok(html.includes('<div id="root"></div>'));
+          assert.ok(html.includes('<div id="root">'));
+          if (route === '/') {
+            assert.ok(html.includes('<h1'));
+          }
         }
 
         const healthRes = await fetch(`${spaUrl}/health`);

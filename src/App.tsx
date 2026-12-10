@@ -11,15 +11,19 @@ import { DashboardPage } from './client/pages/DashboardPage.tsx';
 import { GeneratePdfPage } from './client/pages/GeneratePdfPage.tsx';
 import { HistoryPage } from './client/pages/HistoryPage.tsx';
 import { HomePage } from './client/pages/HomePage.tsx';
+import { LegalPage } from './client/pages/LegalPage.tsx';
 import { LoginPage } from './client/pages/LoginPage.tsx';
 import { NotFoundPage } from './client/pages/NotFoundPage.tsx';
 import { OffersPage } from './client/pages/OffersPage.tsx';
 import { PricingPage } from './client/pages/PricingPage.tsx';
+import { PrivacyPage } from './client/pages/PrivacyPage.tsx';
+import { PublicDocsPage } from './client/pages/PublicDocsPage.tsx';
 import { RegisterPage } from './client/pages/RegisterPage.tsx';
 import { ServerErrorPage } from './client/pages/ServerErrorPage.tsx';
 import { SettingsPage } from './client/pages/SettingsPage.tsx';
 import { TemplateEditorPage } from './client/pages/TemplateEditorPage.tsx';
 import { TemplatesPage } from './client/pages/TemplatesPage.tsx';
+import { UseCasesPage } from './client/pages/UseCasesPage.tsx';
 
 function isLegacyWorkspacePath(pathname: string): boolean {
   return (
@@ -40,7 +44,13 @@ function AppRoutes() {
   const { pathname, search, hash, navigate } = useRouter();
 
   const isPublicLanding =
-    pathname === '/' || pathname === '/offres' || pathname === '/tarifs';
+    pathname === '/' ||
+    pathname === '/offres' ||
+    pathname === '/tarifs' ||
+    pathname === '/documentation' ||
+    pathname === '/cas-usage' ||
+    pathname === '/mentions-legales' ||
+    pathname === '/confidentialite';
   const isLoginRoute = pathname === '/login' || pathname === '/connexion';
   const isRegisterRoute = pathname === '/register' || pathname === '/inscription';
   const isAuthPage = isLoginRoute || isRegisterRoute;
@@ -95,6 +105,10 @@ function AppRoutes() {
   if (pathname === '/') return <HomePage />;
   if (pathname === '/offres') return <OffersPage />;
   if (pathname === '/tarifs') return <PricingPage />;
+  if (pathname === '/documentation') return <PublicDocsPage />;
+  if (pathname === '/cas-usage') return <UseCasesPage />;
+  if (pathname === '/mentions-legales') return <LegalPage />;
+  if (pathname === '/confidentialite') return <PrivacyPage />;
 
   if (loading) {
     return (

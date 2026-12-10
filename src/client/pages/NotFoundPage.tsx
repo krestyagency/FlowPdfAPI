@@ -1,12 +1,10 @@
 import { ArrowLeft } from 'lucide-react';
+import { AppLink } from '../components/AppLink.tsx';
 import { BrandLogo } from '../components/BrandLogo.tsx';
-import { Button } from '../components/ui/Primitives.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { useRouter } from '../lib/router.tsx';
 
 export function NotFoundPage() {
   const { user } = useAuth();
-  const { navigate } = useRouter();
   const targetPath = user ? '/dashboard' : '/';
   const targetLabel = user ? 'Revenir au tableau de bord' : 'Retour à l’accueil';
 
@@ -19,10 +17,13 @@ export function NotFoundPage() {
         La ressource ou la page demandée n’existe pas ou a été déplacée.
       </p>
       <div className="mt-5">
-        <Button variant="primary" size="md" onClick={() => navigate(targetPath)}>
+        <AppLink
+          href={targetPath}
+          className="h-9 px-4 rounded-xl bg-[#0D4A52] hover:bg-[#0B3C43] text-white text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+        >
           <ArrowLeft className="w-4 h-4" strokeWidth={1.75} />
           <span>{targetLabel}</span>
-        </Button>
+        </AppLink>
       </div>
     </div>
   );

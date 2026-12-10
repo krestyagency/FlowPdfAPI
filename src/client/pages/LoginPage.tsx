@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowRight, Lock, Mail } from 'lucide-react';
+import { AppLink } from '../components/AppLink.tsx';
 import { BrandLogo } from '../components/BrandLogo.tsx';
 import { PublicLayout } from '../components/PublicLayout.tsx';
 import { AlertBanner, Button, INPUT_CLASS } from '../components/ui/Primitives.tsx';
@@ -79,13 +80,12 @@ export function LoginPage() {
             {hasUsers === false && (
               <AlertBanner variant="info" className="mt-5">
                 Aucun compte n’est encore enregistré sur cette instance.{' '}
-                <button
-                  type="button"
-                  onClick={() => navigate('/register#register-form')}
+                <AppLink
+                  href="/register#register-form"
                   className="font-semibold underline hover:text-[#0B3137]"
                 >
                   Créer le premier compte administrateur
-                </button>
+                </AppLink>
                 .
               </AlertBanner>
             )}
@@ -149,13 +149,12 @@ export function LoginPage() {
 
             <p className="mt-6 text-xs text-[#527075] text-center">
               Pas encore de compte ?{' '}
-              <button
-                type="button"
-                onClick={() => navigate('/register')}
+              <AppLink
+                href="/register#register-form"
                 className="font-semibold text-[#0F766E] hover:text-[#0B3137] hover:underline"
               >
                 Créer un compte
-              </button>
+              </AppLink>
             </p>
           </div>
         </div>

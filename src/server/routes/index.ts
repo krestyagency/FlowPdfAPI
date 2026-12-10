@@ -59,6 +59,8 @@ import {
   updateProfileSchema,
 } from '../middleware/validate.ts';
 import { notFoundApiHandler, validateBody } from '../middleware/errorHandler.ts';
+import { CANONICAL_ORIGIN } from '../seo/seoConfig.ts';
+import { renderRobotsTxt, renderSitemapXml } from '../utils/seoRenderer.ts';
 
 export function createRouter(): Router {
   const router = Router();
@@ -76,6 +78,23 @@ export function createRouter(): Router {
   // Health & Traefik / Dokploy readiness probes
   router.get('/health', getHealth);
   router.get('/health/db', getDbHealth);
+
+  // SEO root technical files (dynamic canonical domain)
+  router.get('/robots.txt', (_req, res) => {
+    res
+      .status(200)
+      .type('text/plain; charset=utf-8')
+      .setHeader('Cache-Control', 'public, max-age=3600')
+      .send(renderRobotsTxt(CANONICAL_ORIGIN));
+  });
+
+  router.get('/sitemap.xml', (_req, res) => {
+    res
+      .status(200)
+      .type('application/xml; charset=utf-8')
+      .setHeader('Cache-Control', 'public, max-age=3600')
+      .send(renderSitemapXml(CANONICAL_ORIGIN));
+  });
 
   // Auth routes
   router.get('/api/auth/setup-status', getSetupStatus);

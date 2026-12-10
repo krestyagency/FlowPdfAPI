@@ -266,6 +266,10 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
         '/',
         '/offres',
         '/tarifs',
+        '/documentation',
+        '/cas-usage',
+        '/mentions-legales',
+        '/confidentialite',
         '/login',
         '/connexion',
         '/register',
@@ -283,7 +287,7 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
         const res = await fetch(`${spaUrl}${route}`);
         assert.equal(res.status, 200, `La route ${route} doit retourner 200`);
         const html = await res.text();
-        assert.ok(html.includes('<div id="root"></div>'));
+        assert.ok(html.includes('<div id="root">'), `La route ${route} doit contenir #root`);
       }
     } finally {
       await new Promise<void>((resolve) => spaServer.close(() => resolve()));

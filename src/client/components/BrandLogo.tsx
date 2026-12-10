@@ -1,9 +1,11 @@
 export function BrandLogo({
   className = 'w-7 h-7',
   variant = 'dark',
+  size = 28,
 }: {
   className?: string;
   variant?: 'dark' | 'light';
+  size?: number;
 }) {
   const isLight = variant === 'light';
   return (
@@ -13,11 +15,13 @@ export function BrandLogo({
       } ${className}`}
     >
       <img
-        src="/assets/aistudio/image_24327028.png"
+        src="/assets/flowpdf-logo-128.png"
         alt="Logo FlowPDF API"
-        className="w-full h-full object-cover scale-[2.08] pointer-events-none select-none"
+        width={size}
+        height={size}
+        decoding="async"
+        className="w-full h-full object-cover scale-[1.06] pointer-events-none select-none"
       />
     </span>
   );
 }
-

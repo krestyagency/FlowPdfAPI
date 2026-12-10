@@ -28,6 +28,13 @@ const SIZE_CLASSES: Record<NonNullable<UserAvatarProps['size']>, string> = {
   lg: 'w-20 h-20 rounded-2xl text-xl',
 };
 
+const SIZE_PX: Record<NonNullable<UserAvatarProps['size']>, number> = {
+  xs: 20,
+  sm: 32,
+  md: 48,
+  lg: 80,
+};
+
 export function UserAvatar({
   fullName,
   avatarUrl,
@@ -35,12 +42,17 @@ export function UserAvatar({
   className = '',
 }: UserAvatarProps) {
   const sizeClass = SIZE_CLASSES[size];
+  const sizePx = SIZE_PX[size];
 
   if (isSafeAvatarSrc(avatarUrl)) {
     return (
       <img
         src={avatarUrl}
         alt={fullName ? `Photo de ${fullName}` : 'Photo de profil'}
+        width={sizePx}
+        height={sizePx}
+        loading="lazy"
+        decoding="async"
         className={`${sizeClass} object-cover bg-[#E8F3F1] border border-white/25 shrink-0 ${className}`}
       />
     );
