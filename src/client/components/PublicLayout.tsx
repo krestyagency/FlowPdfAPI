@@ -189,6 +189,12 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             <AppLink href="/confidentialite" className="hover:text-[#0B3137] transition-colors">
               Confidentialité
             </AppLink>
+            <AppLink
+              href="/conditions-utilisation"
+              className="hover:text-[#0B3137] transition-colors"
+            >
+              Conditions d’utilisation
+            </AppLink>
             <AppLink href="/login#login-form" className="hover:text-[#0B3137] transition-colors">
               Connexion
             </AppLink>

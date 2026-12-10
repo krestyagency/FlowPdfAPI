@@ -31,6 +31,7 @@ export function renderRobotsTxt(origin = CANONICAL_ORIGIN): string {
     'Allow: /cas-usage',
     'Allow: /mentions-legales',
     'Allow: /confidentialite',
+    'Allow: /conditions-utilisation',
     'Allow: /assets/',
     'Allow: /favicon.svg',
     'Allow: /favicon-48.png',
@@ -149,6 +150,7 @@ function renderSharedShell(mainHtml: string): string {
         <a href="/tarifs">Tarifs</a>
         <a href="/mentions-legales">Mentions légales</a>
         <a href="/confidentialite">Confidentialité</a>
+        <a href="/conditions-utilisation">Conditions d’utilisation</a>
         <a href="/login#login-form">Connexion</a>
       </nav>
     </div>
@@ -318,6 +320,22 @@ export function renderPublicPrerenderHtml(pathname: string): string {
       <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-4">
         <article><h2>1. Données traitées</h2><p>Informations de compte, modèles HTML/CSS et données JSON transmises lors de vos appels API.</p></article>
         <article><h2>2. Purge automatique après 24 heures</h2><p>Suppression automatique des PDF et archives ZIP temporaires et hachage SHA-256 des clés API.</p></article>
+      </section>
+    `);
+  }
+
+  if (normalized === '/conditions-utilisation') {
+    return renderSharedShell(`
+      <section class="bg-white border-b border-[#DCE7E7]">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <h1 class="font-display text-3xl font-bold text-[#0D2B30]">Conditions d’utilisation de FlowPDF API</h1>
+          <p class="text-sm text-[#4B6B70] mt-2">Règles d’accès, d’utilisation de l’API REST, de sécurité et de quotas sur https://flowpdf-api.com.</p>
+        </div>
+      </section>
+      <section class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-4">
+        <article><h2>1. Objet et acceptation</h2><p>Conditions applicables à l’utilisation de l’interface web et de l’API REST FlowPDF API.</p></article>
+        <article><h2>2. Compte, Google OAuth et clés API</h2><p>Gestion sécurisée des accès utilisateur et des clés Bearer fpdf_live_.</p></article>
+        <article><h2>3. Usage autorisé et propriété des documents</h2><p>Respect de la sécurité SSRF/XSS, propriété exclusive de vos PDF et purge automatique sous 24 heures.</p></article>
       </section>
     `);
   }

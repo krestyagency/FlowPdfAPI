@@ -127,6 +127,15 @@ export const PUBLIC_INDEXABLE_ROUTES: SeoRouteMeta[] = [
     changefreq: 'monthly',
     priority: '0.4',
   },
+  {
+    path: '/conditions-utilisation',
+    title: 'FlowPDF API | Conditions d’utilisation du service',
+    description:
+      'Consultez les conditions générales d’utilisation de FlowPDF API : accès au compte, clés API REST, quotas, sécurité SSRF et purge des fichiers sous 24 heures.',
+    indexable: true,
+    changefreq: 'monthly',
+    priority: '0.4',
+  },
 ];
 
 const PRIVATE_ROUTE_TITLES: Record<string, { title: string; description: string }> = {

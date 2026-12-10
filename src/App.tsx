@@ -23,6 +23,7 @@ import { ServerErrorPage } from './client/pages/ServerErrorPage.tsx';
 import { SettingsPage } from './client/pages/SettingsPage.tsx';
 import { TemplateEditorPage } from './client/pages/TemplateEditorPage.tsx';
 import { TemplatesPage } from './client/pages/TemplatesPage.tsx';
+import { TermsPage } from './client/pages/TermsPage.tsx';
 import { UseCasesPage } from './client/pages/UseCasesPage.tsx';
 
 function isLegacyWorkspacePath(pathname: string): boolean {
@@ -50,7 +51,8 @@ function AppRoutes() {
     pathname === '/documentation' ||
     pathname === '/cas-usage' ||
     pathname === '/mentions-legales' ||
-    pathname === '/confidentialite';
+    pathname === '/confidentialite' ||
+    pathname === '/conditions-utilisation';
   const isLoginRoute = pathname === '/login' || pathname === '/connexion';
   const isRegisterRoute = pathname === '/register' || pathname === '/inscription';
   const isAuthPage = isLoginRoute || isRegisterRoute;
@@ -109,6 +111,7 @@ function AppRoutes() {
   if (pathname === '/cas-usage') return <UseCasesPage />;
   if (pathname === '/mentions-legales') return <LegalPage />;
   if (pathname === '/confidentialite') return <PrivacyPage />;
+  if (pathname === '/conditions-utilisation') return <TermsPage />;
 
   if (loading) {
     return (

@@ -270,6 +270,7 @@ describe('Essai gratuit 7 jours et routes publiques SaaS', () => {
         '/cas-usage',
         '/mentions-legales',
         '/confidentialite',
+        '/conditions-utilisation',
         '/login',
         '/connexion',
         '/register',
