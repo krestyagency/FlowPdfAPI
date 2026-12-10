@@ -607,12 +607,26 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
     }
   }
 
+  async function probeSasPayWebhook(req: Request, res: Response) {
+    if (req.method === 'HEAD' || req.method === 'OPTIONS') {
+      res.status(200).end();
+      return;
+    }
+    res.status(200).json({
+      ok: true,
+      service: 'flowpdf',
+      webhook: 'saspay',
+      webhookSecretConfigured: Boolean(env.saspayWebhookSecret),
+    });
+  }
+
   async function handleSasPayWebhook(req: Request, res: Response, next: NextFunction) {
     try {
       const rawBody =
         (req as Request & { rawBody?: Buffer }).rawBody ??
         Buffer.from(JSON.stringify(req.body ?? {}), 'utf8');
 
+      const rawText = rawBody.toString('utf8').trim();
       const signature = req.header('X-Webhook-Signature') ?? req.header('x-webhook-signature');
       const timestamp = req.header('X-Webhook-Timestamp') ?? req.header('x-webhook-timestamp');
 
@@ -623,6 +637,46 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
       });
 
       if (!sigCheck.valid) {
+        // Lors de l'enregistrement initial du webhook dans le dashboard SasPay,
+        // SASPAY_WEBHOOK_SECRET n'existe pas encore côté Dokploy : on autorise uniquement
+        // les pings non-financiers (webhook.test / ping / corps vide) à répondre 200
+        // sans jamais muter ni livrer quoi que ce soit.
+        if (sigCheck.reason === 'missing_secret') {
+          let probePayload: Record<string, unknown> = {};
+          if (rawText) {
+            try {
+              const parsed = JSON.parse(rawText);
+              if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                probePayload = parsed as Record<string, unknown>;
+              }
+            } catch {
+              probePayload = {};
+            }
+          }
+          const probeEvent = String(
+            probePayload.event || probePayload.type || req.header('X-Webhook-Event') || ''
+          )
+            .trim()
+            .toLowerCase();
+          const isFinancialEvent =
+            probeEvent.startsWith('transaction.') ||
+            probeEvent.startsWith('checkout_session.') ||
+            probeEvent.startsWith('settlement.') ||
+            probeEvent.startsWith('wallet_transfer.');
+
+          if (!isFinancialEvent && (!rawText || probeEvent === '' || probeEvent === 'webhook.test' || probeEvent === 'ping' || probeEvent === 'test' || probeEvent === 'webhook.ping' || probeEvent === 'webhook.verify' || probePayload.test === true)) {
+            res.status(200).json({
+              received: true,
+              test: true,
+              webhookSecretConfigured: false,
+              ...(typeof probePayload.challenge === 'string'
+                ? { challenge: probePayload.challenge.slice(0, 200) }
+                : {}),
+            });
+            return;
+          }
+        }
+
         logger.warn('Webhook SasPay rejeté : signature ou horodatage invalide', {
           reason: sigCheck.reason,
         });
@@ -768,6 +822,7 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
     retrySasPayPayment,
     verifySasPayPayment,
     cancelSasPayCheckout,
+    probeSasPayWebhook,
     handleSasPayWebhook,
   };
 }
@@ -782,4 +837,5 @@ export const confirmSasPayOtp = defaultHandlers.confirmSasPayOtp;
 export const retrySasPayPayment = defaultHandlers.retrySasPayPayment;
 export const verifySasPayPayment = defaultHandlers.verifySasPayPayment;
 export const cancelSasPayCheckout = defaultHandlers.cancelSasPayCheckout;
+export const probeSasPayWebhook = defaultHandlers.probeSasPayWebhook;
 export const handleSasPayWebhook = defaultHandlers.handleSasPayWebhook;

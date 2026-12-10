@@ -292,6 +292,38 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
     assert.equal(tampered.reason, 'invalid_signature');
   });
 
+  it('répond 200 aux sondes GET/HEAD et ping initial sans secret, tout en bloquant transaction.success sans secret', async () => {
+    const prevSecret = process.env.SASPAY_WEBHOOK_SECRET;
+    delete process.env.SASPAY_WEBHOOK_SECRET;
+    try {
+      const getProbe = await fetch(`${baseUrl}/api/payments/saspay/webhook`);
+      assert.equal(getProbe.status, 200);
+
+      const headProbe = await fetch(`${baseUrl}/api/payments/saspay/webhook`, { method: 'HEAD' });
+      assert.equal(headProbe.status, 200);
+
+      const testProbe = await fetch(`${baseUrl}/api/payments/saspay/webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'webhook.test' }),
+      });
+      assert.equal(testProbe.status, 200);
+      const testJson = (await testProbe.json()) as { received: boolean; webhookSecretConfigured: boolean };
+      assert.equal(testJson.received, true);
+      assert.equal(testJson.webhookSecretConfigured, false);
+
+      const financialWithoutSecret = await fetch(`${baseUrl}/api/payments/saspay/webhook`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: 'transaction.success', data: { payment_id: 'pay_x' } }),
+      });
+      assert.equal(financialWithoutSecret.status, 401);
+    } finally {
+      if (prevSecret === undefined) delete process.env.SASPAY_WEBHOOK_SECRET;
+      else process.env.SASPAY_WEBHOOK_SECRET = prevSecret;
+    }
+  });
+
   it('crée un Checkout hébergé, attend verify=SUCCESS avant d’activer le plan une seule fois et protège l’accès', async () => {
     // 1er utilisateur = admin automatique
     await registerAndToken('admin-billing@flowpdf.test', 'Admin Billing');

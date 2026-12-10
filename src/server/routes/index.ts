@@ -55,6 +55,7 @@ import {
   handleSasPayWebhook,
   initiateSasPayPayment,
   listMyPayments,
+  probeSasPayWebhook,
   retrySasPayPayment,
   verifySasPayPayment,
 } from '../controllers/paymentController.ts';
@@ -164,6 +165,9 @@ export function createRouter(): Router {
   router.post('/api/payments/saspay/:id/retry', requireAuth, retrySasPayPayment);
   router.get('/api/payments/saspay/:id/verify', requireAuth, verifySasPayPayment);
   router.post('/api/payments/saspay/:id/cancel', requireAuth, cancelSasPayCheckout);
+  router.get('/api/payments/saspay/webhook', probeSasPayWebhook);
+  router.head('/api/payments/saspay/webhook', probeSasPayWebhook);
+  router.options('/api/payments/saspay/webhook', probeSasPayWebhook);
   router.post('/api/payments/saspay/webhook', handleSasPayWebhook);
 
   // Admin routes
