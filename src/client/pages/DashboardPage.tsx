@@ -25,6 +25,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
 import { apiRequest, downloadProtectedFile } from '../lib/api.ts';
 import { useRouter } from '../lib/router.tsx';
+import { extractFirstNames } from '../lib/userDisplay.ts';
 import type { ApiKeyItem, PaginationMeta, PdfGeneration, PdfTemplate } from '../types.ts';
 
 function formatBytes(bytes: number): string {
@@ -469,7 +470,7 @@ export function DashboardPage() {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
             <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#0D2B30] truncate">
-              Bonjour, {user?.fullName || 'Bienvenue'}
+              Bonjour, {extractFirstNames(user?.fullName)}
             </h2>
             <p className="text-xs text-[#527075] mt-1 truncate">
               {user?.company ? `${user.company} · ` : ''}
