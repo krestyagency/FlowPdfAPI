@@ -21,6 +21,8 @@ export interface User {
   googleLinked?: boolean;
   monthlyQuota: number;
   monthlyUsed?: number;
+  planId?: 'trial' | 'starter' | 'pro' | 'enterprise';
+  planExpiresAt?: string | null;
   trial?: UserTrialState;
   createdAt: string;
 }
@@ -168,3 +170,73 @@ export interface BatchJob {
   createdAt: string;
   updatedAt: string;
 }
+
+export type SasPayPlanId = 'starter' | 'pro';
+export type SasPayFlowType = 'checkout_session' | 'softpay';
+export type PaymentTransactionStatus =
+  | 'CREATED'
+  | 'PENDING'
+  | 'SUCCESS'
+  | 'FAILED'
+  | 'CANCELLED'
+  | 'EXPIRED';
+
+export interface PaymentTransactionItem {
+  id: string;
+  provider: string;
+  flowType: SasPayFlowType;
+  planId: SasPayPlanId;
+  planName: string;
+  saspayPaymentId: string | null;
+  saspaySessionId: string | null;
+  checkoutUrl: string | null;
+  status: PaymentTransactionStatus;
+  amount: string;
+  charged: string | null;
+  netAmount: string | null;
+  feeChargeMode: string | null;
+  currency: string;
+  country: string | null;
+  network: string | null;
+  requiresOtp: boolean;
+  lastErrorCode: string | null;
+  lastErrorMessage: string | null;
+  fulfilledAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SasPayPlanSpec {
+  id: SasPayPlanId;
+  name: string;
+  monthlyQuota: number;
+  durationDays: number;
+  prices: Record<'XOF' | 'XAF' | 'USD', string>;
+}
+
+export interface SasPayStatusResponse {
+  configured: boolean;
+  webhookConfigured: boolean;
+  mode: 'live' | 'test' | 'unconfigured';
+  plans: SasPayPlanSpec[];
+}
+
+export interface SasPayNetworkOption {
+  code?: string;
+  name?: string;
+  display_name?: string;
+  requires_otp?: boolean;
+  otp_required?: boolean;
+  currencies?: string[];
+}
+
+export interface SasPayCountryOption {
+  code: string;
+  name: string;
+  currency?: string;
+  currencies?: string[];
+  dial_code?: string;
+  networks?: SasPayNetworkOption[];
+  providers?: SasPayNetworkOption[];
+}
+

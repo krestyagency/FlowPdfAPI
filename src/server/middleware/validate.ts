@@ -175,3 +175,58 @@ export const createBatchSchema = z
   .refine((val) => Boolean(val.html || val.templateId), {
     message: 'Un "templateId" ou du code "html" est requis pour lancer un lot.',
   });
+
+export const saspayCheckoutSchema = z
+  .object({
+    planId: z.enum(['starter', 'pro']),
+    flowType: z.enum(['checkout_session', 'softpay']).optional().default('checkout_session'),
+    currency: z
+      .enum(['XOF', 'XAF', 'USD'])
+      .optional()
+      .default('XOF'),
+    country: z.string().trim().min(2).max(4).optional().default(''),
+    network: z.string().trim().min(2).max(40).optional().default(''),
+    phoneNumber: z.string().trim().max(32).optional().default(''),
+    otp: z.string().trim().max(16).optional().default(''),
+    idempotencyKey: z
+      .string()
+      .trim()
+      .min(8)
+      .max(120)
+      .regex(/^[A-Za-z0-9_-]+$/, 'Idempotency-Key invalide')
+      .optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.flowType === 'softpay') {
+      if (!val.country) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['country'],
+          message: 'Le code pays est requis pour un paiement Mobile Money.',
+        });
+      }
+      if (!val.network) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['network'],
+          message: 'L’opérateur Mobile Money est requis.',
+        });
+      }
+      if (!val.phoneNumber || val.phoneNumber.replace(/\D/g, '').length < 6) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['phoneNumber'],
+          message: 'Un numéro de téléphone Mobile Money valide est requis.',
+        });
+      }
+    }
+  });
+
+export const saspayConfirmOtpSchema = z.object({
+  otp: z
+    .string()
+    .trim()
+    .min(2, 'Code OTP requis')
+    .max(16, 'Code OTP trop long'),
+});
+

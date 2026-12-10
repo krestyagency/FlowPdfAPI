@@ -38,6 +38,8 @@ export const users = pgTable('users', {
   isActive: boolean('is_active').notNull().default(true),
   mustChangePassword: boolean('must_change_password').notNull().default(false),
   monthlyQuota: integer('monthly_quota').notNull().default(250),
+  planId: text('plan_id').notNull().default('trial'),
+  planExpiresAt: timestamp('plan_expires_at', { withTimezone: true }),
   trialStartedAt: timestamp('trial_started_at', { withTimezone: true }).defaultNow().notNull(),
   trialEndsAt: timestamp('trial_ends_at', { withTimezone: true }).defaultNow().notNull(),
   trialStatus: text('trial_status').notNull().default('active'),
@@ -163,3 +165,42 @@ export const batchJobs = pgTable('batch_jobs', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const paymentTransactions = pgTable('payment_transactions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id')
+    .references(() => users.id, { onDelete: 'cascade' })
+    .notNull(),
+  provider: text('provider').notNull().default('saspay'),
+  flowType: text('flow_type').notNull(),
+  planId: text('plan_id').notNull(),
+  idempotencyKey: text('idempotency_key').notNull().unique(),
+  saspayPaymentId: text('saspay_payment_id'),
+  saspaySessionId: text('saspay_session_id'),
+  checkoutUrl: text('checkout_url').notNull().default(''),
+  status: text('status').notNull().default('CREATED'),
+  amount: text('amount').notNull(),
+  charged: text('charged'),
+  netAmount: text('net_amount'),
+  feeChargeMode: text('fee_charge_mode'),
+  currency: text('currency').notNull().default('XOF'),
+  country: text('country').notNull().default(''),
+  network: text('network').notNull().default(''),
+  customerEmail: text('customer_email').notNull().default(''),
+  lastErrorCode: text('last_error_code'),
+  lastErrorMessage: text('last_error_message'),
+  metadata: jsonb('metadata').$type<Record<string, unknown>>().notNull().default({}),
+  fulfilledAt: timestamp('fulfilled_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const paymentWebhookEvents = pgTable('payment_webhook_events', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  eventKey: text('event_key').notNull().unique(),
+  eventType: text('event_type').notNull(),
+  saspayPaymentId: text('saspay_payment_id'),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull().default({}),
+  processedAt: timestamp('processed_at', { withTimezone: true }).defaultNow().notNull(),
+});
+

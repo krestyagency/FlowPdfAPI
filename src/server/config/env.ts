@@ -65,4 +65,14 @@ export const env = {
   get googleRedirectUri(): string {
     return process.env.GOOGLE_REDIRECT_URI?.trim() || '';
   },
+  get saspayApiKey(): string {
+    return process.env.SASPAY_API_KEY?.trim() || '';
+  },
+  get saspayWebhookSecret(): string {
+    return process.env.SASPAY_WEBHOOK_SECRET?.trim() || '';
+  },
+  get saspayBaseUrl(): string {
+    return (process.env.SASPAY_BASE_URL?.trim() || 'https://api.saspay.me/api/v1').replace(/\/+$/, '');
+  },
 };
+

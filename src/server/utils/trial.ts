@@ -27,16 +27,29 @@ export function computeDefaultTrialWindow(
   };
 }
 
+export type UserPlanId = 'trial' | 'starter' | 'pro' | 'enterprise';
+
+export function hasActivePaidPlan(
+  input: { planId?: string; planExpiresAt?: Date | null },
+  now = new Date()
+): boolean {
+  if (!input.planId || input.planId === 'trial') return false;
+  if (!input.planExpiresAt) return true;
+  return input.planExpiresAt.getTime() > now.getTime();
+}
+
 export function computeUserTrialState(
   input: {
     roleName?: string;
+    planId?: string;
+    planExpiresAt?: Date | null;
     trialStartedAt: Date;
     trialEndsAt: Date;
     trialStatus: TrialStatus;
   },
   now = new Date()
 ): UserTrialState {
-  if (input.roleName === 'admin' || input.trialStatus === 'exempt') {
+  if (input.roleName === 'admin' || input.trialStatus === 'exempt' || hasActivePaidPlan(input, now)) {
     return {
       status: 'exempt',
       startedAt: input.trialStartedAt,
@@ -58,3 +71,4 @@ export function computeUserTrialState(
     isExpired,
   };
 }
+

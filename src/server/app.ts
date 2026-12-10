@@ -134,7 +134,14 @@ export function createApp(options?: { serveSpa?: boolean }) {
   });
 
   app.use(cookieParser());
-  app.use(express.json({ limit: '2mb' }));
+  app.use(
+    express.json({
+      limit: '2mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
   app.use(express.urlencoded({ extended: false, limit: '256kb' }));
 
   app.use(createRouter());

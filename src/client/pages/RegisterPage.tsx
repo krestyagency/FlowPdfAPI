@@ -40,12 +40,16 @@ export function RegisterPage() {
         'Compte créé avec succès',
         'success',
         selectedPlanInfo
-          ? `${selectedPlanInfo.name} sélectionnée · Accès immédiat à votre espace.`
+          ? `${selectedPlanInfo.name} sélectionnée · Finalisez votre paiement via SasPay.`
           : user.role === 'admin'
             ? 'Compte administrateur activé · Accès permanent sans essai limité.'
             : 'Essai gratuit de 7 jours activé · Modèles de démarrage ajoutés.'
       );
-      navigate('/dashboard', true);
+      if (selectedPlanId === 'starter' || selectedPlanId === 'pro') {
+        navigate(`/dashboard/settings?subscribe=${selectedPlanId}#billing`, true);
+      } else {
+        navigate('/dashboard', true);
+      }
     } catch (err) {
       const msg = err instanceof ApiClientError ? err.message : 'Impossible de créer le compte.';
       setError(msg);
@@ -94,7 +98,7 @@ export function RegisterPage() {
             {selectedPlanInfo && (
               <AlertBanner variant="info" className="mt-5">
                 Offre sélectionnée : <strong>{selectedPlanInfo.name}</strong> ({selectedPlanInfo.price}) —
-                facturation en ligne bientôt activée, votre espace est accessible dès maintenant.
+                créez votre compte puis réglez en ligne via SasPay (Mobile Money ou carte).
               </AlertBanner>
             )}
 

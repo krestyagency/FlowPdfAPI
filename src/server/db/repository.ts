@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { and, count, desc, eq, gte, ilike, isNotNull, lt, ne, or, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, gte, ilike, isNotNull, isNull, lt, ne, or, type SQL } from 'drizzle-orm';
 import { getDb, isDatabaseConfigured } from './index.ts';
 import { ensureMigrationsApplied } from './migrate.ts';
 import {
@@ -9,6 +9,8 @@ import {
   auditLogs,
   batchJobs,
   generations,
+  paymentTransactions,
+  paymentWebhookEvents,
   roles,
   templates,
   users,
@@ -17,7 +19,7 @@ import {
 } from './schema.ts';
 import { INITIAL_USER_STARTER_SLUGS, STARTER_TEMPLATES } from './seedDefaults.ts';
 import { env } from '../config/env.ts';
-import { computeDefaultTrialWindow, type TrialStatus } from '../utils/trial.ts';
+import { computeDefaultTrialWindow, type TrialStatus, type UserPlanId } from '../utils/trial.ts';
 
 export type RoleName = 'admin' | 'user';
 
@@ -34,6 +36,8 @@ export interface UserRecord {
   isActive: boolean;
   mustChangePassword: boolean;
   monthlyQuota: number;
+  planId: UserPlanId;
+  planExpiresAt: Date | null;
   trialStartedAt: Date;
   trialEndsAt: Date;
   trialStatus: TrialStatus;
@@ -161,6 +165,36 @@ export interface BatchJobRecord {
   updatedAt: Date;
 }
 
+export type PaymentFlowType = 'checkout_session' | 'softpay';
+export type PaymentStatus = 'CREATED' | 'PENDING' | 'SUCCESS' | 'FAILED' | 'CANCELLED' | 'EXPIRED';
+
+export interface PaymentTransactionRecord {
+  id: string;
+  userId: string;
+  provider: string;
+  flowType: PaymentFlowType;
+  planId: 'starter' | 'pro';
+  idempotencyKey: string;
+  saspayPaymentId: string | null;
+  saspaySessionId: string | null;
+  checkoutUrl: string;
+  status: PaymentStatus;
+  amount: string;
+  charged: string | null;
+  netAmount: string | null;
+  feeChargeMode: string | null;
+  currency: string;
+  country: string;
+  network: string;
+  customerEmail: string;
+  lastErrorCode: string | null;
+  lastErrorMessage: string | null;
+  metadata: Record<string, unknown>;
+  fulfilledAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface FlowPdfRepository {
   countUsers(): Promise<number>;
   findUserByEmail(email: string): Promise<UserRecord | null>;
@@ -175,6 +209,8 @@ export interface FlowPdfRepository {
     avatarUrl?: string;
     roleName: RoleName;
     monthlyQuota: number;
+    planId?: UserPlanId;
+    planExpiresAt?: Date | null;
     mustChangePassword?: boolean;
     trialStartedAt?: Date;
     trialEndsAt?: Date;
@@ -192,6 +228,8 @@ export interface FlowPdfRepository {
       isActive: boolean;
       mustChangePassword: boolean;
       monthlyQuota: number;
+      planId: UserPlanId;
+      planExpiresAt: Date | null;
       trialStartedAt: Date;
       trialEndsAt: Date;
       trialStatus: TrialStatus;
@@ -318,6 +356,79 @@ export interface FlowPdfRepository {
   ): Promise<BatchJobRecord | null>;
   deleteBatchJob(id: string, userId: string): Promise<BatchJobRecord | null>;
 
+  createPaymentTransaction(input: {
+    userId: string;
+    provider?: string;
+    flowType: PaymentFlowType;
+    planId: 'starter' | 'pro';
+    idempotencyKey: string;
+    saspayPaymentId?: string | null;
+    saspaySessionId?: string | null;
+    checkoutUrl?: string;
+    status?: PaymentStatus;
+    amount: string;
+    charged?: string | null;
+    netAmount?: string | null;
+    feeChargeMode?: string | null;
+    currency: string;
+    country?: string;
+    network?: string;
+    customerEmail?: string;
+    lastErrorCode?: string | null;
+    lastErrorMessage?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<PaymentTransactionRecord>;
+  findPaymentTransactionById(id: string): Promise<PaymentTransactionRecord | null>;
+  findPaymentTransactionByIdempotencyKey(
+    idempotencyKey: string
+  ): Promise<PaymentTransactionRecord | null>;
+  findPaymentTransactionBySasPayPaymentId(
+    saspayPaymentId: string
+  ): Promise<PaymentTransactionRecord | null>;
+  findPaymentTransactionBySasPaySessionId(
+    saspaySessionId: string
+  ): Promise<PaymentTransactionRecord | null>;
+  listPaymentTransactionsByUser(
+    userId: string,
+    limit?: number
+  ): Promise<PaymentTransactionRecord[]>;
+  updatePaymentTransaction(
+    id: string,
+    patch: Partial<{
+      saspayPaymentId: string | null;
+      saspaySessionId: string | null;
+      checkoutUrl: string;
+      status: PaymentStatus;
+      charged: string | null;
+      netAmount: string | null;
+      feeChargeMode: string | null;
+      lastErrorCode: string | null;
+      lastErrorMessage: string | null;
+      metadata: Record<string, unknown>;
+    }>
+  ): Promise<PaymentTransactionRecord | null>;
+  markPaymentFulfilledAndUpgradeUser(input: {
+    transactionId: string;
+    saspayPaymentId?: string | null;
+    saspaySessionId?: string | null;
+    charged?: string | null;
+    netAmount?: string | null;
+    feeChargeMode?: string | null;
+    planId: 'starter' | 'pro';
+    monthlyQuota: number;
+    planDurationDays: number;
+  }): Promise<{
+    fulfilledNow: boolean;
+    transaction: PaymentTransactionRecord | null;
+    user: UserRecord | null;
+  }>;
+  recordWebhookEventOnce(input: {
+    eventKey: string;
+    eventType: string;
+    saspayPaymentId?: string | null;
+    payload: Record<string, unknown>;
+  }): Promise<boolean>;
+
   getSystemStats(): Promise<{
     totalUsers: number;
     activeUsers: number;
@@ -385,6 +496,10 @@ class PostgresRepository implements FlowPdfRepository {
   private mapUserRow(u: typeof users.$inferSelect, roleName: RoleName): UserRecord {
     const trialStatus: TrialStatus =
       u.trialStatus === 'expired' || u.trialStatus === 'exempt' ? u.trialStatus : 'active';
+    const planId: UserPlanId =
+      u.planId === 'starter' || u.planId === 'pro' || u.planId === 'enterprise'
+        ? u.planId
+        : 'trial';
     return {
       id: u.id,
       email: u.email,
@@ -398,6 +513,8 @@ class PostgresRepository implements FlowPdfRepository {
       isActive: u.isActive,
       mustChangePassword: Boolean(u.mustChangePassword),
       monthlyQuota: u.monthlyQuota,
+      planId,
+      planExpiresAt: u.planExpiresAt ?? null,
       trialStartedAt: u.trialStartedAt ?? u.createdAt,
       trialEndsAt:
         u.trialEndsAt ?? new Date((u.createdAt ?? new Date()).getTime() + 7 * 24 * 60 * 60 * 1000),
@@ -455,6 +572,8 @@ class PostgresRepository implements FlowPdfRepository {
     avatarUrl?: string;
     roleName: RoleName;
     monthlyQuota: number;
+    planId?: UserPlanId;
+    planExpiresAt?: Date | null;
     mustChangePassword?: boolean;
     trialStartedAt?: Date;
     trialEndsAt?: Date;
@@ -476,6 +595,8 @@ class PostgresRepository implements FlowPdfRepository {
         isActive: true,
         mustChangePassword: input.mustChangePassword ?? false,
         monthlyQuota: input.monthlyQuota,
+        planId: input.planId ?? 'trial',
+        planExpiresAt: input.planExpiresAt ?? null,
         trialStartedAt: input.trialStartedAt ?? defaults.trialStartedAt,
         trialEndsAt: input.trialEndsAt ?? defaults.trialEndsAt,
         trialStatus: input.trialStatus ?? defaults.trialStatus,
@@ -496,6 +617,8 @@ class PostgresRepository implements FlowPdfRepository {
       isActive: boolean;
       mustChangePassword: boolean;
       monthlyQuota: number;
+      planId: UserPlanId;
+      planExpiresAt: Date | null;
       trialStartedAt: Date;
       trialEndsAt: Date;
       trialStatus: TrialStatus;
@@ -512,6 +635,8 @@ class PostgresRepository implements FlowPdfRepository {
     if (patch.isActive !== undefined) updateValues.isActive = patch.isActive;
     if (patch.mustChangePassword !== undefined) updateValues.mustChangePassword = patch.mustChangePassword;
     if (patch.monthlyQuota !== undefined) updateValues.monthlyQuota = patch.monthlyQuota;
+    if (patch.planId !== undefined) updateValues.planId = patch.planId;
+    if (patch.planExpiresAt !== undefined) updateValues.planExpiresAt = patch.planExpiresAt;
     if (patch.trialStartedAt !== undefined) updateValues.trialStartedAt = patch.trialStartedAt;
     if (patch.trialEndsAt !== undefined) updateValues.trialEndsAt = patch.trialEndsAt;
     if (patch.trialStatus !== undefined) updateValues.trialStatus = patch.trialStatus;
@@ -1055,6 +1180,285 @@ class PostgresRepository implements FlowPdfRepository {
     return deleted[0] ? this.mapBatchRow(deleted[0]) : null;
   }
 
+  private mapPaymentRow(row: typeof paymentTransactions.$inferSelect): PaymentTransactionRecord {
+    return {
+      id: row.id,
+      userId: row.userId,
+      provider: row.provider,
+      flowType: row.flowType === 'softpay' ? 'softpay' : 'checkout_session',
+      planId: row.planId === 'pro' ? 'pro' : 'starter',
+      idempotencyKey: row.idempotencyKey,
+      saspayPaymentId: row.saspayPaymentId ?? null,
+      saspaySessionId: row.saspaySessionId ?? null,
+      checkoutUrl: row.checkoutUrl || '',
+      status: (row.status as PaymentStatus) || 'CREATED',
+      amount: row.amount,
+      charged: row.charged ?? null,
+      netAmount: row.netAmount ?? null,
+      feeChargeMode: row.feeChargeMode ?? null,
+      currency: row.currency,
+      country: row.country || '',
+      network: row.network || '',
+      customerEmail: row.customerEmail || '',
+      lastErrorCode: row.lastErrorCode ?? null,
+      lastErrorMessage: row.lastErrorMessage ?? null,
+      metadata: row.metadata || {},
+      fulfilledAt: row.fulfilledAt ?? null,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    };
+  }
+
+  async createPaymentTransaction(input: {
+    userId: string;
+    provider?: string;
+    flowType: PaymentFlowType;
+    planId: 'starter' | 'pro';
+    idempotencyKey: string;
+    saspayPaymentId?: string | null;
+    saspaySessionId?: string | null;
+    checkoutUrl?: string;
+    status?: PaymentStatus;
+    amount: string;
+    charged?: string | null;
+    netAmount?: string | null;
+    feeChargeMode?: string | null;
+    currency: string;
+    country?: string;
+    network?: string;
+    customerEmail?: string;
+    lastErrorCode?: string | null;
+    lastErrorMessage?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<PaymentTransactionRecord> {
+    await ensureMigrationsApplied();
+    const [inserted] = await this.db
+      .insert(paymentTransactions)
+      .values({
+        userId: input.userId,
+        provider: input.provider || 'saspay',
+        flowType: input.flowType,
+        planId: input.planId,
+        idempotencyKey: input.idempotencyKey,
+        saspayPaymentId: input.saspayPaymentId ?? null,
+        saspaySessionId: input.saspaySessionId ?? null,
+        checkoutUrl: input.checkoutUrl || '',
+        status: input.status || 'CREATED',
+        amount: input.amount,
+        charged: input.charged ?? null,
+        netAmount: input.netAmount ?? null,
+        feeChargeMode: input.feeChargeMode ?? null,
+        currency: input.currency,
+        country: input.country || '',
+        network: input.network || '',
+        customerEmail: input.customerEmail || '',
+        lastErrorCode: input.lastErrorCode ?? null,
+        lastErrorMessage: input.lastErrorMessage ?? null,
+        metadata: input.metadata ?? {},
+      })
+      .returning();
+    return this.mapPaymentRow(inserted);
+  }
+
+  async findPaymentTransactionById(id: string): Promise<PaymentTransactionRecord | null> {
+    await ensureMigrationsApplied();
+    const rows = await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, id))
+      .limit(1);
+    return rows[0] ? this.mapPaymentRow(rows[0]) : null;
+  }
+
+  async findPaymentTransactionByIdempotencyKey(
+    idempotencyKey: string
+  ): Promise<PaymentTransactionRecord | null> {
+    await ensureMigrationsApplied();
+    const rows = await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.idempotencyKey, idempotencyKey))
+      .limit(1);
+    return rows[0] ? this.mapPaymentRow(rows[0]) : null;
+  }
+
+  async findPaymentTransactionBySasPayPaymentId(
+    saspayPaymentId: string
+  ): Promise<PaymentTransactionRecord | null> {
+    await ensureMigrationsApplied();
+    const rows = await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.saspayPaymentId, saspayPaymentId))
+      .limit(1);
+    return rows[0] ? this.mapPaymentRow(rows[0]) : null;
+  }
+
+  async findPaymentTransactionBySasPaySessionId(
+    saspaySessionId: string
+  ): Promise<PaymentTransactionRecord | null> {
+    await ensureMigrationsApplied();
+    const rows = await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.saspaySessionId, saspaySessionId))
+      .limit(1);
+    return rows[0] ? this.mapPaymentRow(rows[0]) : null;
+  }
+
+  async listPaymentTransactionsByUser(
+    userId: string,
+    limit = 30
+  ): Promise<PaymentTransactionRecord[]> {
+    await ensureMigrationsApplied();
+    const rows = await this.db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.userId, userId))
+      .orderBy(desc(paymentTransactions.createdAt))
+      .limit(limit);
+    return rows.map((r) => this.mapPaymentRow(r));
+  }
+
+  async updatePaymentTransaction(
+    id: string,
+    patch: Partial<{
+      saspayPaymentId: string | null;
+      saspaySessionId: string | null;
+      checkoutUrl: string;
+      status: PaymentStatus;
+      charged: string | null;
+      netAmount: string | null;
+      feeChargeMode: string | null;
+      lastErrorCode: string | null;
+      lastErrorMessage: string | null;
+      metadata: Record<string, unknown>;
+    }>
+  ): Promise<PaymentTransactionRecord | null> {
+    await ensureMigrationsApplied();
+    const [updated] = await this.db
+      .update(paymentTransactions)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(paymentTransactions.id, id))
+      .returning();
+    return updated ? this.mapPaymentRow(updated) : null;
+  }
+
+  async markPaymentFulfilledAndUpgradeUser(input: {
+    transactionId: string;
+    saspayPaymentId?: string | null;
+    saspaySessionId?: string | null;
+    charged?: string | null;
+    netAmount?: string | null;
+    feeChargeMode?: string | null;
+    planId: 'starter' | 'pro';
+    monthlyQuota: number;
+    planDurationDays: number;
+  }): Promise<{
+    fulfilledNow: boolean;
+    transaction: PaymentTransactionRecord | null;
+    user: UserRecord | null;
+  }> {
+    await ensureMigrationsApplied();
+    const result = await this.db.transaction(async (tx) => {
+      const now = new Date();
+      const [claimed] = await tx
+        .update(paymentTransactions)
+        .set({
+          status: 'SUCCESS',
+          fulfilledAt: now,
+          updatedAt: now,
+          ...(input.saspayPaymentId !== undefined ? { saspayPaymentId: input.saspayPaymentId } : {}),
+          ...(input.saspaySessionId !== undefined ? { saspaySessionId: input.saspaySessionId } : {}),
+          ...(input.charged !== undefined ? { charged: input.charged } : {}),
+          ...(input.netAmount !== undefined ? { netAmount: input.netAmount } : {}),
+          ...(input.feeChargeMode !== undefined ? { feeChargeMode: input.feeChargeMode } : {}),
+          lastErrorCode: null,
+          lastErrorMessage: null,
+        })
+        .where(
+          and(
+            eq(paymentTransactions.id, input.transactionId),
+            isNull(paymentTransactions.fulfilledAt)
+          )
+        )
+        .returning();
+
+      if (!claimed) {
+        const existingRows = await tx
+          .select()
+          .from(paymentTransactions)
+          .where(eq(paymentTransactions.id, input.transactionId))
+          .limit(1);
+        return {
+          fulfilledNow: false,
+          transaction: existingRows[0] ? this.mapPaymentRow(existingRows[0]) : null,
+          userId: existingRows[0]?.userId ?? null,
+        };
+      }
+
+      const [existingUser] = await tx
+        .select()
+        .from(users)
+        .where(eq(users.id, claimed.userId))
+        .limit(1);
+
+      if (existingUser) {
+        const baseTime =
+          existingUser.planId === input.planId &&
+          existingUser.planExpiresAt &&
+          existingUser.planExpiresAt.getTime() > now.getTime()
+            ? existingUser.planExpiresAt.getTime()
+            : now.getTime();
+        const nextExpiresAt = new Date(baseTime + input.planDurationDays * 24 * 60 * 60 * 1000);
+        const nextQuota = Math.max(existingUser.monthlyQuota, input.monthlyQuota);
+        await tx
+          .update(users)
+          .set({
+            planId: input.planId,
+            planExpiresAt: nextExpiresAt,
+            monthlyQuota: nextQuota,
+            trialStatus: 'exempt',
+            updatedAt: now,
+          })
+          .where(eq(users.id, claimed.userId));
+      }
+
+      return {
+        fulfilledNow: true,
+        transaction: this.mapPaymentRow(claimed),
+        userId: claimed.userId,
+      };
+    });
+
+    const user = result.userId ? await this.findUserById(result.userId) : null;
+    return {
+      fulfilledNow: result.fulfilledNow,
+      transaction: result.transaction,
+      user,
+    };
+  }
+
+  async recordWebhookEventOnce(input: {
+    eventKey: string;
+    eventType: string;
+    saspayPaymentId?: string | null;
+    payload: Record<string, unknown>;
+  }): Promise<boolean> {
+    await ensureMigrationsApplied();
+    const inserted = await this.db
+      .insert(paymentWebhookEvents)
+      .values({
+        eventKey: input.eventKey,
+        eventType: input.eventType,
+        saspayPaymentId: input.saspayPaymentId ?? null,
+        payload: input.payload,
+      })
+      .onConflictDoNothing({ target: paymentWebhookEvents.eventKey })
+      .returning({ id: paymentWebhookEvents.id });
+    return inserted.length > 0;
+  }
+
   async getSystemStats() {
     const [uRow] = await this.db.select({ value: count() }).from(users);
     const [auRow] = await this.db
@@ -1074,6 +1478,15 @@ class PostgresRepository implements FlowPdfRepository {
   }
 }
 
+interface WebhookEventMemoryRecord {
+  id: string;
+  eventKey: string;
+  eventType: string;
+  saspayPaymentId: string | null;
+  payload: Record<string, unknown>;
+  processedAt: Date;
+}
+
 interface LocalStoreData {
   users: UserRecord[];
   templates: TemplateRecord[];
@@ -1081,6 +1494,8 @@ interface LocalStoreData {
   apiKeys: ApiKeyRecord[];
   auditLogs: AuditLogRecord[];
   batchJobs?: BatchJobRecord[];
+  paymentTransactions?: PaymentTransactionRecord[];
+  paymentWebhookEvents?: WebhookEventMemoryRecord[];
 }
 
 export class LocalFallbackRepository implements FlowPdfRepository {
@@ -1092,6 +1507,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     apiKeys: [],
     auditLogs: [],
     batchJobs: [],
+    paymentTransactions: [],
+    paymentWebhookEvents: [],
   };
   private loaded = false;
 
@@ -1121,6 +1538,7 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       this.data = {
         users: (parsed.users || []).map((u) => {
           const revived = this.reviveDates(u, [
+            'planExpiresAt',
             'trialStartedAt',
             'trialEndsAt',
             'createdAt',
@@ -1132,6 +1550,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
             passwordHash: revived.passwordHash ?? null,
             googleId: revived.googleId ?? null,
             avatarUrl: revived.avatarUrl || '',
+            planId: revived.planId || 'trial',
+            planExpiresAt: revived.planExpiresAt ?? null,
             trialStartedAt: fallbackStart,
             trialEndsAt:
               revived.trialEndsAt || new Date(fallbackStart.getTime() + 7 * 24 * 60 * 60 * 1000),
@@ -1156,6 +1576,12 @@ export class LocalFallbackRepository implements FlowPdfRepository {
         auditLogs: (parsed.auditLogs || []).map((a) => this.reviveDates(a, ['createdAt'])),
         batchJobs: (parsed.batchJobs || []).map((b) =>
           this.reviveDates(b, ['expiresAt', 'completedAt', 'createdAt', 'updatedAt'])
+        ),
+        paymentTransactions: (parsed.paymentTransactions || []).map((p) =>
+          this.reviveDates(p, ['fulfilledAt', 'createdAt', 'updatedAt'])
+        ),
+        paymentWebhookEvents: (parsed.paymentWebhookEvents || []).map((w) =>
+          this.reviveDates(w, ['processedAt'])
         ),
       };
     } catch {
@@ -1199,6 +1625,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     avatarUrl?: string;
     roleName: RoleName;
     monthlyQuota: number;
+    planId?: UserPlanId;
+    planExpiresAt?: Date | null;
     mustChangePassword?: boolean;
     trialStartedAt?: Date;
     trialEndsAt?: Date;
@@ -1224,6 +1652,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       isActive: true,
       mustChangePassword: input.mustChangePassword ?? false,
       monthlyQuota: input.monthlyQuota,
+      planId: input.planId ?? 'trial',
+      planExpiresAt: input.planExpiresAt ?? null,
       trialStartedAt: input.trialStartedAt ?? defaults.trialStartedAt,
       trialEndsAt: input.trialEndsAt ?? defaults.trialEndsAt,
       trialStatus: input.trialStatus ?? defaults.trialStatus,
@@ -1247,6 +1677,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
       isActive: boolean;
       mustChangePassword: boolean;
       monthlyQuota: number;
+      planId: UserPlanId;
+      planExpiresAt: Date | null;
       trialStartedAt: Date;
       trialEndsAt: Date;
       trialStatus: TrialStatus;
@@ -1267,6 +1699,8 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     if (patch.isActive !== undefined) user.isActive = patch.isActive;
     if (patch.mustChangePassword !== undefined) user.mustChangePassword = patch.mustChangePassword;
     if (patch.monthlyQuota !== undefined) user.monthlyQuota = patch.monthlyQuota;
+    if (patch.planId !== undefined) user.planId = patch.planId;
+    if (patch.planExpiresAt !== undefined) user.planExpiresAt = patch.planExpiresAt;
     if (patch.trialStartedAt !== undefined) user.trialStartedAt = patch.trialStartedAt;
     if (patch.trialEndsAt !== undefined) user.trialEndsAt = patch.trialEndsAt;
     if (patch.trialStatus !== undefined) user.trialStatus = patch.trialStatus;
@@ -1726,6 +2160,208 @@ export class LocalFallbackRepository implements FlowPdfRepository {
     const [removed] = this.data.batchJobs.splice(idx, 1);
     await this.persist();
     return removed;
+  }
+
+  async createPaymentTransaction(input: {
+    userId: string;
+    provider?: string;
+    flowType: PaymentFlowType;
+    planId: 'starter' | 'pro';
+    idempotencyKey: string;
+    saspayPaymentId?: string | null;
+    saspaySessionId?: string | null;
+    checkoutUrl?: string;
+    status?: PaymentStatus;
+    amount: string;
+    charged?: string | null;
+    netAmount?: string | null;
+    feeChargeMode?: string | null;
+    currency: string;
+    country?: string;
+    network?: string;
+    customerEmail?: string;
+    lastErrorCode?: string | null;
+    lastErrorMessage?: string | null;
+    metadata?: Record<string, unknown>;
+  }): Promise<PaymentTransactionRecord> {
+    await this.ensureLoaded();
+    if (!this.data.paymentTransactions) this.data.paymentTransactions = [];
+    const now = new Date();
+    const tx: PaymentTransactionRecord = {
+      id: crypto.randomUUID(),
+      userId: input.userId,
+      provider: input.provider || 'saspay',
+      flowType: input.flowType,
+      planId: input.planId,
+      idempotencyKey: input.idempotencyKey,
+      saspayPaymentId: input.saspayPaymentId ?? null,
+      saspaySessionId: input.saspaySessionId ?? null,
+      checkoutUrl: input.checkoutUrl || '',
+      status: input.status || 'CREATED',
+      amount: input.amount,
+      charged: input.charged ?? null,
+      netAmount: input.netAmount ?? null,
+      feeChargeMode: input.feeChargeMode ?? null,
+      currency: input.currency,
+      country: input.country || '',
+      network: input.network || '',
+      customerEmail: input.customerEmail || '',
+      lastErrorCode: input.lastErrorCode ?? null,
+      lastErrorMessage: input.lastErrorMessage ?? null,
+      metadata: input.metadata ?? {},
+      fulfilledAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data.paymentTransactions.push(tx);
+    await this.persist();
+    return tx;
+  }
+
+  async findPaymentTransactionById(id: string): Promise<PaymentTransactionRecord | null> {
+    await this.ensureLoaded();
+    return (this.data.paymentTransactions || []).find((t) => t.id === id) ?? null;
+  }
+
+  async findPaymentTransactionByIdempotencyKey(
+    idempotencyKey: string
+  ): Promise<PaymentTransactionRecord | null> {
+    await this.ensureLoaded();
+    return (
+      (this.data.paymentTransactions || []).find((t) => t.idempotencyKey === idempotencyKey) ?? null
+    );
+  }
+
+  async findPaymentTransactionBySasPayPaymentId(
+    saspayPaymentId: string
+  ): Promise<PaymentTransactionRecord | null> {
+    await this.ensureLoaded();
+    return (
+      (this.data.paymentTransactions || []).find((t) => t.saspayPaymentId === saspayPaymentId) ??
+      null
+    );
+  }
+
+  async findPaymentTransactionBySasPaySessionId(
+    saspaySessionId: string
+  ): Promise<PaymentTransactionRecord | null> {
+    await this.ensureLoaded();
+    return (
+      (this.data.paymentTransactions || []).find((t) => t.saspaySessionId === saspaySessionId) ??
+      null
+    );
+  }
+
+  async listPaymentTransactionsByUser(
+    userId: string,
+    limit = 30
+  ): Promise<PaymentTransactionRecord[]> {
+    await this.ensureLoaded();
+    return (this.data.paymentTransactions || [])
+      .filter((t) => t.userId === userId)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit);
+  }
+
+  async updatePaymentTransaction(
+    id: string,
+    patch: Partial<{
+      saspayPaymentId: string | null;
+      saspaySessionId: string | null;
+      checkoutUrl: string;
+      status: PaymentStatus;
+      charged: string | null;
+      netAmount: string | null;
+      feeChargeMode: string | null;
+      lastErrorCode: string | null;
+      lastErrorMessage: string | null;
+      metadata: Record<string, unknown>;
+    }>
+  ): Promise<PaymentTransactionRecord | null> {
+    await this.ensureLoaded();
+    const tx = (this.data.paymentTransactions || []).find((t) => t.id === id);
+    if (!tx) return null;
+    Object.assign(tx, patch, { updatedAt: new Date() });
+    await this.persist();
+    return tx;
+  }
+
+  async markPaymentFulfilledAndUpgradeUser(input: {
+    transactionId: string;
+    saspayPaymentId?: string | null;
+    saspaySessionId?: string | null;
+    charged?: string | null;
+    netAmount?: string | null;
+    feeChargeMode?: string | null;
+    planId: 'starter' | 'pro';
+    monthlyQuota: number;
+    planDurationDays: number;
+  }): Promise<{
+    fulfilledNow: boolean;
+    transaction: PaymentTransactionRecord | null;
+    user: UserRecord | null;
+  }> {
+    await this.ensureLoaded();
+    const tx = (this.data.paymentTransactions || []).find((t) => t.id === input.transactionId);
+    if (!tx) {
+      return { fulfilledNow: false, transaction: null, user: null };
+    }
+    if (tx.fulfilledAt) {
+      const existingUser = await this.findUserById(tx.userId);
+      return { fulfilledNow: false, transaction: tx, user: existingUser };
+    }
+    const now = new Date();
+    tx.status = 'SUCCESS';
+    tx.fulfilledAt = now;
+    tx.updatedAt = now;
+    if (input.saspayPaymentId !== undefined) tx.saspayPaymentId = input.saspayPaymentId;
+    if (input.saspaySessionId !== undefined) tx.saspaySessionId = input.saspaySessionId;
+    if (input.charged !== undefined) tx.charged = input.charged;
+    if (input.netAmount !== undefined) tx.netAmount = input.netAmount;
+    if (input.feeChargeMode !== undefined) tx.feeChargeMode = input.feeChargeMode;
+    tx.lastErrorCode = null;
+    tx.lastErrorMessage = null;
+
+    const user = this.data.users.find((u) => u.id === tx.userId) ?? null;
+    if (user) {
+      const baseTime =
+        user.planId === input.planId &&
+        user.planExpiresAt &&
+        user.planExpiresAt.getTime() > now.getTime()
+          ? user.planExpiresAt.getTime()
+          : now.getTime();
+      user.planId = input.planId;
+      user.planExpiresAt = new Date(baseTime + input.planDurationDays * 24 * 60 * 60 * 1000);
+      user.monthlyQuota = Math.max(user.monthlyQuota, input.monthlyQuota);
+      user.trialStatus = 'exempt';
+      user.updatedAt = now;
+    }
+
+    await this.persist();
+    return { fulfilledNow: true, transaction: tx, user };
+  }
+
+  async recordWebhookEventOnce(input: {
+    eventKey: string;
+    eventType: string;
+    saspayPaymentId?: string | null;
+    payload: Record<string, unknown>;
+  }): Promise<boolean> {
+    await this.ensureLoaded();
+    if (!this.data.paymentWebhookEvents) this.data.paymentWebhookEvents = [];
+    if (this.data.paymentWebhookEvents.some((e) => e.eventKey === input.eventKey)) {
+      return false;
+    }
+    this.data.paymentWebhookEvents.push({
+      id: crypto.randomUUID(),
+      eventKey: input.eventKey,
+      eventType: input.eventType,
+      saspayPaymentId: input.saspayPaymentId ?? null,
+      payload: input.payload,
+      processedAt: new Date(),
+    });
+    await this.persist();
+    return true;
   }
 
   async getSystemStats() {

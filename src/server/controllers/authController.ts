@@ -38,6 +38,8 @@ function serializeUser(user: UserRecord, monthlyUsed?: number) {
     hasPassword: Boolean(user.passwordHash && user.passwordHash !== OPEN_ACCESS_PASSWORD_MARKER),
     googleLinked: Boolean(user.googleId),
     monthlyQuota: user.monthlyQuota,
+    planId: user.planId || 'trial',
+    planExpiresAt: user.planExpiresAt ?? null,
     ...(monthlyUsed !== undefined ? { monthlyUsed } : {}),
     trial: computeUserTrialState(user),
     createdAt: user.createdAt,

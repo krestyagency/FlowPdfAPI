@@ -48,6 +48,17 @@ import {
 import { requireAdmin, requireAuth } from '../middleware/auth.ts';
 import { createRateLimiter } from '../middleware/rateLimit.ts';
 import {
+  cancelSasPayCheckout,
+  confirmSasPayOtp,
+  getSasPayOptions,
+  getSasPayStatus,
+  handleSasPayWebhook,
+  initiateSasPayPayment,
+  listMyPayments,
+  retrySasPayPayment,
+  verifySasPayPayment,
+} from '../controllers/paymentController.ts';
+import {
   adminUpdateUserSchema,
   changePasswordSchema,
   createApiKeySchema,
@@ -56,6 +67,8 @@ import {
   loginSchema,
   registerSchema,
   renameGenerationSchema,
+  saspayCheckoutSchema,
+  saspayConfirmOtpSchema,
   templateSchema,
   updateAvatarSchema,
   updateProfileSchema,
@@ -131,6 +144,27 @@ export function createRouter(): Router {
   router.post('/api/keys', requireAuth, validateBody(createApiKeySchema), createApiKey);
   router.delete('/api/keys/:id', requireAuth, revokeApiKey);
   router.delete('/api/keys/:id/permanent', requireAuth, deleteApiKey);
+
+  // Billing & SasPay payment routes
+  router.get('/api/payments/saspay/status', getSasPayStatus);
+  router.get('/api/payments/saspay/options', requireAuth, getSasPayOptions);
+  router.get('/api/payments/saspay', requireAuth, listMyPayments);
+  router.post(
+    '/api/payments/saspay',
+    requireAuth,
+    validateBody(saspayCheckoutSchema),
+    initiateSasPayPayment
+  );
+  router.post(
+    '/api/payments/saspay/:id/confirm-otp',
+    requireAuth,
+    validateBody(saspayConfirmOtpSchema),
+    confirmSasPayOtp
+  );
+  router.post('/api/payments/saspay/:id/retry', requireAuth, retrySasPayPayment);
+  router.get('/api/payments/saspay/:id/verify', requireAuth, verifySasPayPayment);
+  router.post('/api/payments/saspay/:id/cancel', requireAuth, cancelSasPayCheckout);
+  router.post('/api/payments/saspay/webhook', handleSasPayWebhook);
 
   // Admin routes
   router.get('/api/admin/overview', requireAuth, requireAdmin, getAdminOverview);

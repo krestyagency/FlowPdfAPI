@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Copy, Minus, X } from 'lucide-react';
 import { PRICING_FAQ } from '../../server/seo/seoConfig.ts';
 import { AppLink } from '../components/AppLink.tsx';
 import { PublicLayout } from '../components/PublicLayout.tsx';
+import { SasPayCheckoutModal } from '../components/SasPayCheckoutModal.tsx';
 import { AlertBanner, Button } from '../components/ui/Primitives.tsx';
 import { RevealText } from '../components/ui/RevealText.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
 import { useToast } from '../context/ToastContext.tsx';
+import { apiRequest } from '../lib/api.ts';
 import { useRouter } from '../lib/router.tsx';
+import type { SasPayPlanId, SasPayStatusResponse } from '../types.ts';
 
 interface PlanCard {
   id: string;
@@ -130,7 +133,15 @@ export function PricingPage() {
   const { notify } = useToast();
   const { navigate } = useRouter();
   const [selectedOfferModal, setSelectedOfferModal] = useState<PlanCard | null>(null);
+  const [checkoutPlanId, setCheckoutPlanId] = useState<SasPayPlanId | null>(null);
+  const [saspayStatus, setSaspayStatus] = useState<SasPayStatusResponse | null>(null);
   const trialTarget = user ? '/dashboard#overview' : '/register#register-form';
+
+  useEffect(() => {
+    apiRequest<SasPayStatusResponse>('/api/payments/saspay/status')
+      .then((res) => setSaspayStatus(res))
+      .catch(() => {});
+  }, []);
 
   const handlePlanAction = (plan: PlanCard) => {
     if (plan.actionType === 'trial') {
@@ -143,8 +154,10 @@ export function PricingPage() {
         navigate(`/register?plan=${plan.id}#register-form`);
         return;
       }
-      setSelectedOfferModal(plan);
-      return;
+      if (plan.id === 'starter' || plan.id === 'pro') {
+        setCheckoutPlanId(plan.id);
+        return;
+      }
     }
 
     setSelectedOfferModal(plan);
@@ -200,10 +213,15 @@ export function PricingPage() {
                   Votre compte administrateur dispose d’un accès complet sans période d’essai.
                   Les formules ci-dessous s’appliquent aux comptes utilisateurs standards.
                 </AlertBanner>
+              ) : saspayStatus?.configured ? (
+                <AlertBanner variant="info" title="Essai gratuit 7 jours · Paiement en ligne via SasPay">
+                  Démarrez gratuitement pendant 7 jours sans carte bancaire, ou passez directement à
+                  l’Offre de base ou professionnelle par Mobile Money et carte bancaire via SasPay.
+                </AlertBanner>
               ) : (
-                <AlertBanner variant="info" title="Essai gratuit actif · Paiement en ligne bientôt disponible">
-                  Aucun moyen de paiement n’est demandé aujourd’hui : votre compte bénéficie
-                  immédiatement de 7 jours d’essai gratuit avant l’activation de la facturation en ligne.
+                <AlertBanner variant="info" title="Essai gratuit 7 jours · Paiement sécurisé SasPay">
+                  Aucun moyen de paiement n’est demandé pour démarrer votre essai gratuit de 7 jours.
+                  Les formules payantes s’activent ensuite via Mobile Money ou carte bancaire avec SasPay.
                 </AlertBanner>
               )}
             </div>
@@ -508,22 +526,21 @@ export function PricingPage() {
               <Button variant="secondary" size="sm" onClick={() => setSelectedOfferModal(null)}>
                 Fermer
               </Button>
-              {user && selectedOfferModal.actionType === 'subscribe' && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedOfferModal(null);
-                    navigate('/dashboard#overview');
-                  }}
-                >
-                  <span>Aller au tableau de bord</span>
-                  <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-                </Button>
-              )}
             </div>
           </div>
         </div>
+      )}
+
+      {checkoutPlanId && (
+        <SasPayCheckoutModal
+          open={Boolean(checkoutPlanId)}
+          planId={checkoutPlanId}
+          onClose={() => setCheckoutPlanId(null)}
+          onSuccess={() => {
+            setCheckoutPlanId(null);
+            navigate('/dashboard/settings#billing');
+          }}
+        />
       )}
     </PublicLayout>
   );

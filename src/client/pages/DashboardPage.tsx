@@ -456,10 +456,10 @@ export function DashboardPage() {
               <Button
                 variant="primary"
                 size="sm"
-                onClick={() => navigate('/tarifs#plans')}
+                onClick={() => navigate('/dashboard/settings#billing')}
                 className="shrink-0"
               >
-                Voir les offres
+                Activer une offre
               </Button>
             </div>
           </AlertBanner>
@@ -476,6 +476,13 @@ export function DashboardPage() {
               {user?.role === 'admin' ? 'Administrateur' : 'Utilisateur'} ·{' '}
               {user?.role === 'admin' ? (
                 <span>Accès complet permanent (sans période d’essai)</span>
+              ) : user?.planId === 'pro' || user?.planId === 'starter' ? (
+                <span className="text-[#0F766E] font-medium">
+                  {user.planId === 'pro' ? 'Offre professionnelle active' : 'Offre de base active'}
+                  {user.planExpiresAt
+                    ? ` · renouvellement le ${new Date(user.planExpiresAt).toLocaleDateString('fr-FR')}`
+                    : ''}
+                </span>
               ) : user?.trial?.status === 'exempt' ? (
                 <span>Accès permanent (exempté d’essai)</span>
               ) : user?.trial ? (
