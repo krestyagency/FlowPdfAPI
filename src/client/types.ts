@@ -227,16 +227,20 @@ export interface SasPayNetworkOption {
   display_name?: string;
   requires_otp?: boolean;
   otp_required?: boolean;
+  otp_instructions?: string;
   currencies?: string[];
 }
 
 export interface SasPayCountryOption {
-  code: string;
+  code?: string;
+  iso_code?: string;
   name: string;
   currency?: string;
+  default_currency?: string;
   currencies?: string[];
   dial_code?: string;
   networks?: SasPayNetworkOption[];
   providers?: SasPayNetworkOption[];
 }
+
 

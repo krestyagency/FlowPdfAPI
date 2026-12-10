@@ -104,15 +104,17 @@ export function SasPayCheckoutModal({
       .then((res) => {
         if (cancelled) return;
         setConfigured(res.configured);
-        setCountries(res.countries || []);
-        if (res.countries?.length) {
-          const first = res.countries[0];
-          setCountry(first.code);
+        const list = res.countries || [];
+        setCountries(list);
+        if (list.length > 0) {
+          const first = list[0];
+          const firstCode = (first.code || first.iso_code || '').toUpperCase();
+          if (firstCode) setCountry(firstCode);
           const firstNets = first.networks || first.providers || [];
-          if (firstNets.length) {
+          if (firstNets.length > 0) {
             setNetwork(firstNets[0].code || firstNets[0].name || '');
           }
-          const ccy = first.currency || first.currencies?.[0];
+          const ccy = (first.currency || first.default_currency || first.currencies?.[0] || '').toUpperCase();
           if (ccy === 'XOF' || ccy === 'XAF' || ccy === 'USD') {
             setCurrency(ccy);
           }
@@ -138,7 +140,9 @@ export function SasPayCheckoutModal({
   }, [open, planId, clearPoll]);
 
   const selectedCountryObj = useMemo(
-    () => countries.find((c) => c.code === country) || null,
+    () =>
+      countries.find((c) => (c.code || c.iso_code || '').toUpperCase() === country.toUpperCase()) ||
+      null,
     [countries, country]
   );
 
@@ -152,6 +156,8 @@ export function SasPayCheckoutModal({
       if (!stillValid) {
         setNetwork(availableNetworks[0].code || availableNetworks[0].name || '');
       }
+    } else {
+      setNetwork('');
     }
   }, [availableNetworks, network]);
 
@@ -564,20 +570,38 @@ export function SasPayCheckoutModal({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label htmlFor="saspay-country" className="block text-xs font-medium text-[#274B51] mb-1.5">
-                              Pays
+                              Pays couverts ({countries.length})
                             </label>
                             {countries.length > 0 ? (
                               <select
                                 id="saspay-country"
                                 value={country}
-                                onChange={(e) => setCountry(e.target.value)}
+                                onChange={(e) => {
+                                  const nextCode = e.target.value.toUpperCase();
+                                  setCountry(nextCode);
+                                  const found = countries.find(
+                                    (c) => (c.code || c.iso_code || '').toUpperCase() === nextCode
+                                  );
+                                  const ccy = (
+                                    found?.currency ||
+                                    found?.default_currency ||
+                                    found?.currencies?.[0] ||
+                                    ''
+                                  ).toUpperCase();
+                                  if (ccy === 'XOF' || ccy === 'XAF' || ccy === 'USD') {
+                                    setCurrency(ccy);
+                                  }
+                                }}
                                 className={INPUT_CLASS}
                               >
-                                {countries.map((c) => (
-                                  <option key={c.code} value={c.code}>
-                                    {c.name} ({c.code})
-                                  </option>
-                                ))}
+                                {countries.map((c) => {
+                                  const code = (c.code || c.iso_code || '').toUpperCase();
+                                  return (
+                                    <option key={code || c.name} value={code}>
+                                      {c.name} ({code})
+                                    </option>
+                                  );
+                                })}
                               </select>
                             ) : (
                               <TextInput
@@ -587,14 +611,14 @@ export function SasPayCheckoutModal({
                                 maxLength={4}
                                 value={country}
                                 onChange={(e) => setCountry(e.target.value.toUpperCase())}
-                                placeholder="Ex: CI, SN, BJ"
+                                placeholder="Ex: CI, BJ, SN"
                               />
                             )}
                           </div>
 
                           <div>
                             <label htmlFor="saspay-network" className="block text-xs font-medium text-[#274B51] mb-1.5">
-                              Opérateur
+                              Opérateur Mobile Money
                             </label>
                             {availableNetworks.length > 0 ? (
                               <select
@@ -619,15 +643,21 @@ export function SasPayCheckoutModal({
                                 required
                                 value={network}
                                 onChange={(e) => setNetwork(e.target.value)}
-                                placeholder="Ex: WAVE, ORANGE, MTN"
+                                placeholder="Ex: mtn_bj, orange_ci, wave_sn"
                               />
                             )}
                           </div>
                         </div>
 
+                        {countries.length === 0 && (
+                          <AlertBanner variant="info">
+                            Aucun opérateur Mobile Money direct n’est retourné pour ce compte. Vous pouvez utiliser l’onglet <strong>Checkout hébergé</strong> ci-dessus.
+                          </AlertBanner>
+                        )}
+
                         <div>
                           <label htmlFor="saspay-phone" className="block text-xs font-medium text-[#274B51] mb-1.5">
-                            Numéro Mobile Money
+                            Numéro Mobile Money (format international)
                           </label>
                           <TextInput
                             id="saspay-phone"
@@ -641,17 +671,28 @@ export function SasPayCheckoutModal({
 
                         {(selectedNetworkObj?.requires_otp ||
                           selectedNetworkObj?.otp_required ||
-                          network.toUpperCase().includes('ORANGE')) && (
-                          <div>
-                            <label htmlFor="saspay-pre-otp" className="block text-xs font-medium text-[#274B51] mb-1.5">
-                              Code OTP de prépaiement (si requis par l’opérateur)
+                          network.toLowerCase().includes('orange')) && (
+                          <div className="space-y-1.5">
+                            {selectedNetworkObj?.otp_instructions && (
+                              <AlertBanner variant="info" title="Code OTP requis avant paiement">
+                                {selectedNetworkObj.otp_instructions}
+                              </AlertBanner>
+                            )}
+                            <label htmlFor="saspay-pre-otp" className="block text-xs font-medium text-[#274B51]">
+                              Code OTP de prépaiement{' '}
+                              {selectedNetworkObj?.requires_otp || selectedNetworkObj?.otp_required
+                                ? '(requis)'
+                                : '(optionnel selon opérateur)'}
                             </label>
                             <TextInput
                               id="saspay-pre-otp"
                               type="text"
+                              required={Boolean(
+                                selectedNetworkObj?.requires_otp || selectedNetworkObj?.otp_required
+                              )}
                               value={prepaymentOtp}
                               onChange={(e) => setPrepaymentOtp(e.target.value)}
-                              placeholder="Optionnel selon l’opérateur"
+                              placeholder="Saisissez le code généré sur votre téléphone"
                             />
                           </div>
                         )}

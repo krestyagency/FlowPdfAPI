@@ -116,54 +116,99 @@ export function normalizeSasPayStatus(raw: unknown): SasPayPaymentStatus {
 }
 
 export interface SasPayCountryNetwork {
+  id?: string;
+  country?: string;
   code?: string;
   name?: string;
   display_name?: string;
+  is_active?: boolean;
   requires_otp?: boolean;
   otp_required?: boolean;
+  otp_instructions?: string;
   flow?: string;
   currencies?: string[];
   [key: string]: unknown;
 }
 
 export interface SasPayCountryItem {
-  code: string;
+  id?: string;
+  iso_code?: string;
+  code?: string;
   name: string;
+  default_currency?: string;
   currency?: string;
   currencies?: string[];
+  is_active?: boolean;
   dial_code?: string;
   networks?: SasPayCountryNetwork[];
   providers?: SasPayCountryNetwork[];
   [key: string]: unknown;
 }
 
+export interface SasPayRateLeg {
+  available?: boolean;
+  is_custom?: boolean;
+  otp_required?: boolean;
+  otp_instructions?: string;
+  tiers?: Array<{
+    min_amount?: string;
+    max_amount?: string;
+    currency?: string;
+    percent?: string;
+    fixed?: string;
+    floor_amount?: string | null;
+    cap_amount?: string | null;
+    fee_charge_mode?: string;
+  }>;
+}
+
+export interface SasPayMyRateItem {
+  country_code: string;
+  country_name: string;
+  currency: string;
+  network_code: string;
+  network_name: string;
+  payin?: SasPayRateLeg;
+  payout?: SasPayRateLeg;
+  [key: string]: unknown;
+}
+
 export interface SasPayCheckoutSessionResponse {
   id?: string;
   session_id?: string;
+  slug?: string;
   checkout_url?: string;
   url?: string;
   status?: string;
-  expires_at?: string;
-  payment_id?: string;
+  expires_at?: string | null;
+  payment_id?: string | null;
+  transaction_id?: string | null;
   [key: string]: unknown;
 }
 
 export interface SasPayCheckoutSessionStatusResponse {
   id?: string;
   session_id?: string;
+  slug?: string;
   status?: string;
   payment_id?: string | null;
+  transaction_id?: string | null;
+  transaction_status?: string | null;
+  transaction_reference?: string | null;
   checkout_url?: string;
-  expires_at?: string;
+  expires_at?: string | null;
   [key: string]: unknown;
 }
 
 export interface SasPayPaymentResponse {
   id?: string;
   payment_id?: string;
+  reference?: string;
   status?: string;
   checkout_url?: string | null;
   amount?: string;
+  requested_amount?: string;
+  debited_amount?: string;
   charged?: string;
   net_amount?: string;
   fee_charge_mode?: string;
@@ -452,18 +497,47 @@ export class SasPayClient {
     return [];
   }
 
-  async getMyRates(): Promise<Record<string, unknown>> {
-    return this.request<Record<string, unknown>>('GET', '/pricing/my-rates/');
+  async getNetworks(pageSize = 100): Promise<SasPayCountryNetwork[]> {
+    const collected: SasPayCountryNetwork[] = [];
+    for (let page = 1; page <= 5; page += 1) {
+      const res = await this.request<
+        | SasPayCountryNetwork[]
+        | { results?: SasPayCountryNetwork[]; next?: string | null }
+      >('GET', `/networks/?page=${page}&page_size=${pageSize}`);
+
+      if (Array.isArray(res)) {
+        collected.push(...res);
+        break;
+      }
+      if (res && Array.isArray(res.results)) {
+        collected.push(...res.results);
+      }
+      if (!res || !res.next) {
+        break;
+      }
+    }
+    return collected;
+  }
+
+  async getMyRates(): Promise<SasPayMyRateItem[]> {
+    const res = await this.request<
+      SasPayMyRateItem[] | { results?: SasPayMyRateItem[]; rates?: SasPayMyRateItem[] }
+    >('GET', '/pricing/my-rates/');
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.results)) return res.results;
+    if (res && Array.isArray(res.rates)) return res.rates;
+    return [];
   }
 
   async createCheckoutSession(payload: {
     amount: string;
     currency: string;
-    description: string;
-    customer_email?: string;
-    customer_name?: string;
+    description?: string;
+    country?: string;
+    customer_email: string;
+    customer_name: string;
+    customer_phone?: string;
     return_url?: string;
-    cancel_url?: string;
     metadata?: Record<string, unknown>;
   }): Promise<SasPayCheckoutSessionResponse> {
     const amount = assertDecimalAmountString(payload.amount);
@@ -496,12 +570,14 @@ export class SasPayClient {
       currency: string;
       country: string;
       network: string;
-      phone_number?: string;
-      customer_email?: string;
-      customer_name?: string;
+      customer: {
+        email: string;
+        first_name: string;
+        last_name: string;
+        phone: string;
+      };
       description?: string;
       otp?: string;
-      return_url?: string;
       metadata?: Record<string, unknown>;
     },
     idempotencyKey: string

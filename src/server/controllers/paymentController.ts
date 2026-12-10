@@ -80,10 +80,12 @@ async function verifyAndMaybeFulfillTransaction(
   if (current.flowType === 'checkout_session' && !current.saspayPaymentId && current.saspaySessionId) {
     const sessionStatus = await client.getCheckoutSessionStatus(current.saspaySessionId);
     const discoveredPaymentId =
-      typeof sessionStatus.payment_id === 'string' && sessionStatus.payment_id.trim()
-        ? sessionStatus.payment_id.trim()
-        : null;
-    const normalizedSessionStatus = normalizeSasPayStatus(sessionStatus.status);
+      (typeof sessionStatus.transaction_id === 'string' && sessionStatus.transaction_id.trim()) ||
+      (typeof sessionStatus.payment_id === 'string' && sessionStatus.payment_id.trim()) ||
+      null;
+    const normalizedSessionStatus = normalizeSasPayStatus(
+      sessionStatus.transaction_status || sessionStatus.status
+    );
 
     if (discoveredPaymentId) {
       const updated = await repo.updatePaymentTransaction(current.id, {
@@ -113,8 +115,11 @@ async function verifyAndMaybeFulfillTransaction(
   // Strictement conforme aux règles SasPay : ne livrer que lorsque GET /payments/{id}/verify/ renvoie SUCCESS.
   const verification = await client.verifyPayment(current.saspayPaymentId);
   const verifiedStatus = normalizeSasPayStatus(verification.status);
-  const charged = normalizeDecimalAmount(verification.charged) ?? current.charged;
-  const netAmount = normalizeDecimalAmount(verification.net_amount) ?? current.netAmount;
+  const charged =
+    normalizeDecimalAmount(verification.debited_amount ?? verification.charged) ?? current.charged;
+  const netAmount =
+    normalizeDecimalAmount(verification.net_amount ?? verification.requested_amount) ??
+    current.netAmount;
   const feeChargeMode =
     typeof verification.fee_charge_mode === 'string' && verification.fee_charge_mode
       ? verification.fee_charge_mode
@@ -210,15 +215,127 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
         res.json({
           configured: false,
           countries: [],
-          rates: null,
+          rates: [],
         });
         return;
       }
 
-      const [countries, rates] = await Promise.all([
-        client.getCountries(),
-        client.getMyRates().catch(() => null),
+      const [rates, rawCountries, rawNetworks] = await Promise.all([
+        client.getMyRates().catch(() => []),
+        client.getCountries().catch(() => []),
+        client.getNetworks().catch(() => []),
       ]);
+
+      type NormalizedCountry = {
+        code: string;
+        iso_code: string;
+        name: string;
+        currency: string;
+        currencies: string[];
+        networks: Array<{
+          code: string;
+          name: string;
+          display_name: string;
+          otp_required: boolean;
+          requires_otp: boolean;
+          otp_instructions: string;
+          currencies: string[];
+        }>;
+      };
+
+      const groupedByCountry = new Map<string, NormalizedCountry>();
+
+      // 1) Source principale : GET /pricing/my-rates/ (pays + réseaux réellement actifs pour ce marchand)
+      for (const rate of rates) {
+        if (rate.payin && rate.payin.available === false) continue;
+        const code = (rate.country_code || '').trim().toUpperCase();
+        const netCode = (rate.network_code || '').trim();
+        if (!code || !netCode) continue;
+
+        const currency = (rate.currency || 'XOF').trim().toUpperCase();
+        let entry = groupedByCountry.get(code);
+        if (!entry) {
+          entry = {
+            code,
+            iso_code: code,
+            name: rate.country_name || code,
+            currency,
+            currencies: [currency],
+            networks: [],
+          };
+          groupedByCountry.set(code, entry);
+        } else if (!entry.currencies.includes(currency)) {
+          entry.currencies.push(currency);
+        }
+
+        if (!entry.networks.some((n) => n.code === netCode)) {
+          const otpRequired = Boolean(rate.payin?.otp_required);
+          entry.networks.push({
+            code: netCode,
+            name: rate.network_name || netCode,
+            display_name: rate.network_name || netCode,
+            otp_required: otpRequired,
+            requires_otp: otpRequired,
+            otp_instructions: rate.payin?.otp_instructions || '',
+            currencies: [currency],
+          });
+        }
+      }
+
+      // 2) Fallback : croisement /countries/ + /networks/ si /pricing/my-rates/ ne renvoie rien
+      if (groupedByCountry.size === 0 && rawCountries.length > 0) {
+        const networksByCountryUuid = new Map<string, typeof rawNetworks>();
+        for (const net of rawNetworks) {
+          if (net.is_active === false || !net.country) continue;
+          const list = networksByCountryUuid.get(net.country) || [];
+          list.push(net);
+          networksByCountryUuid.set(net.country, list);
+        }
+
+        for (const c of rawCountries) {
+          if (c.is_active === false) continue;
+          const code = (c.iso_code || c.code || '').trim().toUpperCase();
+          if (!code) continue;
+
+          const embedded = c.networks || c.providers || [];
+          const joined = c.id ? networksByCountryUuid.get(c.id) || [] : [];
+          const combined = (embedded.length > 0 ? embedded : joined).filter(
+            (n) => n.is_active !== false && (n.code || n.name)
+          );
+
+          if (combined.length === 0) continue;
+
+          const currency = (c.default_currency || c.currency || c.currencies?.[0] || 'XOF')
+            .trim()
+            .toUpperCase();
+
+          groupedByCountry.set(code, {
+            code,
+            iso_code: code,
+            name: c.name || code,
+            currency,
+            currencies: c.currencies?.length ? c.currencies : [currency],
+            networks: combined.map((n) => {
+              const netCode = (n.code || n.name || '').trim();
+              const netName = (n.display_name || n.name || netCode).trim();
+              const otpRequired = Boolean(n.otp_required || n.requires_otp);
+              return {
+                code: netCode,
+                name: netName,
+                display_name: netName,
+                otp_required: otpRequired,
+                requires_otp: otpRequired,
+                otp_instructions: n.otp_instructions || '',
+                currencies: n.currencies?.length ? n.currencies : [currency],
+              };
+            }),
+          });
+        }
+      }
+
+      const countries = Array.from(groupedByCountry.values()).sort((a, b) =>
+        a.name.localeCompare(b.name, 'fr')
+      );
 
       res.json({
         configured: true,
@@ -311,7 +428,6 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
       });
 
       const returnUrl = `${env.appUrl}/dashboard/settings?payment_id=${encodeURIComponent(tx.id)}&saspay_return=1#billing`;
-      const cancelUrl = `${env.appUrl}/dashboard/settings?payment_id=${encodeURIComponent(tx.id)}&saspay_cancel=1#billing`;
 
       try {
         if (body.flowType === 'checkout_session') {
@@ -319,10 +435,10 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
             amount: resolved.amount,
             currency: resolved.currency,
             description: `FlowPDF API — ${plan.name} (1 mois · ${plan.monthlyQuota} PDF)`,
+            ...(body.country?.trim() ? { country: body.country.trim().toUpperCase() } : {}),
             customer_email: user.email,
-            customer_name: user.fullName,
+            customer_name: user.fullName || user.email.split('@')[0],
             return_url: returnUrl,
-            cancel_url: cancelUrl,
             metadata: {
               flowpdf_transaction_id: tx.id,
               flowpdf_user_id: user.id,
@@ -335,9 +451,9 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
             (typeof sessionRes.id === 'string' && sessionRes.id) ||
             null;
           const saspayPaymentId =
-            typeof sessionRes.payment_id === 'string' && sessionRes.payment_id
-              ? sessionRes.payment_id
-              : null;
+            (typeof sessionRes.transaction_id === 'string' && sessionRes.transaction_id) ||
+            (typeof sessionRes.payment_id === 'string' && sessionRes.payment_id) ||
+            null;
           const checkoutUrl =
             (typeof sessionRes.checkout_url === 'string' && sessionRes.checkout_url) ||
             (typeof sessionRes.url === 'string' && sessionRes.url) ||
@@ -351,18 +467,24 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
               status: normalizeSasPayStatus(sessionRes.status || 'PENDING'),
             })) || tx;
         } else {
+          const nameParts = (user.fullName || user.email.split('@')[0]).trim().split(/\s+/);
+          const firstName = nameParts[0] || 'Client';
+          const lastName = nameParts.slice(1).join(' ') || firstName;
+
           const softpayRes = await client.createSoftpayPayment(
             {
               amount: resolved.amount,
               currency: resolved.currency,
               country: (body.country || '').toUpperCase(),
               network: body.network || '',
-              phone_number: body.phoneNumber?.trim(),
-              customer_email: user.email,
-              customer_name: user.fullName,
+              customer: {
+                email: user.email,
+                first_name: firstName,
+                last_name: lastName,
+                phone: body.phoneNumber?.trim() || '',
+              },
               description: `FlowPDF API — ${plan.name} (1 mois)`,
               ...(body.otp?.trim() ? { otp: body.otp.trim() } : {}),
-              return_url: returnUrl,
               metadata: {
                 flowpdf_transaction_id: tx.id,
                 flowpdf_user_id: user.id,
@@ -391,8 +513,10 @@ export function createPaymentHandlers(getClient: () => SasPayClient = () => new 
               saspayPaymentId,
               checkoutUrl,
               status: normalizeSasPayStatus(softpayRes.status || 'PENDING'),
-              charged: normalizeDecimalAmount(softpayRes.charged),
-              netAmount: normalizeDecimalAmount(softpayRes.net_amount),
+              charged: normalizeDecimalAmount(softpayRes.debited_amount ?? softpayRes.charged),
+              netAmount: normalizeDecimalAmount(
+                softpayRes.net_amount ?? softpayRes.requested_amount
+              ),
               feeChargeMode:
                 typeof softpayRes.fee_charge_mode === 'string' ? softpayRes.fee_charge_mode : null,
               metadata: {

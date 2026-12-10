@@ -45,6 +45,7 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
     sessionStatus: 'PENDING',
     softpayCheckoutUrl: 'https://checkout.saspay.me/pay/sp_001',
     softpayStatus: 'PENDING',
+    myRatesEmpty: false,
   };
 
   function signWebhookPayload(rawJson: string, timestampSeconds: number, secret: string): string {
@@ -100,27 +101,143 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
           return;
         }
 
-        if (req.method === 'GET' && urlPath === '/countries/') {
+        if (req.method === 'GET' && urlPath.startsWith('/countries/')) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(
-            JSON.stringify([
-              {
-                code: 'CI',
-                name: 'Côte d’Ivoire',
-                currency: 'XOF',
-                networks: [
-                  { code: 'WAVE', name: 'Wave' },
-                  { code: 'ORANGE', name: 'Orange Money', requires_otp: true },
-                ],
-              },
-            ])
+            JSON.stringify({
+              results: [
+                {
+                  id: 'uuid-country-ci',
+                  iso_code: 'CI',
+                  name: "Côte d'Ivoire",
+                  default_currency: 'XOF',
+                  is_active: true,
+                },
+                {
+                  id: 'uuid-country-bj',
+                  iso_code: 'BJ',
+                  name: 'Bénin',
+                  default_currency: 'XOF',
+                  is_active: true,
+                },
+                {
+                  id: 'uuid-country-ad',
+                  iso_code: 'AD',
+                  name: 'Andorra',
+                  default_currency: 'EUR',
+                  is_active: true,
+                },
+                {
+                  id: 'uuid-country-fr',
+                  iso_code: 'FR',
+                  name: 'France',
+                  default_currency: 'EUR',
+                  is_active: false,
+                },
+              ],
+              next: null,
+            })
           );
           return;
         }
 
-        if (req.method === 'GET' && urlPath === '/pricing/my-rates/') {
+        if (req.method === 'GET' && urlPath.startsWith('/networks/')) {
           res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ fee_charge_mode: 'merchant', rate_percent: '2.50' }));
+          res.end(
+            JSON.stringify({
+              results: [
+                {
+                  id: 'uuid-net-wave-ci',
+                  country: 'uuid-country-ci',
+                  code: 'wave_ci',
+                  name: 'Wave Côte d’Ivoire',
+                  is_active: true,
+                },
+                {
+                  id: 'uuid-net-orange-ci',
+                  country: 'uuid-country-ci',
+                  code: 'orange_ci',
+                  name: 'Orange Money Côte d’Ivoire',
+                  otp_required: true,
+                  otp_instructions: 'Composez #144*82# sur votre téléphone Orange.',
+                  is_active: true,
+                },
+                {
+                  id: 'uuid-net-mtn-bj',
+                  country: 'uuid-country-bj',
+                  code: 'mtn_bj',
+                  name: 'MTN MoMo Bénin',
+                  is_active: true,
+                },
+                {
+                  id: 'uuid-net-inactive',
+                  country: 'uuid-country-ad',
+                  code: 'ad_none',
+                  name: 'Inactive Network',
+                  is_active: false,
+                },
+              ],
+              next: null,
+            })
+          );
+          return;
+        }
+
+        if (req.method === 'GET' && urlPath.startsWith('/pricing/my-rates/')) {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(
+            JSON.stringify(
+              saspayState.myRatesEmpty
+                ? []
+                : [
+                    {
+                      country_code: 'CI',
+                      country_name: "Côte d'Ivoire",
+                      currency: 'XOF',
+                      network_code: 'wave_ci',
+                      network_name: 'Wave Côte d’Ivoire',
+                      payin: {
+                        available: true,
+                        otp_required: false,
+                      },
+                    },
+                    {
+                      country_code: 'CI',
+                      country_name: "Côte d'Ivoire",
+                      currency: 'XOF',
+                      network_code: 'orange_ci',
+                      network_name: 'Orange Money Côte d’Ivoire',
+                      payin: {
+                        available: true,
+                        otp_required: true,
+                        otp_instructions: 'Composez #144*82# sur votre téléphone Orange.',
+                      },
+                    },
+                    {
+                      country_code: 'BJ',
+                      country_name: 'Bénin',
+                      currency: 'XOF',
+                      network_code: 'mtn_bj',
+                      network_name: 'MTN MoMo Bénin',
+                      payin: {
+                        available: true,
+                        otp_required: false,
+                      },
+                    },
+                    {
+                      country_code: 'SN',
+                      country_name: 'Sénégal',
+                      currency: 'XOF',
+                      network_code: 'wizall_sn',
+                      network_name: 'Wizall Sénégal',
+                      payin: {
+                        available: false,
+                        otp_required: true,
+                      },
+                    },
+                  ]
+            )
+          );
           return;
         }
 
@@ -140,9 +257,11 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(
             JSON.stringify({
-              session_id: 'cs_test_001',
-              status: saspayState.sessionStatus,
-              payment_id: saspayState.checkoutPaymentId,
+              id: 'cs_test_001',
+              slug: 'cs-test-001',
+              status: saspayState.sessionStatus === 'SUCCESS' ? 'PAID' : saspayState.sessionStatus,
+              transaction_id: saspayState.checkoutPaymentId,
+              transaction_status: saspayState.sessionStatus,
             })
           );
           return;
@@ -176,9 +295,10 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(
             JSON.stringify({
-              payment_id: urlPath.split('/')[2],
+              id: urlPath.split('/')[2],
               status: saspayState.verifyStatus,
-              charged: saspayState.charged,
+              requested_amount: saspayState.charged,
+              debited_amount: saspayState.charged,
               net_amount: saspayState.netAmount,
               fee_charge_mode: saspayState.feeChargeMode,
             })
@@ -365,6 +485,7 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
     assert.ok(lastCheckoutCall);
     assert.equal(lastCheckoutCall.authorization, 'Bearer sk_test_flowpdf_secret_001');
     assert.equal(lastCheckoutCall.body?.amount, '3600.00');
+    assert.equal(lastCheckoutCall.body?.cancel_url, undefined);
     assert.equal(
       lastCheckoutCall.body?.return_url,
       `https://flowpdf-api.com/dashboard/settings?payment_id=${encodeURIComponent(initJson.payment.id)}&saspay_return=1#billing`
@@ -485,6 +606,12 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
     assert.ok(softCall);
     assert.equal(softCall.idempotencyKey, 'idem_client_c_pro_001');
     assert.equal(softCall.body?.amount, '5400.00');
+    assert.deepEqual(softCall.body?.customer, {
+      email: 'client-c@flowpdf.test',
+      first_name: 'Client',
+      last_name: 'C',
+      phone: '+2250700000000',
+    });
 
     // Simule un échec puis retry avec le même Idempotency-Key
     await suiteRepo.updatePaymentTransaction(softJson.payment.id, { status: 'FAILED' });
@@ -497,6 +624,71 @@ describe('Intégration SasPay (Checkout, Softpay, Webhooks & Vérification)', ()
     const retryCall = saspayCalls.find((c) => c.path === '/payments/pay_soft_001/retry/');
     assert.ok(retryCall);
     assert.equal(retryCall.idempotencyKey, 'idem_client_c_pro_001');
+  });
+
+  it('retourne uniquement les pays couverts et leurs opérateurs actifs via /api/payments/saspay/options (et fallback /countries + /networks)', async () => {
+    const userD = await registerAndToken('client-d@flowpdf.test', 'Client D');
+
+    // 1) Source principale : /pricing/my-rates/
+    saspayState.myRatesEmpty = false;
+    const optRes = await fetch(`${baseUrl}/api/payments/saspay/options`, {
+      headers: { Authorization: `Bearer ${userD.token}` },
+    });
+    assert.equal(optRes.status, 200);
+    const optJson = (await optRes.json()) as {
+      configured: boolean;
+      countries: Array<{
+        code: string;
+        iso_code: string;
+        name: string;
+        currency: string;
+        networks: Array<{
+          code: string;
+          name: string;
+          otp_required: boolean;
+          otp_instructions: string;
+        }>;
+      }>;
+    };
+
+    assert.equal(optJson.configured, true);
+    assert.deepEqual(
+      optJson.countries.map((c) => c.code),
+      ['BJ', 'CI']
+    );
+    const ci = optJson.countries.find((c) => c.code === 'CI');
+    assert.ok(ci);
+    assert.equal(ci.currency, 'XOF');
+    assert.deepEqual(
+      ci.networks.map((n) => n.code),
+      ['wave_ci', 'orange_ci']
+    );
+    const orange = ci.networks.find((n) => n.code === 'orange_ci');
+    assert.equal(orange?.otp_required, true);
+    assert.equal(orange?.otp_instructions, 'Composez #144*82# sur votre téléphone Orange.');
+
+    // 2) Fallback : si /pricing/my-rates/ est vide, jointure /countries/ (iso_code) + /networks/ (sans Andorre/France)
+    saspayState.myRatesEmpty = true;
+    const fallbackRes = await fetch(`${baseUrl}/api/payments/saspay/options`, {
+      headers: { Authorization: `Bearer ${userD.token}` },
+    });
+    assert.equal(fallbackRes.status, 200);
+    const fallbackJson = (await fallbackRes.json()) as {
+      countries: Array<{
+        code: string;
+        networks: Array<{ code: string }>;
+      }>;
+    };
+    assert.deepEqual(
+      fallbackJson.countries.map((c) => c.code),
+      ['BJ', 'CI']
+    );
+    const bjFallback = fallbackJson.countries.find((c) => c.code === 'BJ');
+    assert.deepEqual(
+      bjFallback?.networks.map((n) => n.code),
+      ['mtn_bj']
+    );
+    saspayState.myRatesEmpty = false;
   });
 
   it('gère proprement les erreurs SasPay 401, 403 ip_not_whitelisted, 422 et 429', async () => {

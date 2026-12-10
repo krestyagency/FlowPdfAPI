@@ -28,18 +28,23 @@ async function main() {
   try {
     const [countries, rates] = await Promise.all([
       client.getCountries(),
-      client.getMyRates().catch((err) => ({ error: err instanceof Error ? err.message : String(err) })),
+      client.getMyRates(),
     ]);
 
-    console.log(`Pays disponibles via GET /countries/ : ${countries.length}`);
-    for (const country of countries.slice(0, 6)) {
-      const networks = (country.networks || country.providers || [])
-        .map((n) => n.name || n.code)
-        .filter(Boolean)
-        .join(', ');
-      console.log(`  - ${country.code} (${country.name})${networks ? ` -> ${networks}` : ''}`);
+    const payinByCountry = new Map<string, string[]>();
+    for (const r of rates) {
+      if (r.payin && r.payin.available === false) continue;
+      const key = `${r.country_code} (${r.country_name} · ${r.currency})`;
+      const list = payinByCountry.get(key) || [];
+      list.push(`${r.network_code} [${r.network_name}${r.payin?.otp_required ? ', OTP' : ''}]`);
+      payinByCountry.set(key, list);
     }
-    console.log('Tarifs marchand (/pricing/my-rates/) :', JSON.stringify(rates));
+
+    console.log(`Pays ISO référencés via GET /countries/ : ${countries.length}`);
+    console.log(`Pays actifs en encaissement via GET /pricing/my-rates/ : ${payinByCountry.size}`);
+    for (const [label, nets] of payinByCountry.entries()) {
+      console.log(`  - ${label} -> ${nets.join(', ')}`);
+    }
     console.log('Connexion SasPay OK.');
   } catch (err) {
     if (err instanceof SasPayApiError) {
