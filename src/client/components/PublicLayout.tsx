@@ -154,59 +154,133 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         {children}
       </main>
 
-      <footer className="bg-white border-t border-[#DCE7E7]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <BrandLogo className="w-5 h-5" />
-            <span className="font-display text-sm font-semibold text-[#0D2B30]">FlowPDF API</span>
-            <span className="text-xs text-[#95B0B4]" aria-hidden="true">
-              ·
-            </span>
-            <span className="text-xs text-[#59777C]">
-              © 2026 FlowPDF API. Tous droits réservés.
-            </span>
+      <footer className="bg-[#0B3137] text-white border-t border-[#164950]">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 pb-10">
+            <div className="sm:col-span-2 lg:col-span-5 space-y-3.5">
+              <AppLink
+                href="/"
+                className="inline-flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7FE3CB] rounded-md"
+              >
+                <BrandLogo variant="light" className="w-7 h-7" />
+                <span className="font-display text-base font-bold tracking-tight text-white">
+                  FlowPDF <span className="text-[#7FE3CB]">API</span>
+                </span>
+              </AppLink>
+              <p className="text-sm text-[#BEE2DF] leading-relaxed max-w-sm">
+                Plateforme HTML vers PDF pour concevoir vos modèles dynamiques et automatiser vos
+                documents via une API REST fiable.
+              </p>
+              <p className="text-xs text-[#9CC7C3]">
+                Contact :{' '}
+                <a
+                  href="mailto:contact@flowpdf-api.com"
+                  className="font-mono text-[#7FE3CB] hover:text-white transition-colors"
+                >
+                  contact@flowpdf-api.com
+                </a>
+              </p>
+            </div>
+
+            <div className="lg:col-span-2">
+              <h2 className="font-display text-xs font-semibold tracking-wide text-white mb-3.5">
+                Produit
+              </h2>
+              <ul className="space-y-2.5 text-sm text-[#BEE2DF]">
+                <li>
+                  <AppLink href="/" className="hover:text-white transition-colors">
+                    Accueil
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink href="/offres" className="hover:text-white transition-colors">
+                    Offres
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink href="/cas-usage" className="hover:text-white transition-colors">
+                    Cas d’usage
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink href="/tarifs" className="hover:text-white transition-colors">
+                    Tarifs
+                  </AppLink>
+                </li>
+              </ul>
+            </div>
+
+            <div className="lg:col-span-2">
+              <h2 className="font-display text-xs font-semibold tracking-wide text-white mb-3.5">
+                Ressources
+              </h2>
+              <ul className="space-y-2.5 text-sm text-[#BEE2DF]">
+                <li>
+                  <AppLink href="/documentation" className="hover:text-white transition-colors">
+                    Documentation
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink href="/login#login-form" className="hover:text-white transition-colors">
+                    Connexion
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink
+                    href="/register#register-form"
+                    className="hover:text-white transition-colors"
+                  >
+                    Créer un compte
+                  </AppLink>
+                </li>
+                {user && (
+                  <li>
+                    <AppLink
+                      href="/dashboard#overview"
+                      className="font-medium text-[#7FE3CB] hover:text-white transition-colors"
+                    >
+                      Dashboard
+                    </AppLink>
+                  </li>
+                )}
+              </ul>
+            </div>
+
+            <div className="lg:col-span-3">
+              <h2 className="font-display text-xs font-semibold tracking-wide text-white mb-3.5">
+                Informations légales
+              </h2>
+              <ul className="space-y-2.5 text-sm text-[#BEE2DF]">
+                <li>
+                  <AppLink href="/mentions-legales" className="hover:text-white transition-colors">
+                    Mentions légales
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink href="/confidentialite" className="hover:text-white transition-colors">
+                    Confidentialité
+                  </AppLink>
+                </li>
+                <li>
+                  <AppLink
+                    href="/conditions-utilisation"
+                    className="hover:text-white transition-colors"
+                  >
+                    Conditions d’utilisation
+                  </AppLink>
+                </li>
+              </ul>
+            </div>
           </div>
 
-          <nav aria-label="Liens du pied de page" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#527075]">
-            <AppLink href="/" className="hover:text-[#0B3137] transition-colors">
-              Accueil
-            </AppLink>
-            <AppLink href="/offres" className="hover:text-[#0B3137] transition-colors">
-              Offres
-            </AppLink>
-            <AppLink href="/cas-usage" className="hover:text-[#0B3137] transition-colors">
-              Cas d’usage
-            </AppLink>
-            <AppLink href="/documentation" className="hover:text-[#0B3137] transition-colors">
-              Documentation
-            </AppLink>
-            <AppLink href="/tarifs" className="hover:text-[#0B3137] transition-colors">
-              Tarifs
-            </AppLink>
-            <AppLink href="/mentions-legales" className="hover:text-[#0B3137] transition-colors">
-              Mentions légales
-            </AppLink>
-            <AppLink href="/confidentialite" className="hover:text-[#0B3137] transition-colors">
-              Confidentialité
-            </AppLink>
-            <AppLink
-              href="/conditions-utilisation"
-              className="hover:text-[#0B3137] transition-colors"
-            >
-              Conditions d’utilisation
-            </AppLink>
-            <AppLink href="/login#login-form" className="hover:text-[#0B3137] transition-colors">
-              Connexion
-            </AppLink>
-            {user && (
-              <AppLink
-                href="/dashboard#overview"
-                className="font-medium text-[#0F766E] hover:text-[#0B3137] transition-colors"
-              >
-                Dashboard
-              </AppLink>
-            )}
-          </nav>
+          <div className="pt-6 border-t border-white/12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#9CC7C3]">
+            <p>© 2026 FlowPDF API. Tous droits réservés.</p>
+            <div className="flex items-center gap-2">
+              <span>API REST HTML vers PDF</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono text-[#BEE2DF]">flowpdf-api.com</span>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

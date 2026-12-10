@@ -139,20 +139,46 @@ function renderSharedShell(mainHtml: string): string {
     </div>
   </header>
   <main class="flex-1">${mainHtml}</main>
-  <footer class="bg-white border-t border-[#DCE7E7]">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-wrap items-center justify-between gap-4">
-      <span class="text-xs text-[#59777C]">© 2026 FlowPDF API. Tous droits réservés.</span>
-      <nav aria-label="Liens du pied de page" class="flex flex-wrap items-center gap-5 text-xs text-[#527075]">
-        <a href="/">Accueil</a>
-        <a href="/offres">Offres</a>
-        <a href="/cas-usage">Cas d’usage</a>
-        <a href="/documentation">Documentation</a>
-        <a href="/tarifs">Tarifs</a>
-        <a href="/mentions-legales">Mentions légales</a>
-        <a href="/confidentialite">Confidentialité</a>
-        <a href="/conditions-utilisation">Conditions d’utilisation</a>
-        <a href="/login#login-form">Connexion</a>
-      </nav>
+  <footer class="bg-[#0B3137] text-white border-t border-[#164950]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 pb-10">
+        <div class="sm:col-span-2 lg:col-span-5 space-y-3">
+          <a href="/" class="inline-flex items-center gap-2.5 font-display text-base font-bold text-white">
+            <img src="/assets/flowpdf-logo-128.png" alt="Logo FlowPDF API" width="28" height="28" />
+            <span>FlowPDF API</span>
+          </a>
+          <p class="text-sm text-[#BEE2DF]">Plateforme HTML vers PDF pour concevoir vos modèles dynamiques et automatiser vos documents via une API REST fiable.</p>
+        </div>
+        <div class="lg:col-span-2">
+          <h2 class="text-xs font-semibold text-white mb-3">Produit</h2>
+          <nav aria-label="Produit" class="flex flex-col gap-2 text-sm text-[#BEE2DF]">
+            <a href="/">Accueil</a>
+            <a href="/offres">Offres</a>
+            <a href="/cas-usage">Cas d’usage</a>
+            <a href="/tarifs">Tarifs</a>
+          </nav>
+        </div>
+        <div class="lg:col-span-2">
+          <h2 class="text-xs font-semibold text-white mb-3">Ressources</h2>
+          <nav aria-label="Ressources" class="flex flex-col gap-2 text-sm text-[#BEE2DF]">
+            <a href="/documentation">Documentation</a>
+            <a href="/login#login-form">Connexion</a>
+            <a href="/register#register-form">Créer un compte</a>
+          </nav>
+        </div>
+        <div class="lg:col-span-3">
+          <h2 class="text-xs font-semibold text-white mb-3">Informations légales</h2>
+          <nav aria-label="Informations légales" class="flex flex-col gap-2 text-sm text-[#BEE2DF]">
+            <a href="/mentions-legales">Mentions légales</a>
+            <a href="/confidentialite">Confidentialité</a>
+            <a href="/conditions-utilisation">Conditions d’utilisation</a>
+          </nav>
+        </div>
+      </div>
+      <div class="pt-6 border-t border-white/12 flex flex-wrap items-center justify-between gap-2 text-xs text-[#9CC7C3]">
+        <span>© 2026 FlowPDF API. Tous droits réservés.</span>
+        <span>API REST HTML vers PDF · flowpdf-api.com</span>
+      </div>
     </div>
   </footer>
 </div>`;
